@@ -38,8 +38,9 @@ for(let i=0;i<32;i++){
 for(const x of [-28,-14,0,14,28]){const ring=new THREE.Mesh(new THREE.TorusGeometry(15.97,.035,4,128),stripeMat);ring.rotation.y=Math.PI/2;ring.position.x=x;drum.add(ring);}
 // A stationary axial reference makes rotation visible even while riding the deck.
 const spine=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,72,12),material(0xadc5ce));spine.rotation.z=Math.PI/2;scene.add(spine);
-const crew=[]; let player, omega=Number($('rpm').value)*Math.PI/30, phase=0, yaw=0, pitch=0, active=false, accumulator=0;
-function reset(){phase=0;player=physics.create(-20);crew.forEach((c,i)=>c.body=physics.create(-12+i*4,-Math.PI/2+1.15,omega));player=physics.create(-20,-Math.PI/2,omega);yaw=0;pitch=0;}
+const cameraControl=window.Driftworks.habCamera; let cameraState=cameraControl.create();
+const crew=[]; let player, omega=Number($('rpm').value)*Math.PI/30, phase=0, active=false, accumulator=0;
+function reset(){phase=0;player=physics.create(-20);crew.forEach((c,i)=>c.body=physics.create(-12+i*4,-Math.PI/2+1.15,omega));player=physics.create(-20,-Math.PI/2,omega);cameraState=cameraControl.create();}
 const keys=new Set(); let jump=false;
 let audio, source, ticket=0;
 const radioWorker=new Worker('mumble-worker.js');radioWorker.postMessage({kind:'init',url:new URL('mumble.js',location.href).href});
@@ -65,17 +66,20 @@ window.addEventListener('pagehide',()=>{radioWorker.terminate();audio?.close();}
 window.addEventListener('blur',()=>{keys.clear();jump=false;});
 window.addEventListener('keydown',e=>{if(!active)return;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)jump=true;if(e.code==='KeyR')reset();if(e.code==='KeyE'&&!e.repeat){const nearest=crew.map((c,i)=>({i,d:new THREE.Vector3(...c.body.p).distanceTo(new THREE.Vector3(...player.p))})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<5)say('CREW '+(nearest.i+1),'Copy. Walking the pressure deck. Jump clear and your momentum carries you until the next impact.');else say('HAB CONTROL','All suits on channel. Approach a crew member within five metres.');}});
 window.addEventListener('keyup',e=>keys.delete(e.code));
-document.addEventListener('mousemove',e=>{if(active){yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.45,1.45);}});
-const up=new THREE.Vector3(), tangent=new THREE.Vector3(), forward=new THREE.Vector3(), right=new THREE.Vector3();
+document.addEventListener('mousemove',e=>{if(active){cameraControl.look(cameraState,e.movementX,e.movementY);}});
+const up=new THREE.Vector3(), tangent=new THREE.Vector3();
 function basis(body){const a=Math.atan2(body.p[2],body.p[1]);up.set(0,-Math.cos(a),-Math.sin(a));tangent.set(0,-Math.sin(a),Math.cos(a));}
 let last=performance.now(), frames=0, frameMs=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(active){accumulator+=dt;while(accumulator>=1/240){const h=1/240;phase+=omega*h;const speed=keys.has('ShiftLeft')?5:2.4, f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')), s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')), norm=Math.max(1,Math.hypot(f,s));physics.step(player,h,omega,(f*Math.cos(yaw)+s*Math.sin(yaw))*speed/norm,(f*Math.sin(yaw)-s*Math.cos(yaw))*speed/norm,jump,phase,structures);jump=false;
+  if(active){accumulator+=dt;while(accumulator>=1/240){const h=1/240;phase+=omega*h;const speed=keys.has('ShiftLeft')?5:2.4, f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')), s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')), norm=Math.max(1,Math.hypot(f,s));physics.step(player,h,omega,(f*Math.cos(cameraState.yaw)+s*Math.sin(cameraState.yaw))*speed/norm,(f*Math.sin(cameraState.yaw)-s*Math.cos(cameraState.yaw))*speed/norm,jump,phase,structures);jump=false;
     crew.forEach(c=>{if(Math.abs(c.body.p[0])>26)c.direction=-Math.sign(c.body.p[0]);physics.step(c.body,h,omega,c.direction*1.2,0,false,phase,structures);});accumulator-=h;}
     crew.forEach(c=>c.mixer.update(dt));}
   drum.rotation.x=phase;
   crew.forEach(c=>{basis(c.body);const p=c.body.p,v=c.body.v,relative=new THREE.Vector3(v[0],v[1]+omega*p[2],v[2]-omega*p[1]);relative.addScaledVector(up,-relative.dot(up));if(relative.lengthSq()>.0025)c.heading=relative.normalize();const f=(c.heading||new THREE.Vector3(c.direction,0,0)).clone();f.addScaledVector(up,-f.dot(up)).normalize();const r=new THREE.Vector3().crossVectors(up,f);c.visual.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r,up,f));c.visual.position.fromArray(p);});
-  basis(player);forward.set(Math.cos(yaw),0,0).addScaledVector(tangent,Math.sin(yaw));right.crossVectors(forward,up);camera.position.fromArray(player.p).addScaledVector(up,1.65);camera.up.copy(up);camera.lookAt(camera.position.clone().addScaledVector(forward,Math.cos(pitch)).addScaledVector(up,Math.sin(pitch)));
+  if(active)cameraControl.update(cameraState,player,dt);
+  const view=cameraControl.pose(cameraState,player);
+  camera.position.fromArray(view.eye);camera.up.fromArray(view.up);
+  camera.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...view.right),new THREE.Vector3(...view.up),new THREE.Vector3(...view.back)));
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();camera.updateMatrixWorld();const e=camera.matrixWorld.elements;sky.render({eye:camera.position.toArray(),right:[-e[1],e[0],e[2]],up:[-e[5],e[4],e[6]],back:[-e[9],e[8],e[10]]},1,false,0,0);renderer.render(scene,camera);
   frames++;frameMs+=dt*1000;if(frames%30===0){$('spin').textContent=(omega*30/Math.PI).toFixed(2);$('readout').textContent=`${active?'LIVE':'PAUSED'} · ${player.grounded?'DECK CONTACT':'BALLISTIC FLIGHT'}\nDeck acceleration ${(omega*omega*16/9.81).toFixed(3)} g\nInertial speed ${Math.hypot(...player.v).toFixed(2)} m/s\n${crew.length} crew · ${renderer.info.render.calls} draws · ${(frameMs/frames).toFixed(1)} ms/frame`;}
 }

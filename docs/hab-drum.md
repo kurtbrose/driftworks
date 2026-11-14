@@ -15,8 +15,12 @@ view. Physics runs at 240 Hz with capped frame catch-up. Spin edits change wall
 velocity, never rebase airborne crew velocity.
 
 WASD walks, Shift runs, Space jumps, mouse looks, E calls nearby crew, R resets.
-Escape releases the mouse and pauses. Camera up points toward the axis even
-airborne: a comfort convention rather than suit attitude physics. Eight crew
+Escape releases the mouse and pauses. `src/hab-camera.js` retains the camera's
+support frame while airborne, including across the axis, and eases toward radial
+up at at most 3 radians/second on grounded contact. Mouse pitch is unrestricted;
+an explicit orthonormal basis keeps look direction and roll continuous through
+vertical, without `lookAt` up-vector flips. This is a camera convention rather
+than full suit attitude physics. Eight crew
 patrol axially and contact the deck, buildings and end walls. They face their
 actual velocity relative to the drum, retaining their last heading at rest.
 No crew-to-crew collision, full capsule collision, air drag, handheld weapons
@@ -27,6 +31,9 @@ and no portrait display. Suits retain the supplied helmet artwork.
 Run `node tests/hab-physics.cjs` for rotating contact, inertial flight, recontact,
 zero rotation, end-wall impacts, roof landing/jumping, swept building-side
 collision and rotating-roof support regressions.
+Run `node tests/hab-camera.cjs` for airborne axis crossing, bounded landing
+realignment and continuous look through vertical. The browser camera probe also
+exercises these paths in the rendered level.
 
 ## Windows and jump course
 
