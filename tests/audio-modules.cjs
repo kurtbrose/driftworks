@@ -71,7 +71,7 @@ toneApi.setSfxEnabled(false);const mutedLaunch=noiseNodes.length;toneApi.playMis
 
 async function capitalSamples(){
 await toneApi._test.capitalReady();
-assert.equal(fetchedCapital.length,3,'load one shared set of three buffers');
+assert.equal(fetchedCapital.length,2,'load only firing and impact buffers');
 assert(fetchedCapital.every(url=>url.startsWith('https://game.test/subdir/assets/audio/capital/')),'audio resolves from script root, including subdirectory deployment');
 const U=10000/600,pose={eye:[0,0,0],region:0},round=()=>({region:0});
 const distance=toneApi._test.capitalDistance;
@@ -88,22 +88,22 @@ assert.equal(noiseNodes.length,count,'point defense does not replay heavy batter
 const departing=round();capital([30/U,0,0],[40/U,0,0],departing);assert.equal(noiseNodes.length,++count,'near departing muzzle cues firing only');
 capital([40/U,0,0],[50/U,0,0],departing);assert.equal(noiseNodes.length,count,'receding near round is never a flyby');
 const approaching=round();capital([-100/U,20/U,0],[-50/U,20/U,0],approaching);assert.equal(noiseNodes.length,++count,'near approaching round has not passed yet');
-capital([-50/U,20/U,0],[50/U,20/U,0],approaching);assert.equal(noiseNodes.length,++count,'closest approach triggers exactly one pressure cue');
+capital([-50/U,20/U,0],[50/U,20/U,0],approaching);assert.equal(noiseNodes.length,count,'closest approach plays no rejected pressure pulse');
 capital([50/U,20/U,0],[100/U,20/U,0],approaching);assert.equal(noiseNodes.length,count,'departing pass does not repeat');
 const blocked=round();capital([-100/U,0,0],[-50/U,0,0],blocked,[-50/U,0,0]);assert.equal(noiseNodes.length,count+2,'impact before closest approach cues fire and impact, never flyby');count+=2;
 capital([200,0,0],[210,0,0],round());assert.equal(noiseNodes.length,count,'distant fire is silent');
 capital([0,0,0],[0,0,0],{region:1},[0,0,0]);assert.equal(noiseNodes.length,count,'other region is silent');
 const bolt=round();capital([30,0,0],[20,0,0],bolt);assert.equal(noiseNodes.length,++count);
 assert(noiseNodes.at(-1).buffer.url.endsWith('/fire.wav'),'firing uses reviewed cannon sample');
-capital([20,0,0],[-20,0,0],bolt);assert.equal(noiseNodes.length,++count);
-assert(noiseNodes.at(-1).buffer.url.endsWith('/flyby.wav'),'swept pass uses reviewed sub-pressure sample');
+capital([20,0,0],[-20,0,0],bolt);assert.equal(noiseNodes.length,count,'passing round remains silent');
+assert(!fetchedCapital.some(url=>url.endsWith('/flyby.wav')),'rejected pulse is not fetched');
 capital([-20,0,0],[20,0,0],bolt);assert.equal(noiseNodes.length,count,'same shot never repeats fire or flyby');
 capital([20,0,0],[25,0,0],bolt,[25,0,0]);assert.equal(noiseNodes.length,++count);
 assert(noiseNodes.at(-1).buffer.url.endsWith('/impact.wav'),'impact uses reviewed one-second sample');
 capital([20,0,0],[200,0,0],bolt,[200,0,0]);assert.equal(noiseNodes.length,count,'distant impact is silent');
 assert.equal(toneNodes.length,oscillators,'capital cues allocate no old synth oscillators');
-await toneApi._test.capitalReady();assert.equal(fetchedCapital.length,3,'decoded buffers are reused');
-console.log('PASS capital sample audio: approved buffers, swept distances, firing, single flyby, impact, range, region and mute');
+await toneApi._test.capitalReady();assert.equal(fetchedCapital.length,2,'decoded buffers are reused');
+console.log('PASS capital sample audio: firing and impact buffers, silent flybys, range, region and mute');
 }
 capitalSamples().catch(error=>{console.error(error);process.exitCode=1;});
 for (const directory of ['', 'tests', 'experiments']) {

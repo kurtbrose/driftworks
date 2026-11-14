@@ -586,18 +586,15 @@ Capital gun audio is observed by `experiments/aegis-flight.js` through
 `aegisSim.observeRounds`. The observer receives finalized collision legs and
 hits; simulation remains independent of Web Audio. `audio.capitalRound` uses
 listener-region filtering and metre distances: heavy firing fades out at
-1,800 m, close passes at 140 m, and heavy impacts at 1,100 m. This set is
-reserved for heavy batteries; point-defense rounds do not replay capital blasts. Each round cues firing and flyby once, with
-separate category rate limits to bound overlapping salvos. Flybys measure the
-swept leg truncated at impact, including curved/link traversal segments, and
-trigger only when it crosses the listener's closest-approach plane. A nearby
-muzzle firing away from the listener is not a flyby.
-These cues use the weapons/impacts mixer channels and SFX mute.
+1,800 m and heavy impacts at 1,100 m. This set is reserved for heavy batteries;
+point-defense rounds do not replay capital blasts. Each round cues firing once,
+with separate category rate limits to bound overlapping salvos. Passing rounds
+are silent: the rejected sub-pressure pulse has been removed.
 
-Capital audio loads three local WAV buffers when audio unlocks. The selected
-set is recorded cannon firing, the synthetic sub-pressure flyby and the
-one-second blast impact, documented in `assets/audio/capital/README.md`.
-They play at their reviewed pitch/rate, with proximity gain only. Failed or
-pending loads stay silent rather than replaying the rejected synthesis. No
-runtime external requests are used. Decoded buffers are shared across capitals;
-overlap is capped at 24 voices and each voice disconnects on completion.
+Capital audio loads two local WAV buffers when audio unlocks: recorded cannon
+firing and the one-second blast impact, documented in
+`assets/audio/capital/README.md`. They play at their reviewed pitch/rate, with
+proximity gain only. Failed or pending loads stay silent. No runtime external
+requests are used. Decoded buffers are shared across capitals; overlap is capped
+at 24 voices and each voice disconnects on completion. These cues use the
+weapons/impacts mixer channels and SFX mute.

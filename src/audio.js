@@ -35,7 +35,7 @@
   var engine = Driftworks.engineAudio;
   var mixer = Driftworks.audioMixer.create({getMaster:function(){return settings.sfxVolume;},setMaster:setSfxVolume});
   var capitalRoot=global.document&&global.document.currentScript?new URL('../',new URL(global.document.currentScript.getAttribute('src')||'',global.document.baseURI)).href:'';
-  /** @type {Partial<Record<'fire'|'pass'|'hit',AudioBuffer>>} */
+  /** @type {Partial<Record<'fire'|'hit',AudioBuffer>>} */
   var capitalBuffers={};
   /** @type {Promise<void>|null} */
   var capitalLoading=null;
@@ -45,8 +45,8 @@
     if(capitalLoading)return capitalLoading;
     if(!context||!capitalRoot||!global.fetch)return Promise.resolve();
     var ctx=context;
-    capitalLoading=Promise.all(['fire','pass','hit'].map(async function(key){
-      var kind=/** @type {'fire'|'pass'|'hit'} */(key),file={fire:'fire',pass:'flyby',hit:'impact'}[kind];
+    capitalLoading=Promise.all(['fire','hit'].map(async function(key){
+      var kind=/** @type {'fire'|'hit'} */(key),file={fire:'fire',hit:'impact'}[kind];
       var path='assets/audio/capital/'+file+'.wav';
       var url=Driftworks.assetUrl?Driftworks.assetUrl(path,capitalRoot):new URL(path,capitalRoot).href;
       try{
@@ -57,12 +57,12 @@
     })).then(function(){});
     return capitalLoading;
   }
-  /** @param {'fire'|'pass'|'hit'} kind @param {number} level */
+  /** @param {'fire'|'hit'} kind @param {number} level */
   function playCapitalSample(kind,level){
     if(!context||!capitalBuffers[kind])return;
     var source=context.createBufferSource(),gain=context.createGain();
     source.buffer=capitalBuffers[kind];
-    gain.gain.value=level*(kind==='pass'?.65:.7);
+    gain.gain.value=level*.7;
     source.connect(gain).connect(mixer.channel(kind==='hit'?'impacts':'weapons')||sfxBus||context.destination);
     source.onended=function(){source.disconnect();gain.disconnect();var i=capitalVoices.indexOf(source);if(i>=0)capitalVoices.splice(i,1);};
     if(capitalVoices.length>=24){var oldest=capitalVoices.shift();if(oldest)oldest.stop();}
@@ -338,8 +338,8 @@
     beep(86, 0.07, 0.04, 'sine', 0, 'weapons');
   }
 
-  var capitalSeen=new WeakSet(), capitalPassed=new WeakSet();
-  var capitalTimes={fire:-Infinity,pass:-Infinity,hit:-Infinity};
+  var capitalSeen=new WeakSet();
+  var capitalTimes={fire:-Infinity,hit:-Infinity};
   /** Distance in metres to the actual swept leg, including fast between-frame passes.
    * @param {number[]} a @param {number[]} b @param {number[]} eye */
   function capitalDistance(a,b,eye){
@@ -347,21 +347,12 @@
     var t=length?Math.max(0,Math.min(1,d.reduce(function(n,v,i){return n+(eye[i]-a[i])*v;},0)/length)):0;
     return Math.hypot.apply(null,a.map(function(v,i){return v+d[i]*t-eye[i];}))*(Driftworks.sim?Driftworks.sim.METERS_PER_UNIT:10000/600);
   }
-  /** Only a leg crossing the listener's closest-approach plane is a flyby.
-   * Departing muzzle rounds and approaching shots still short of that plane
-   * must not replay the pressure cue merely because they are nearby.
-   * @param {number[]} a @param {number[]} b @param {number[]} eye */
-  function capitalPassDistance(a,b,eye){
-    var d=b.map(function(v,i){return v-a[i];}),length=d.reduce(function(n,v){return n+v*v;},0);
-    var along=d.reduce(function(n,v,i){return n+(eye[i]-a[i])*v;},0);
-    return length>0&&along>0&&along<=length?capitalDistance(a,b,eye):Infinity;
-  }
   /** @param {number[]} a @param {number[]} b @param {import('../experiments/types').Bolt} bolt @param {number[]|null} hit @param {boolean} heavy @param {import('../experiments/types').Pose} pose */
   function capitalRound(a,b,bolt,hit,heavy,pose){
     if(!heavy)return;
     var first=!capitalSeen.has(bolt);capitalSeen.add(bolt);
     if((bolt.region||0)!==(pose.region||0)||!settings.sfx)return;
-    /** @param {'fire'|'pass'|'hit'} kind @param {number} distance @param {number} range */
+    /** @param {'fire'|'hit'} kind @param {number} distance @param {number} range */
     function cue(kind,distance,range){
       if(distance>=range||!unlock()||!context)return;
       var now=context.currentTime;if(now-capitalTimes[kind]<(kind==='fire'?.09:.07))return;
@@ -372,8 +363,6 @@
       playCapitalSample(kind,level);
     }
     if(first)cue('fire',capitalDistance(a,a,pose.eye),1800);
-    var distance=capitalPassDistance(a,b,pose.eye);
-    if(!capitalPassed.has(bolt)&&distance<140){capitalPassed.add(bolt);cue('pass',distance,140);}
     if(hit)cue('hit',capitalDistance(hit,hit,pose.eye),1100);
   }
 
@@ -497,7 +486,7 @@
     playWormhole: playWormhole,
     setEngineThrust: setEngineThrust,
     _test: {
-      capitalReady:loadCapitalSounds, capitalPassDistance:capitalPassDistance, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
+      capitalReady:loadCapitalSounds, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
       getLastEngineLevel: function () {
         return lastEngineLevel;
       }
