@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTWORKS_BROWSER_MODULES||process.cwd()]}));
 const root=path.resolve(__dirname,'..'),scratch=path.join(root,'.scratch/wormhole-placement'),output=path.join(root,'output/wormhole-placement');
 fs.mkdirSync(scratch,{recursive:true});fs.mkdirSync(output,{recursive:true});
-const scripts=[...new Set(require('./script-manifest.cjs').files('threeTests').concat(['src/asset-versions.js','experiments/flight-missions.js','src/sky-lighting.js','src/sky-system.js','src/impact-cues.js','experiments/skybox.js']))];
+const scripts=[...new Set(require('./script-manifest.cjs').files('threeTests').concat(['src/asset-versions.js','experiments/flight-missions.js','experiments/ellis-optics.js','experiments/thin-shell-optics.js','experiments/ellis-renderer.js','src/sky-lighting.js','src/sky-system.js','src/impact-cues.js','experiments/skybox.js']))];
 const html=`<!doctype html><base href="/experiments/"><style>html,body{margin:0;background:black}#view{width:640px;height:480px}</style><div id="view"></div><script>window.DRIFTWORKS_TEST_MODE=true;</script>${scripts.map(f=>`<script src="../../${f}"></script>`).join('\n')}`;
 fs.writeFileSync(path.join(scratch,'browser.html'),html);
 (async()=>{
@@ -73,7 +73,46 @@ fs.writeFileSync(path.join(scratch,'browser.html'),html);
    const returned=pixels([local,remote],[]);let restored=0,remoteLeak=0;
    for(let i=0;i<returned.length;i+=4){if(returned[i]>8)restored++;if(returned[i+1]>8)remoteLeak++;}
    if(!restored||remoteLeak)throw Error('Returning to source failed to restore hull visibility');
-   return {rows,opening,hidden,negativeControl,foreign,present,width:canvas.width,height:canvas.height};
+   const U=D.sim.METERS_PER_UNIT,links=[{id:'los-a',mouths:[{space:0,position:[0,0,0],radius:100,sky:'local'},{space:7,position:[10000,0,0],radius:100,sky:'hostile'}]},{id:'los-b',mouths:[{space:0,position:[500,600,0],radius:80,sky:'local'},{space:42,position:[-8000,1200,0],radius:80,sky:'reception'}]}];
+   viewer.setStudyLinks(links,10);
+   const solid=[];for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){const a=(axis+1)%3,b=(axis+2)%3;for(const uv of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){const point=[0,0,0],normal=[0,0,0];point[axis]=2*sign;point[a]=2*uv[0];point[b]=2*uv[1];normal[axis]=sign;solid.push(...point,...normal);}}const losData=new Float32Array(solid);
+   const los=[];function observe(space,center,direction){viewer.setSurfaceCamera({region:space,eye:center.map(v=>v/U),right:[direction,0,0],up:[0,0,1],back:[0,-direction,0]});}
+   function body(space,center){return {vertices:losData,color:[1,0,0],region:space,origin:center.map(v=>v/U),lensCenter:center.map(v=>v/U),lensRadius:2*Math.sqrt(3)*U};}
+   function count(batch){const value=mask(pixels([batch],[])).filter(Boolean).length;los.push(value);return value;}
+   observe(0,[0,-300,0],1);const transmitted=body(7,[10000,300,0]);if(count(transmitted)<100)throw Error('Opposite-space hull vanished through registered mouth');
+   const worldEffect=new Float32Array(losData);for(let i=0;i<worldEffect.length;i+=6){for(let k=0;k<3;k++)worldEffect[i+k]+=transmitted.origin[k];worldEffect[i+3]=0;worldEffect[i+4]=0;worldEffect[i+5]=1;}
+   const h=mask(pixels([transmitted],[])),e=mask(pixels([],[{...transmitted,vertices:worldEffect,color:[0,1,0]}]));let pairedMismatch=0;for(let i=0;i<h.length;i++)if(h[i]!==e[i])pairedMismatch++;
+   if(pairedMismatch>20)throw Error('Registered hull/effect images disagree: '+pairedMismatch);
+   if(count(body(0,[0,300,0])))throw Error('Local hull leaked through occluding mouth');
+   if(count(body(7,[10000,-300,0])))throw Error('Unreachable remote hull leaked into source space');
+   // A long capital near the throat must remain a window image, even when
+   // finite-body continuation classifies its protruding sections as local.
+   const windowData=new Float32Array(data);for(let i=0;i<windowData.length;i+=6){windowData[i]*=3000/U;windowData[i+1]=300/U;windowData[i+2]*=3000/U;}
+   viewer.setStudyLinks(undefined,10);
+   const aperture=mask(pixels([{vertices:windowData,color:[1,0,0],placement:{portalClip:[0,0,0,100/U]}}],[]));
+   viewer.setStudyLinks(links,10);
+   for(const x of [0,90,180]){
+    const capitalData=new Float32Array(losData);for(let i=0;i<capitalData.length;i+=6){capitalData[i]*=350/U;capitalData[i+1]*=200/U;capitalData[i+2]*=90/U;}
+    const capital={...body(7,[10000+x,120,0]),vertices:capitalData,lensRadius:750,portalClip:[0,0,0,100/U]};
+    const visible=mask(pixels([capital],[]));let leaked=0,hits=0;
+    for(let i=0;i<visible.length;i++)if(visible[i]){hits++;if(!aperture[i])leaked++;}
+    if(!hits||leaked>12)throw Error('Remote capital escaped its window: '+JSON.stringify({x,hits,leaked}));
+    if(x===0){const unmasked=mask(pixels([{...capital,portalClip:undefined}],[]));let escaped=0;for(let i=0;i<unmasked.length;i++)if(unmasked[i]&&!aperture[i])escaped++;if(escaped<100)throw Error('Capital window negative control did not reproduce escaped hull sections');}
+   }
+   const theta=100*Math.PI/180,limb=body(7,[10000+110*Math.sin(theta),110*Math.cos(theta),0]);
+   if(count(limb)===0)throw Error('Occluded fighter center erased its visible near-throat sections');
+   observe(7,[10000,300,0],-1);if(count(body(0,[0,-300,0]))<100)throw Error('Return-side fighter visibility failed');
+   observe(0,[500,360,0],1);if(count(body(42,[-8000,1440,0]))<100)throw Error('Second linked mouth used canonical chart IDs/coordinates');
+   const stats=viewer.getRenderStats();if(stats.bridgeCaptures!==0)throw Error('Registered fighter optics added scene captures');
+   observe(0,[0,-300,0],1);viewer.setStudyLinks(undefined,10);if(count(transmitted)!==0)throw Error('LOS negative control failed to reproduce old region filter');
+   viewer.setStudyLinks(links,10);if(count(transmitted)<100)throw Error('Re-enabling linked optics failed');
+   const canonical={id:'canonical-check',mouths:[{space:0,position:[0,-2000,1550],radius:300,sky:'asteroid'},{space:1,position:[12000,-2000,1550],radius:300,sky:'rime'}]},scaled=new Float32Array(losData);for(let i=0;i<scaled.length;i+=6)for(let k=0;k<3;k++)scaled[i+k]*=3;
+   const referenceBody={...body(1,[12000+330*Math.sin(theta),-2000+330*Math.cos(theta),1550]),vertices:scaled,lensRadius:6*Math.sqrt(3)*U};
+   observe(0,[0,-2900,1550],1);viewer.setStudyLinks([canonical],10);const generalized=mask(pixels([referenceBody],[]));
+   viewer.setStudyLinks(undefined,10);const oldUrl=location.href;history.replaceState({},'','?mission=thin-shell');viewer.setStudyBridge(true);const established=mask(pixels([referenceBody],[]));let canonicalMismatch=0,canonicalPixels=0;for(let i=0;i<generalized.length;i++){if(generalized[i]!==established[i])canonicalMismatch++;if(established[i])canonicalPixels++;}
+   if(!canonicalPixels||canonicalMismatch>Math.max(20,canonicalPixels*.02))throw Error('Registered optics changed established thin-shell hull LOS: '+JSON.stringify({canonicalMismatch,canonicalPixels}));
+   viewer.setStudyBridge(false);history.replaceState({},'',oldUrl);
+   return {rows,opening,hidden,negativeControl,foreign,present,los,pairedMismatch,canonicalMismatch,canonicalPixels,width:canvas.width,height:canvas.height};
   });
   await page.evaluate(async()=>{
    Driftworks.flightMissions.define('sky-preload-test',{sky:{linkedEnvironments:['reception','hostile']}},'default');history.replaceState({},'','?mission=sky-preload-test');
@@ -104,6 +143,6 @@ fs.writeFileSync(path.join(scratch,'browser.html'),html);
   });
   assert.equal(results.rows.length,27);assert.deepEqual(errors,[]);
   await page.screenshot({path:path.join(output,'gpu-fixture.png')});fs.writeFileSync(path.join(output,'gpu.json'),JSON.stringify({results,skyOverlap,spacePixels,errors},null,2)+'\n');
-  console.log('PASS shared wormhole GPU placement: 27 hull/effect pixel-mask comparisons and hidden-owner suppression; nearest-mouth sky order verified');
- }finally{await browser.close();}
+  console.log('PASS shared wormhole GPU placement: 27 hull/effect pixel-mask comparisons and hidden-owner suppression; nearest-mouth sky order and linked fighter LOS verified');
+ }catch(error){if(errors.length)console.error(errors.join('\n'));throw error;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

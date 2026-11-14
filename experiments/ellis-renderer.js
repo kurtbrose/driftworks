@@ -14,11 +14,23 @@
         {right:[1,0,0],up:[0,-1,0],back:[0,0,-1]},
         {right:[1,0,0],up:[0,1,0],back:[0,0,1]}
     ];
-    /** @param {Three} THREE @param {Renderer} renderer */
-    function create(THREE,renderer){
-        var thinShell=!!(DW.flightMissions&&DW.flightMissions.current().sky.thinShell),optics=thinShell?DW.thinShellOptics:DW.ellisOptics;
+    /** @param {Three} THREE @param {Renderer} renderer @param {boolean=} registered */
+    function create(THREE,renderer,registered){
+        var thinShell=!!registered||!!(DW.flightMissions&&DW.flightMissions.current().sky.thinShell),optics=thinShell?DW.thinShellOptics:DW.ellisOptics;
         var units=DW.sim.METERS_PER_UNIT,size=384,next=0,initialized=false,lastSide=-1;
         var finiteShipImages=false;
+        /** @type {import('./types').WormholeLink[]} */var links=[];
+        /** @type {import('./types').WormholeLink|null} */var activeLink=null;
+        /** @param {number} side */function mouthCenter(side){return activeLink?activeLink.mouths[side].position:[side*12000,-2000,1550];}
+        function mouthRadius(){return activeLink?activeLink.mouths[0].radius:300;}
+        /** @param {number[]} eye @param {number[]} point @param {number} region @param {number} side @param {boolean=} continuation */
+        function linkedImage(eye,point,region,side,continuation){
+            if(!activeLink)return continuation?DW.thinShellOptics.continuation(eye,point,region,side):optics.primary(eye,point,region,side);
+            var scale=300/mouthRadius(),from=mouthCenter(region),to=mouthCenter(side);
+            var a=eye.map(function(v,k){return [region*12000,-2000,1550][k]+(v-from[k])*scale;}),b=point.map(function(v,k){return [side*12000,-2000,1550][k]+(v-to[k])*scale;});
+            var hit=continuation?DW.thinShellOptics.continuation(a,b,region,side):DW.thinShellOptics.primary(a,b,region,side);
+            return hit?Object.assign({},hit,{length:hit.length/scale}):null;
+        }
         /** Frozen frames reuse the same sampled spine; moving frames update only uniforms.
          * @type {WeakMap<import('./types').HullTransit,{key:string;view:Float32Array;x:Float32Array;y:Float32Array;axis:number[];tx:number[];ty:number[];blend:number;proper:number}>} */
         var transitCache=new WeakMap();
@@ -299,7 +311,7 @@ void main(){
             var cache=/** @type {Map<string,Patch|null>} */(new Map());
             /** @param {number[]} point @param {number} side @param {boolean=} continuation */
             function project(point,side,continuation){
-                paths++;var h=continuation&&thinShell?DW.thinShellOptics.continuation(eye,point,region,side):optics.primary(eye,point,region,side);if(!h)return null;
+                paths++;var h=registered?linkedImage(eye,point,region,side,continuation):continuation&&thinShell?DW.thinShellOptics.continuation(eye,point,region,side):optics.primary(eye,point,region,side);if(!h)return null;
                 var r=h.direction,d=h.length/units;
                 return {hit:h,q:[r.reduce(function(sum,v,i){return sum+v*pose.right[i];},0)*d,r.reduce(function(sum,v,i){return sum+v*pose.up[i];},0)*d,-r.reduce(function(sum,v,i){return sum+v*pose.back[i];},0)*d]};
             }
@@ -309,7 +321,7 @@ void main(){
                 if(!base||(!rigid&&base.q[2]<.001))return null;
                 if(base.hit.direct)return {direct:true,turning:false,view:base.q,columns:[],error:0};
                 if(rigid){
-                    var mouth=[side*12000,-2000,1550],radialAxis=meters.map(function(v,i){return v-mouth[i];}),norm=Math.hypot.apply(null,radialAxis);
+                    var mouth=mouthCenter(side),radialAxis=meters.map(function(v,i){return v-mouth[i];}),norm=Math.hypot.apply(null,radialAxis);
                     radialAxis=radialAxis.map(function(v){return v/Math.max(.000001,norm);});
                     /** @param {number[]} v */function transport(v){return side===region?v:radialAxis.map(function(n,i){return 2*n*v.reduce(function(sum,x,j){return sum+x*radialAxis[j];},0)-v[i];});}
                     var from=transport(base.hit.sourceDirection),to=base.hit.direction;
@@ -348,8 +360,8 @@ void main(){
                 if(!body&&(radius>300||thinShell&&radius>0)&&entry.lensCenter){
                     body=transitBodies.get(entry.lensCenter);
                     var side=entry.region||0,sign=side?-1:1;
-                    var radial=entry.lensCenter.map(function(v,k){return v*units-[side*12000,-2000,1550][k];}),r=Math.hypot.apply(null,radial);
-                    var proper=sign*(thinShell?Math.max(0,r-300):Math.sqrt(Math.max(0,r*r-90000))),normal=radial.map(function(v){return sign*v/Math.max(r,.000001);});
+                    var radial=entry.lensCenter.map(function(v,k){return v*units-mouthCenter(side)[k];}),r=Math.hypot.apply(null,radial);
+                    var proper=sign*(thinShell?Math.max(0,r-mouthRadius()):Math.sqrt(Math.max(0,r*r-90000))),normal=radial.map(function(v){return sign*v/Math.max(r,.000001);});
                     if(body){body.proper=proper;body.normal=normal;}else body={proper:proper,normal:normal};
                     transitBodies.set(entry.lensCenter,body);
                 }
@@ -360,7 +372,7 @@ void main(){
                     properCenter=(side?-1:1)*Math.max(0,r-300);
                 }
                 if(Math.abs(properCenter)>=radius*4)return null;
-                var key=[properCenter,...body.normal,entry.region||0,radius,region,thinShell,...pose.eye,...pose.right,...pose.up,...pose.back].join(','),cached=transitCache.get(body);
+                var key=[activeLink&&activeLink.id,mouthRadius(),properCenter,...body.normal,entry.region||0,radius,region,thinShell,...pose.eye,...pose.right,...pose.up,...pose.back].join(','),cached=transitCache.get(body);
                 if(cached&&cached.key===key)return cached;
                 var axis=body.normal,reference=Math.abs(axis[2])<.9?[0,0,1]:[0,1,0];
                 var tx=[reference[1]*axis[2]-reference[2]*axis[1],reference[2]*axis[0]-reference[0]*axis[2],reference[0]*axis[1]-reference[1]*axis[0]],length=Math.hypot.apply(null,tx);
@@ -369,8 +381,8 @@ void main(){
                 var view=new Float32Array(99),x=new Float32Array(99),y=new Float32Array(99);
                 for(var i=0;i<33;i++){
                     var l=properCenter+radius*(i/16-1),side=l<0?1:0,sign=side?-1:1;
-                    var r=thinShell?300+Math.abs(l):Math.hypot(300,l);
-                    var center=axis.map(function(v,k){return ([side*12000,-2000,1550][k]+sign*r*v)/units;});
+                    var r=thinShell?mouthRadius()+Math.abs(l):Math.hypot(300,l);
+                    var center=axis.map(function(v,k){return (mouthCenter(side)[k]+sign*r*v)/units;});
                     var p=patch(center,side,radius,true,thinShell);if(!p)return null;
                     var columns=p.direct?[pose.right,pose.up,pose.back.map(function(v){return -v;})]:null;
                     view.set(p.view,i*3);
@@ -383,13 +395,27 @@ void main(){
                 var result={key:key,view:view,x:x,y:y,axis:axis,tx:tx.map(function(v){return v*sideSign;}),ty:ty.map(function(v){return v*sideSign;}),blend:thinShell?1:t*t*(3-2*t),proper:properCenter};
                 transitCache.set(body,result);return result;
             }
-            var keys=['uTransitShell','uLensEnabled','uLensMode','uLensCenter','uLensViewCenter','uLensX','uLensY','uLensZ','uLensMouth','uLensRadius','uLensDebug','uTransitBlend','uTransitRadius','uTransitAxis','uTransitTangentX','uTransitTangentY','uTransitView','uTransitX','uTransitY'].filter(function(k){return thinShell||k!=='uTransitShell';});
-            var saved=entries.map(function(e){return {e:e,visible:e.object.visible,material:/** @type {import('../src/three-types').Object3D & {material:import('../src/three-types').Material}} */(e.object).material,values:keys.map(function(k){return e.uniforms[k].value;})};});
+            var packedMouths=new Float32Array(8);
+            if(registered)links.flatMap(function(link){return link.mouths.filter(function(m){return m.space===(pose.region||0);});}).slice(0,2).forEach(function(m,i){packedMouths.set(m.position.map(function(v,k){return v/units-pose.eye[k];}).concat(m.radius/units),i*4);});
+            var keys=['uLinkMouths','uLinkImage','uTransitShell','uLensEnabled','uLensMode','uLensCenter','uLensViewCenter','uLensX','uLensY','uLensZ','uLensMouth','uLensRadius','uLensDebug','uTransitBlend','uTransitRadius','uTransitAxis','uTransitTangentX','uTransitTangentY','uTransitView','uTransitX','uTransitY'].filter(function(k){return thinShell||k!=='uTransitShell';});
+            var saved=entries.map(function(e){return {e:e,region:e.region,visible:e.object.visible,material:/** @type {import('../src/three-types').Object3D & {material:import('../src/three-types').Material}} */(e.object).material,values:keys.map(function(k){return e.uniforms[k].value;})};});
             var autoClear=renderer.autoClear;
             try{
                 entries.forEach(function(e){
                     if(!e.object.visible)return;
-                    var side=e.region||0,center=e.lensCenter||/** @type {number[]} */(e.uniforms.uOrigin.value),key=side+':'+center.join(','),p=/** @type {Patch|null} */(null);
+                    var worldSide=e.region||0;
+                    if(registered){
+                        activeLink=null;var best=Infinity;
+                        links.forEach(function(link){if(!link.mouths.some(function(m){return m.space===(pose.region||0);})||!link.mouths.some(function(m){return m.space===worldSide;}))return;
+                            const source=link.mouths.find(function(m){return m.space===worldSide;}),center=e.lensCenter||/** @type {number[]} */(e.uniforms.uOrigin.value);if(!source)return;
+                            var distance=Math.abs(Math.hypot(...center.map(function(v,k){return v*units-source.position[k];}))-source.radius);
+                            if(distance<best){best=distance;activeLink=link;}
+                        });
+                        const selected=/** @type {import('./types').WormholeLink|null} */(activeLink);
+                        if(!selected){if(worldSide!==(pose.region||0))e.object.visible=false;return;}
+                        region=selected.mouths.findIndex(function(m){return m.space===(pose.region||0);});e.region=selected.mouths.findIndex(function(m){return m.space===worldSide;});
+                    }
+                    var side=e.region||0,center=e.lensCenter||/** @type {number[]} */(e.uniforms.uOrigin.value),key=(activeLink?activeLink.id+':':'')+side+':'+center.join(','),p=/** @type {Patch|null} */(null);
                     if(cache.has(key))p=cache.get(key)||null;
                     else{p=patch(center,side,e.lensRadius||20,readable(e));
                         // An unusable Jacobian must not fall back to ordinary
@@ -405,6 +431,9 @@ void main(){
                     }
                     if(!p&&(!thinShell||!transit)&&(readable(e)||side!==region)){e.object.visible=false;return;}
                     var u=e.uniforms;
+                    if(registered){
+                        u.uLinkMouths.value=packedMouths;u.uLinkImage.value=side!==region?1:0;
+                    }
                     // active, signed proper scene distance, entry-chart sign,
                     // observer chart. The fragment shader tests each section.
                     if(thinShell)u.uTransitShell.value=transit?[1,transit.proper/units,side?-1:1,region]:[0,0,0,0];
@@ -421,7 +450,7 @@ void main(){
                     // A spanning hull already contains both chart images. A mask
                     // selected from its center would amputate its local section.
                     if(transit)u.uLensMode.value=3;
-                    u.uLensMouth.value=[region*12000/units-pose.eye[0],-2000/units-pose.eye[1],1550/units-pose.eye[2]];u.uLensRadius.value=300/units;
+                    u.uLensMouth.value=mouthCenter(region).map(function(v,k){return v/units-pose.eye[k];});u.uLensRadius.value=mouthRadius()/units;
                     u.uLensEnabled.value=transit||p&&!p.direct?1:0;u.uLensDebug.value=params.get('bridgeWarpDebug')==='1'&&p&&p.error>2?1:0;
                     if(p&&(!p.direct||transit)){
                         u.uLensCenter.value=center;u.uLensViewCenter.value=p.view;
@@ -434,7 +463,7 @@ void main(){
                     /** @type {import('../src/three-types').Object3D & {material:import('../src/three-types').Material}} */(e.object).material=e.material;
                 });
                 renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);renderer.setClearColor(0,0);if(!overlay)renderer.clear();renderer.autoClear=false;renderer.render(scene,camera);
-            }finally{renderer.autoClear=autoClear;saved.forEach(function(s){s.e.object.visible=s.visible;/** @type {import('../src/three-types').Object3D & {material:import('../src/three-types').Material}} */(s.e.object).material=s.material;keys.forEach(function(k,i){s.e.uniforms[k].value=s.values[i];});});}
+            }finally{renderer.autoClear=autoClear;saved.forEach(function(s){s.e.object.visible=s.visible;s.e.region=s.region;/** @type {import('../src/three-types').Object3D & {material:import('../src/three-types').Material}} */(s.e.object).material=s.material;keys.forEach(function(k,i){s.e.uniforms[k].value=s.values[i];});});}
             return {objectPaths:paths,objectPatches:cache.size,objectError:maxError,objectBad:bad,compositionPasses:0,historyValid:0,extraPasses:0,captures:0,cpuMs:performance.now()-start};
         }
         /** @param {import('../src/three-types').Scene} scene @param {import('../src/three-types').Object3D} camera @param {Draw[]} entries @param {Pose} pose @param {number} focal @param {number} far @param {number} width @param {number} height @param {string|null} [revision] */
@@ -506,7 +535,7 @@ void main(){
             return {objectPaths:shipStats.objectPaths,objectPatches:shipStats.objectPatches,objectError:shipStats.objectError,objectBad:shipStats.objectBad,compositionPasses:(adaptive?3:1)+(ships.length?1:0)+(projected?1:0),historyValid:valid?1:0,extraPasses:(adaptive?2:0)+(ships.length?1:0)+(projected?1:0),captures:count*2,cpuMs:performance.now()-start};
         }
         function dispose(){primary.dispose();effects.dispose();hitMap.dispose();historyMap.dispose();mapMaterial.dispose();fullMaterial.dispose();refineMaterial.dispose();atlases.forEach(function(t){t.dispose();});lookup.dispose();quad.dispose();material.dispose();}
-        return {setShipStretching:/** @param {boolean} enabled */function(enabled){finiteShipImages=true;readableShips=!enabled;initialized=false;historyPose=null;historyRevision=null;},render:render,dispose:dispose,invalidate:function(){initialized=false;lastSide=-1;historyPose=null;historyRevision=null;phase=0;}};
+        return {setLinks:/** @param {import('./types').WormholeLink[]} values @param {number} time */function(values,time){links=values.flatMap(function(link){var amount=DW.wormholes.phase(time,link.lifecycle).amount;return amount>.001?[Object.assign({},link,{mouths:/** @type {import('./types').WormholeLink['mouths']} */(link.mouths.map(function(m){return Object.assign({},m,{radius:m.radius*amount});}))})]:[];});},setShipStretching:/** @param {boolean} enabled */function(enabled){finiteShipImages=true;readableShips=!enabled;initialized=false;historyPose=null;historyRevision=null;},render:render,dispose:dispose,invalidate:function(){initialized=false;lastSide=-1;historyPose=null;historyRevision=null;phase=0;}};
     }
     DW.ellisRenderer={create:create,faces:faces};
 }());

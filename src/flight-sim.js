@@ -732,18 +732,18 @@
     /** Acquire the nearest hull crossed by the forward sight line; retain the last contact in empty space.
      * @param {Combat} t @param {FlightState} state */
     function acquireTarget(t, state) {
-        var living = alive(t).concat(t.convoy?DW.convoyMission.targets(t):[]).filter(function(e){return mission(t).sky.wormhole||(e.pose.region||0)===(state.region||0);});
+        var living = alive(t).concat(t.convoy?DW.convoyMission.targets(t):[]).filter(function(e){return mission(t).sky.wormhole||!!t.wormholes||(e.pose.region||0)===(state.region||0);});
         if (!living.some(function (e) { return e.id === t.targetId; })) {
             t.targetId = null;
             t.targetLocked = false;
         }
         if (t.targetLocked) return;
-        if(mission(t).sky.wormhole){
+        if(mission(t).sky.wormhole||t.wormholes){
             // Select the visible primary image, using its apparent rigid hull bound.
             // Collision itself still tests the authored hull along the curved shot.
             var nearest=Infinity;
             living.forEach(function(craft){
-                var path=DW.flightGuns.ballisticPath(state.eye,craft.pose.eye,state.region||0,craft.pose.region||0,mission(t).sky.thinShell?'thin-shell':true);if(!path)return;
+                var path=DW.flightGuns.ballisticPath(state.eye,craft.pose.eye,state.region||0,craft.pose.region||0,shotSpace(t));if(!path)return;
                 var along=-dot(path.direction,state.back);if(along<=0)return;
                 var off=path.distance*Math.sqrt(Math.max(0,1-along*along));
                 if(off<=collisionRadius(craft)&&path.distance<nearest){nearest=path.distance;t.targetId=craft.id;}

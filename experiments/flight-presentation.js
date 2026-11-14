@@ -289,7 +289,9 @@
             if(view.state.curvature)view=DW.flightHyperbolic.presentation(view);
             var state = view.camera || view.state, combat = view.combat, guns = view.guns, world = view.world;
             DW.flightGuns.visualFrame(world.elapsedSeconds);
-            var regions=DW.flightMissions.resolve(combat.mode).sky.wormhole?[0,1]:[state.region||0],objectWarp=regions.length>1&&(DW.flightMissions.resolve(combat.mode).sky.thinShell||liveShipImages||!shipStretching||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects');
+            scene.setStudyLinks(combat.wormholes,combat.time);
+            var linked=!!(combat.wormholes&&combat.wormholes.length);
+            var regions=DW.flightMissions.resolve(combat.mode).sky.wormhole?[0,1]:linked?[...new Set((combat.wormholes||[]).flatMap(function(link){return link.mouths.map(function(m){return m.space;});}))]:[state.region||0],objectWarp=linked||regions.length>1&&(DW.flightMissions.resolve(combat.mode).sky.thinShell||liveShipImages||!shipStretching||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects');
             var livingArt = /** @type {ArtCraft[]} */ (DW.flightSim.alive(combat)).concat(combat.wrecks), actorBatches = /** @type {Batch[]} */ ([]);
             if (view.observerCraft) livingArt.push(view.observerCraft);
             var groups=/** @type {{team:string;region:number;craft:ArtCraft[]}[]} */([]);
@@ -354,8 +356,8 @@
             // Rigid ship placement does not warp individual projectiles. Keep
             // their additive geometry batched per chart in the full renderer.
             // Only the explicit object-warp experiment needs per-effect paths.
-            if(regions.length>1&&(DW.flightMissions.resolve(combat.mode).sky.thinShell||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects')){
-                allGuns.bolts.forEach(function(b){DW.flightGuns.geometry({bolts:[b],impacts:[]},state).forEach(function(batch){effectBatches.push(Object.assign({},batch,{region:b.region||0,lensCenter:b.position}));});});
+            if(regions.length>1&&(linked||DW.flightMissions.resolve(combat.mode).sky.thinShell||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects')){
+                allGuns.bolts.forEach(function(b){DW.flightGuns.geometry({bolts:[b],impacts:[]},state).forEach(function(batch){effectBatches.push(Object.assign({},batch,{region:b.region||0,lensCenter:b.position,lensRadius:'weapon' in b?b.weapon.length||10:10}));});});
                 allGuns.impacts.forEach(function(b){DW.flightGuns.geometry({bolts:[],impacts:[b]},state).forEach(function(batch){effectBatches.push(Object.assign({},batch,{region:b.region||0,lensCenter:b.position}));});});
             }else if(regions.length>1){
                 effectBatches=DW.flightGuns.geometry(allGuns,state,DW.flightMissions.resolve(combat.mode).sky.thinShell?'thin-shell':true);

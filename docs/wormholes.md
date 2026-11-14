@@ -64,17 +64,17 @@ and velocities transfer, and targeting/collision caches invalidate. Formation
 gates use the same lifecycle as the visible mouth. Reset creates a fresh registry.
 
 `skyView` derives local sky identity and return apertures from the same endpoints.
-Reception and hostile space use complete static baked environments, with the
-existing rotated warm treatment retained in the hostile bake. All declared
-source and destination environments preload before launch. Source
-hulls/effects are isolated by the renderer's opt-in space filter, and cargo contact
+Reception uses the existing hero panorama; hostile space uses its rotated warm
+variant. A single lazy-loaded local texture is shared by these two presets. Source
+hulls/effects use the single-pass linked optical renderer, and cargo contact
 ignores craft in other spaces. The hostile capital is visible directly in its
 space. Both mouths have return crossings; the convoy continues in the source
 space while the player is away.
 
 Capital emergence and freighter evacuation still use the staged mask adapter.
-This change does not provide general recursive geometry views through arbitrary
-links, transfer cargo lifecycle into a destination simulation, or solve arbitrary
+The renderer supports adjacent-link images rather than recursive views through
+arbitrary link chains. It does not transfer cargo lifecycle into a destination
+simulation or solve arbitrary
 multi-link firing images. The dedicated Ellis/thin-shell optical compositor
 retains its existing projectile and finite-hull crossing implementation.
 
@@ -188,9 +188,30 @@ from both open mouths. This prevents a supposedly local gun from being stationed
 in the excised throat volume. The emergence direction and threat-facing station
 remain intact; the shared placement constraint shifts it onto the clear flank.
 
-Staged remote capitals retain the source aperture mask after linked-space placement.
-Finite-body continuation must not expose their sections beyond the mouth silhouette;
-viewing the capital directly in its own space clears this staged mask.
+## Fighter line of sight across registered mouths
+
+Presentation submits fighters and their attached effects from every registered
+space, rather than discarding other-space actors. `scene3d.setStudyLinks` selects
+the established thin-shell object renderer in registered-link mode. It normalizes
+translated/scaled endpoints into the same solver and maps the result back to the
+actual scene. The dedicated Ellis/thin-shell mission paths retain their defaults.
+
+Each fighter uses one shared optical center and hull bound across materials,
+scorches and exhaust. The existing sampled finite-hull spine and section visibility
+handle near-throat bodies, including an occluded center with visible sections.
+Local geometry is occluded at open mouths; an opposite-space image is constrained
+to its aperture. The other visible mouth can occlude it by depth. Source vertex
+buffers remain unchanged and the renderer performs no environment captures.
+Harrow's remote view now supplies its physical chart and shared hull center,
+instead of masquerading as a local aperture-clipped hull.
+
+Target acquisition, HUD bearings and radar use the same registered firing path
+for visible image direction/range. The GPU regression covers transmitted and
+blocked hulls, an unreachable image, partial hull visibility, both observer sides,
+a second link with noncanonical IDs and coordinates, and hull/effect mask agreement.
+It also compares the registered image directly with the established thin-shell
+renderer. Desktop rendering is covered; native XR retains local-space filtering
+and has not been given a per-eye registered optical compositor in this pass.
 
 ### Complete sky environments
 

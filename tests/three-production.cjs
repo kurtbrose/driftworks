@@ -558,6 +558,32 @@ instancedViewer.setStudyActors([]);instancedViewer.render(world,1,0,0);
 assert.equal(frames.at(-1).length,0,'Removing instances clears native draws');
 console.log('PASS native study instances: immutable source buffers, local translations, group culling, draw/triangle accounting and removal');
 
+// Registered links must use the established thin-shell image/finite-hull path,
+// with arbitrary translated endpoints, radii and space IDs.
+{
+ viewer.setStudyBridge(false);context.location.search='?mission=fleet-evacuation';viewer.setStudyEffects([]);viewer.setStudyExplosions([]);viewer.setStudySpaceFilter(true);
+ const sourceMesh=new Float32Array(data),originalMesh=new Float32Array(sourceMesh);let cases=0;
+ for(const radius of [100,650,800])for(const reverse of [false,true]){
+  const link={id:'registered-'+radius,mouths:[{space:0,position:[11000,-700,1550],radius,sky:'local'},{space:42,position:[-8000,900,3500],radius,sky:'remote'}]};
+  const observer=link.mouths[reverse?1:0],target=link.mouths[reverse?0:1],direction=reverse?-1:1;
+  const eye=observer.position.map((v,k)=>(v-(k===1?direction*radius*3:0))/U),center=target.position.map((v,k)=>(v+(k===1?direction*radius*3:0))/U);
+  viewer.setStudyLinks([link],10);viewer.setSurfaceCamera({region:observer.space,eye,right:[direction,0,0],up:[0,0,1],back:[0,-direction,0]});
+  viewer.setStudyActors([{vertices:sourceMesh,origin:center,lensCenter:center,lensRadius:20,region:target.space,color:[1,1,1]}]);
+  viewer.render(world,1,0,0);const draw=frames.at(-1)[0];assert(draw,'Opposite-space fighter is submitted in both directions');const u=draw.uniforms;
+  assert.equal(u.uLensEnabled,1);assert.equal(u.uLensMode,1);assert.equal(u.uLensRadius,radius/U);assert.equal(u.uLinkImage,1);
+  const path=DW.wormholes.ballisticPath([link],eye,center,observer.space,target.space,10,U);assert(path);assert(Math.abs(u.uLensViewCenter[2]-path.distance)<1e-5,'Image range agrees with the real firing path');
+  assert.equal(viewer.getRenderStats().bridgeCaptures,0);assert.deepEqual(sourceMesh,originalMesh);cases++;
+ }
+ const link={id:'partial',mouths:[{space:0,position:[0,0,0],radius:100,sky:'local'},{space:7,position:[10000,0,0],radius:100,sky:'remote'}]},theta=100*Math.PI/180,center=[(10000+110*Math.sin(theta))/U,110*Math.cos(theta)/U,0];
+ viewer.setStudyLinks([link],10);viewer.setSurfaceCamera({region:0,eye:[0,-300/U,0],right:[1,0,0],up:[0,0,1],back:[0,-1,0]});viewer.setStudyActors([{vertices:sourceMesh,origin:center,lensCenter:center,lensRadius:60,region:7,color:[1,1,1]}]);viewer.render(world,1,0,0);
+ assert.equal(DW.wormholes.ballisticPath([link],[0,-300/U,0],center,0,7,10,U),null,'Partial-hull fixture has an actually occluded center');
+ assert(frames.at(-1).length>0,'A hidden center must not erase visible hull sections');assert.equal(frames.at(-1)[0].uniforms.uTransitBlend,1);assert.equal(frames.at(-1)[0].uniforms.uTransitShell[0],1);
+ viewer.setStudyLinks([{...link,lifecycle:{opensAt:20}}],10);viewer.render(world,1,0,0);assert.equal(frames.at(-1).length,0,'Closed link cannot reveal its remote fighter');
+ viewer.setStudyLinks(undefined,10);assert.deepEqual(sourceMesh,originalMesh);
+ console.log('PASS registered fighter optics: '+cases+' translated/scaled views, firing-path agreement, finite near-throat hull, closed mouth, no captures and immutable geometry');
+}
+
+
 
 // Switching the optical observer must preserve pooled hull resources.
 {

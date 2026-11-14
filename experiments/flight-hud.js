@@ -464,7 +464,7 @@
                 combatHud.arc(sx, sy, 5, 0, Math.PI * 2);
                 combatHud.stroke();
             }
-            var speakerId = view.speakerId, living = DW.flightSim.alive(combat).concat(combat.convoy?DW.convoyMission.targets(combat):[]).filter(function(e){return mission.sky.wormhole||(e.pose.region||0)===(state.region||0);}), selected = living.find(function (e) {
+            var speakerId = view.speakerId, living = DW.flightSim.alive(combat).concat(combat.convoy?DW.convoyMission.targets(combat):[]).filter(function(e){return mission.sky.wormhole||!!combat.wormholes||(e.pose.region||0)===(state.region||0);}), selected = living.find(function (e) {
                 return e.id === combat.targetId;
             });
             status = targetStatus(status, selected, combat.time);
@@ -506,10 +506,11 @@
                 return { point: e.pose.eye, color: e.convoyModel?'#72c8d5':e.team === 'ally' ? '#63f58d' : '#ff655d', selected: e.id === combat.targetId, speaking: e.id === speakerId,assigned:taskIds.has(e.id) };
             }));
             if(state.curvature)radarContacts=radarContacts.map(function(c){var route=DW.flightHyperbolic.path(state.eye,c.point,state.curvature||650);return Object.assign({},c,{point:state.eye.map(function(v,i){return v+route.direction[i]*route.distance;})});});
-            if(mission.sky.thinShell){
+            if(mission.sky.thinShell||combat.wormholes){
                 radarContacts=[];
                 living.forEach(function(e){
-                    const path=DW.thinShellOptics.primary(state.eye.map(function(v){return v*units;}),e.pose.eye.map(function(v){return v*units;}),state.region||0,e.pose.region||0);
+                    const route=combat.wormholes?DW.wormholes.ballisticPath(combat.wormholes,state.eye,e.pose.eye,state.region||0,e.pose.region||0,combat.time,units):null;
+                    const path=combat.wormholes?(route?{direction:route.direction,length:route.distance*units}:null):DW.thinShellOptics.primary(state.eye.map(function(v){return v*units;}),e.pose.eye.map(function(v){return v*units;}),state.region||0,e.pose.region||0);
                     if(path)radarContacts.push({point:state.eye.map(function(v,i){return v+path.direction[i]*path.length/units;}),color:e.team==='ally'?'#63f58d':'#ff655d',selected:e.id===combat.targetId,speaking:e.id===speakerId,assigned:taskIds.has(e.id)});
                 });
             }
@@ -522,6 +523,7 @@
             combatHud.font = '12px ui-monospace,monospace';
             combatHud.textAlign = 'center';
             /** @param {Vector} point @param {number} side */function visualDirection(point,side){
+                if(combat.wormholes){var route=DW.wormholes.ballisticPath(combat.wormholes,state.eye,point,state.region||0,side,combat.time,units);return route?route.direction:null;}
                 if(mission.sky.wormhole&&DW.ellisOptics){
                     var path=(mission.sky.thinShell?DW.thinShellOptics:DW.ellisOptics).primary(state.eye.map(function(v){return v*units;}),point.map(function(v){return v*units;}),state.region||0,side);
                     return path?path.direction:null;
@@ -529,7 +531,7 @@
                 return point.map(function(v,i){return v-state.eye[i];});
             }
             /** @param {import('./types').Craft} craft */function rangeText(craft){
-                var path=DW.flightGuns.ballisticPath(state.eye,craft.pose.eye,state.region||0,craft.pose.region||0,view.state.curvature||(mission.sky.thinShell?'thin-shell':!!mission.sky.wormhole));
+                var path=DW.flightGuns.ballisticPath(state.eye,craft.pose.eye,state.region||0,craft.pose.region||0,combat.wormholes?{links:combat.wormholes,time:combat.time}:view.state.curvature||(mission.sky.thinShell?'thin-shell':!!mission.sky.wormhole));
                 return path?Math.round(path.distance*units*displayScale)+distanceUnit:'—';
             }
             if(combat.convoy&&!(state.region||0)){

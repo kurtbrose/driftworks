@@ -444,6 +444,18 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         else if(!through)discard;
       }else if(planeActive&&dot(vec4(portalPoint,1.),uPortalPlane)<0.)discard;
     `);
+    fragmentShader=fragmentShader.replace('precision highp float;','precision highp float;uniform vec4 uLinkMouths[2];uniform float uLinkImage;').replace('void main(){',`void main(){
+      vec3 sight=vRelative-uBack*uView.x;float sightLength=length(sight);vec3 sightRay=sight/max(.000001,sightLength);
+      bool transmitted=uLinkImage>.5,spanning=false;
+      if(uTransitShell.x>.5){spanning=true;transmitted=abs((vTransitLocal.x<0.?1.:0.)-uTransitShell.w)>.5;}
+      float ownAlong=dot(uLensMouth,sightRay),ownDisc=ownAlong*ownAlong-dot(uLensMouth,uLensMouth)+uLensRadius*uLensRadius;
+      float stop=transmitted&&ownDisc>=0.?ownAlong-sqrt(max(0.,ownDisc)):sightLength;
+      for(int i=0;i<2;i++){vec4 mouth=uLinkMouths[i];if(mouth.w<=0.)continue;
+        if((transmitted||spanning)&&length(mouth.xyz-uLensMouth)<.0001&&abs(mouth.w-uLensRadius)<.0001)continue;
+        float along=dot(mouth.xyz,sightRay),disc=along*along-dot(mouth.xyz,mouth.xyz)+mouth.w*mouth.w;
+        if(along>0.&&disc>=0.&&along-sqrt(disc)<stop-.00001)discard;
+      }
+    `);
     var gunShader='precision highp float;uniform vec4 uGunLights[4];uniform float uGunHeat;vec3 gunIllumination(vec3 point){vec3 light=vec3(0.);for(int i=0;i<4;i++){float d=length(point-uGunLights[i].xyz)/'+(65/sim.METERS_PER_UNIT)+';light+=vec3(1.,.67,.28)*uGunLights[i].w*2.5*pow(max(0.,1.-d),2.);}return light;}vec3 gunEmission(vec3 point){return vec3(1.,.14,.025)*uGunHeat*smoothstep('+(15/sim.METERS_PER_UNIT)+','+(30/sim.METERS_PER_UNIT)+',-point.x)*.8;}';
     fragmentShader=gunShader+fragmentShader;
     fragmentShader=fragmentShader.replace('gl_FragColor=vec4(mix(col*','col+=uColor*gunIllumination(vLocal)+gunEmission(vLocal);gl_FragColor=vec4(mix(col*');
@@ -459,7 +471,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
     var drawLensRadius=0,drawProjected=false;
     var drawLensTransit=/** @type {import('../experiments/types').HullTransit|undefined} */(undefined);
     var drawLensCenter=/** @type {number[]|null} */(null);
-    var studySpaceFilter=false,drawRegion=0,surfaceRegion=0,bridgeRevision=/** @type {string|null} */(null);
+    var registeredOptics=false,studySpaceFilter=false,drawRegion=0,surfaceRegion=0,bridgeRevision=/** @type {string|null} */(null);
     /** One submission path for hulls and effects, including uniform reset. @param {import('../experiments/types').Batch} batch */
     function place(batch){setUniform('CargoEnabled',batch.instanceCargoSeeds||batch.cargoSeed!==undefined?1:0);setUniform('CargoSeed',batch.cargoSeed||0);
       var p=(/** @type {Required<import('./types').DriftworksNamespace>} */(DW)).wormholes.resolve(batch);
@@ -1055,7 +1067,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         setFinish(0);setUniform('Spin',w.elapsedSeconds);setUniform('Flat',0);depthWrite=true;blending=THREE.NoBlending;
       }
       renderStats.bridgeObjectPaths=0;renderStats.bridgeObjectPatches=0;renderStats.bridgeObjectError=0;renderStats.bridgeObjectBad=0;renderStats.bridgeHistoryValid=0;renderStats.bridgeCaptures=0;renderStats.bridgeCpuMs=0;
-      if(studySpaceFilter&&!bridgeRenderer)drawPool.slice(0,drawIndex).forEach(function(entry){entry.object.visible=entry.object.visible&&(entry.region||0)===surfaceRegion;});
+      if(studySpaceFilter&&(!bridgeRenderer||registeredOptics&&vr&&vr.active()))drawPool.slice(0,drawIndex).forEach(function(entry){entry.object.visible=entry.object.visible&&(entry.region||0)===surfaceRegion;});
       if(vr&&vr.active()){vr.renderSky();renderer.render(scene,camera);
       }else if(bridgeRenderer&&!shadowPass){
         var target=/** @type {number[]} */(uniforms.uTarget.value);
@@ -1145,6 +1157,16 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         if(!study)return;
         if(enabled&&!bridgeRenderer&&DW.ellisRenderer){bridgeRenderer=DW.ellisRenderer.create(THREE,renderer);if(shipStretchingOverride!==null)bridgeRenderer.setShipStretching(shipStretchingOverride);}
         if(!enabled&&bridgeRenderer){bridgeRenderer.dispose();bridgeRenderer=null;}
+      },
+      setStudyLinks:/** @param {import('../experiments/types').WormholeLink[]|undefined} links @param {number} time */function(links,time){
+        if(DW.flightMissions&&DW.flightMissions.current().sky.wormhole)return;
+        var enabled=!!(links&&links.length);
+        if(enabled!==registeredOptics){
+          registeredOptics=enabled;
+          if(bridgeRenderer){bridgeRenderer.dispose();bridgeRenderer=null;}
+          if(enabled&&DW.ellisRenderer)bridgeRenderer=DW.ellisRenderer.create(THREE,renderer,true);
+        }
+        if(enabled&&bridgeRenderer)bridgeRenderer.setLinks(links||[],time);
       },
       setStudySpaceFilter:/** @param {boolean} enabled */function(enabled){studySpaceFilter=enabled;},
       /** @param {{mode:string,flat:boolean,scale:number,mothership:boolean,actors:boolean}} value */

@@ -16,7 +16,7 @@ if(view.combat.convoy.director.attention){
  view.combat.time=view.combat.convoy.elapsed=28;DW.convoyMission.step(view.combat,0);
 }
 view.combat.time=view.combat.convoy.elapsed=32;DW.convoyMission.step(view.combat,0);
-const remote=rig.geometry();assert(remote.length>0&&remote.every(batch=>DW.wormholes.resolve(batch).portalClip),'Remote capital is visible only through the hostile aperture');assert.equal(rig.telemetry().shots,0);
+const remote=rig.geometry();assert(remote.length>0&&remote.every(batch=>DW.wormholes.resolve(batch).region===1&&DW.wormholes.resolve(batch).lensCenter===plan.capitals[1].position),'Remote capital supplies its real chart and shared optical hull center');assert.equal(rig.telemetry().shots,0);
 const remoteBuffers=remote.map(batch=>batch.vertices),remoteOwner=remote[0].placement;
 assert(remoteOwner.portalClip,'Registered staged remote capital retains its source aperture mask');
 rig.geometry({region:1});assert.equal(remoteOwner.portalClip,undefined,'Harrow is unmasked when viewed directly in its own space');rig.geometry();
@@ -24,7 +24,7 @@ const portal=view.combat.convoy.arrivalPortal;
 view.combat.time=portal.opensAt;
 rig.geometry();assert.equal(remoteOwner.visible,false,'Remote capital is hidden before its aperture opens');
 view.combat.time=portal.opensAt+1;rig.geometry();assert.equal(remoteOwner.visible,true);
-assert(remoteOwner.portalClip[3]<650/U,'Opening radius gates remote hull visibility');
+assert(DW.wormholes.skyView(view.combat.wormholes,0,view.combat.time,U).radius<650,'Opening radius gates remote hull visibility through the shared compositor');
 view.combat.time=portal.closesAt;rig.geometry();assert.equal(remoteOwner.visible,false,'Closed aperture cannot leak a remote hull');
 view.combat.time=32;
 plan.rescueAt=96;plan.bastionClearAt=116;plan.exit.opensAt=96;
