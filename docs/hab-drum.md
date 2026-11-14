@@ -17,10 +17,35 @@ velocity, never rebase airborne crew velocity.
 WASD walks, Shift runs, Space jumps, mouse looks, E calls nearby crew, R resets.
 Escape releases the mouse and pauses. Camera up points toward the axis even
 airborne: a comfort convention rather than suit attitude physics. Eight crew
-patrol axially and contact the deck and end walls. No crew-to-crew collision,
-full capsule collision, air drag, handheld weapons or combat encounter yet.
+patrol axially and contact the deck, buildings and end walls. They face their
+actual velocity relative to the drum, retaining their last heading at rest.
+No crew-to-crew collision, full capsule collision, air drag, handheld weapons
+or combat encounter yet.
 Suit radio uses the flight Mumble synthesis/transmission worker with subtitles
 and no portrait display. Suits retain the supplied helmet artwork.
 
 Run `node tests/hab-physics.cjs` for rotating contact, inertial flight, recontact,
-zero rotation and end-wall impact regressions.
+zero rotation, end-wall impacts, roof landing/jumping, swept building-side
+collision and rotating-roof support regressions.
+
+## Windows and jump course
+
+Both end caps are lightly tinted windows with rotating structural mullions.
+The shared `flightSkybox` renderer draws the complete baked `style-7` environment
+behind an alpha Three.js foreground canvas. It uses the same 75-degree field of
+view and camera basis, with a fixed 90-degree sky yaw to put the galaxy through
+the forward window. There are no independent stars or feature overlays and no
+wormhole in this level. Existing flight/XR sky sampling is unchanged.
+
+Eight tangent boxes in `habPhysics.structures` supply both rendering dimensions
+and collision. Roofs range from 1.1 to 4 m above their tangent deck plane.
+Collision sweeps the feet between previous/current rotating box frames, expanded
+by a 0.3 m horizontal body radius and 1.8 m height. Contact removes velocity into
+the moving surface relative to its local wall velocity. Roof contacts support
+walking and jumping, using the body's current radius for the spin velocity.
+This remains an approximate character body, not a general rigid-body engine.
+
+Browser review: both windows, building course, a landing on the rotating 4 m
+roof, and all eight crew headings were checked. Captures live under
+`output/hab-drum/`. The shared sky reports one background draw; no sky artwork
+was rebaked. This review does not establish wormhole or XR acceptance.
