@@ -156,15 +156,21 @@
         var y = [n[1]*x[2]-n[2]*x[1],n[2]*x[0]-n[0]*x[2],n[0]*x[1]-n[1]*x[0]];
         return [1,.78,.55,.32].map(function (size, layer) {
             var vertices = /** @type {number[]} */ ([]), rings = 3, edges = 16;
+            var samples = /** @type {number[][]} */ ([]);
             /** @param {number} ring @param {number} edge */
             function vertex(ring, edge) {
                 edge %= edges;
+                var key = ring ? ring * edges + edge : 0, cached = samples[key];
+                if (cached) { vertices.push.apply(vertices, cached); return; }
+                var sample = /** @type {number[]} */ ([]);
                 var angle = edge * Math.PI * 2 / edges;
                 var radius = 2.4 * size * ring / rings * (1 + .12*Math.sin(edge*7.3+point[0]*11));
                 var probe = frame.point.map(function (v,k) { return v + (x[k]*Math.cos(angle)+y[k]*Math.sin(angle))*radius/(DW.sim.METERS_PER_UNIT*asteroid.radius); });
                 var surface = DW.scene3d.surfaceFrame(asteroid, /** @type {[number,number,number]} */ (probe));
-                surface.point.forEach(function (v,k) { vertices.push(v*asteroid.radius + surface.normal[k]*(.08+layer*.025)/DW.sim.METERS_PER_UNIT); });
-                vertices.push.apply(vertices,surface.normal);
+                surface.point.forEach(function (v,k) { sample.push(v*asteroid.radius + surface.normal[k]*(.08+layer*.025)/DW.sim.METERS_PER_UNIT); });
+                sample.push.apply(sample,surface.normal);
+                samples[key] = sample;
+                vertices.push.apply(vertices,sample);
             }
             for (var ring=0;ring<rings;ring++) for(var edge=0;edge<edges;edge++) {
                 vertex(ring,edge);vertex(ring+1,edge);vertex(ring+1,edge+1);

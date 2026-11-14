@@ -87,7 +87,8 @@
             var collision=batches.map(function(b){return {vertices:vertices(b.vertices)};});
             var lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
             collision.forEach(function(b){for(var i=0;i<b.vertices.length;i+=6)for(var k=0;k<3;k++){lo[k]=Math.min(lo[k],b.vertices[i+k]*U);hi[k]=Math.max(hi[k],b.vertices[i+k]*U);}});
-            return {id:id,kind:kind,position:position,hp:kind==='heavy'?180:kind==='engine'?240:70,maxHp:kind==='heavy'?180:kind==='engine'?240:70,mount:mount,box:{min:lo,max:hi},original:collision};
+            var radius=Math.hypot(...lo.map(function(v,k){return Math.max(Math.abs(v),Math.abs(hi[k]));}))+1e-6;
+            return {radius:radius,id:id,kind:kind,position:position,hp:kind==='heavy'?180:kind==='engine'?240:70,maxHp:kind==='heavy'?180:kind==='engine'?240:70,mount:mount,box:{min:lo,max:hi},original:collision};
         }
         var lastSurface=/** @type {{point:Vector;part:typeof parts[number]|null;shield?:boolean}|null} */(null);
         /** @param {typeof parts[number]} part @param {Vector} p */
@@ -101,6 +102,9 @@
             var best=/** @type {{part:typeof parts[number];fraction:number}|null} */(null);
             parts.forEach(function(p){
                 if(ignore&&p.mount===ignore)return;
+                // Rotation-invariant bounds reject distant segments before allocating
+                // local rays or evaluating turret trigonometry. Exact hits stay unchanged.
+                for(var axis=0;axis<3;axis++)if(Math.min(a[axis],b[axis])>p.position[axis]+p.radius||Math.max(a[axis],b[axis])<p.position[axis]-p.radius)return;
                 var start=partLocal(p,a),end=partLocal(p,b);if(!traceBoxes(start,end,[p.box]))return;
                 var d=sub(end,start),fraction=Infinity;
                 p.original.forEach(function(batch){var v=batch.vertices;

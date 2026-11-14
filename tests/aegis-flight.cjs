@@ -471,3 +471,18 @@ const duel=DW.aegisFlight.createBattle(),duelView=fixture();duelView.combat.enem
 let elapsed=0;for(;elapsed<1200;elapsed+=.1){duel.step(.1,duelView);duelView.combat.flashes.length=0;if(duel.telemetry().capitals.some(c=>c.integrity===0))break;}
 console.log('PASS autonomous capital duel reaches destruction in '+elapsed.toFixed(1)+' simulated seconds');
 assert(duel.telemetry().capitals.some(c=>c.integrity===0),'autonomous duel reaches a capital kill');
+
+// The conservative component bound must enclose every articulated barrel pose.
+const boundsSim=DW.aegisSim.create();
+for(const yaw of [-2.4,0,1.7])for(const elevation of [-.8,0,1.1]){
+ sourceAsset.turrets.forEach((_,i)=>boundsSim.setMountAim(i,yaw,elevation));
+ for(const part of boundsSim.visualState().parts){
+  const r=part.radius;
+  for(const batch of part.original)for(let i=0;i<batch.vertices.length;i+=6){
+   const distance=Math.hypot(batch.vertices[i]*U,batch.vertices[i+1]*U,batch.vertices[i+2]*U);
+   assert(distance<r,'rotational bounds contain the source mesh including barrel tips');
+  }
+ }
+}
+assert.equal(boundsSim.hit([10000,10000,10000],[10001,10001,10001]),null);
+console.log('PASS conservative articulated component bounds and distant misses');

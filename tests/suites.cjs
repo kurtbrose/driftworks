@@ -160,6 +160,7 @@ const suites = {
     "body-sprites.cjs",
     "civilian-portraits.cjs",
     "ohio-sign.cjs",
+    "terrain-scorch.cjs",
     "ohio-roadside.cjs",
     "character-paints.cjs",
     "character-bodies.cjs",
