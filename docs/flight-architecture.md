@@ -5,7 +5,7 @@ and combat simulator. The main browser entry point is `experiments/flight.html`.
 The older `src/sim.js` mining/construction world at `rts.html` is a separate
 legacy prototype; its planar state and tactical controls do not define flight.
 
-[Architecture overview](architecture.md) ∑ [Script loading](script-loading.md) ∑ [Test groups](testing.md)
+[Architecture overview](architecture.md) ¬∑ [Script loading](script-loading.md) ¬∑ [Test groups](testing.md)
 
 ## Flight runtime ownership
 
@@ -73,7 +73,7 @@ benchmark controls no longer share the main controller's lexical scope.
 `flightSession` owns manual-flight state. Its `snapshot()` is a borrowed live
 view for observers, not a copy or a mutation interface; reacquire it after
 reset/combat/world replacement. Browser controls use `setAsteroidDiameter`
-(physical metres, 200ñ4000; false rejects the edit), `setStartPosition` (scene
+(physical metres, 200‚Äì4000; false rejects the edit), `setStartPosition` (scene
 units; copies the eye, stops velocity, clears contact/fractional time and zeros
 the scenery clock), `setOpponentStyle`, `configureHulls`, `acquireTarget`,
 `toggleTargetLock` and `nextTarget`. Diameter edits are followed by sortie reset;
@@ -229,7 +229,7 @@ Opponent decisions and perception belong to `src/flight-opponent.js`; fallback
 enemy draw geometry belongs to `src/flight-blockout.js`.
 The page calls its simulation on the same 1/120 s substeps as player flight.
 The wave director spawns three to six craft and assigns no more than two attack
-slots. Decisions update every 0.28ñ0.65 s, with committed break/evade/recover
+slots. Decisions update every 0.28‚Äì0.65 s, with committed break/evade/recover
 windows; continuous steering supplies pitch/yaw/roll/throttle/boost to the same
 `arcade.step` used by the player. Predictive opponent aim estimates velocity
 from observed target positions, with pilot-dependent sampling and response. Fire is gated by range, alignment,
@@ -287,8 +287,8 @@ Ohio's authored data lives in `mission-ohio.js`. Shared consumers resolve missio
 settings rather than branching on Ohio's ID. See [mission format](flight-missions.md)
 for inheritance, load order, supported handlers and transient opening progress.
 Ohio radio templates resolve named addressees from living contacts at delivery.
-Ohio's literal player address uses ìbudî or ìneighborî in friendly lines and
-ìhotshotî in rival taunts. Address substitution preserves `{pilot}` placeholders
+Ohio's literal player address uses ‚Äúbud‚Äù or ‚Äúneighbor‚Äù in friendly lines and
+‚Äúhotshot‚Äù in rival taunts. Address substitution preserves `{pilot}` placeholders
 so named references to other cast members keep their actual callsigns.
 Across missions, player-facing radio categories (contacts, closing warnings,
 near misses, shield warnings, streaks and rival taunts) get six times the base
@@ -547,11 +547,11 @@ Mining platform artwork has no decorative idle machinery animation in either ren
 
 The `workboat` study retains the fabricated chassis and grippers, lowers the main deck, and separates a forward-central sealed crew cabin from an open rear hopper and side-mounted service cradle. These functional zones are presentation geometry only; they do not add crew capacity or cargo simulation.
 
-The mining study loads local Quaternius astronauts through `tests/mining-study-crew.js`, samples frozen neutral/interact poses and submits material batches through study actors. Suit height is 1.8 m; the adjustable main-hull length maps its 32 artwork units to 12ñ36 m, independent of simulation units. Four fixed placements target the workboat study: ground/gripper, mining head, deck and hatch. This does not add population behavior.
+The mining study loads local Quaternius astronauts through `tests/mining-study-crew.js`, samples frozen neutral/interact poses and submits material batches through study actors. Suit height is 1.8 m; the adjustable main-hull length maps its 32 artwork units to 12‚Äì36 m, independent of simulation units. Four fixed placements target the workboat study: ground/gripper, mining head, deck and hatch. This does not add population behavior.
 
 `tests/mining-study-context.js` mounts an existing world asteroid through the production mesh/geology renderer and uses its shared surface-height query to place the rig and ground crew. The existing Quaternius Spitfire is a frozen hovering reference. Its assumed 12 m nose-to-tail length shares the study metres/artwork mapping with crew. Both context layers are independently optional; they do not alter game state.
 
-The `drydock` study treats the body as one cargo hold around a central eight-sided lookout tower. Optional fifth `miningPlatformGeometry` argument `panelOpen` (0ñ1) rotates twelve yellow cover segments about their outer rim hinges; cargo and tower remain fixed. It removes the rear hopper and cutter, retains a short transfer/launch interface and locks study scale to 36 m. This is manual deployment geometry, with no idle animation or new simulation state.
+The `drydock` study treats the body as one cargo hold around a central eight-sided lookout tower. Optional fifth `miningPlatformGeometry` argument `panelOpen` (0‚Äì1) rotates twelve yellow cover segments about their outer rim hinges; cargo and tower remain fixed. It removes the rear hopper and cutter, retains a short transfer/launch interface and locks study scale to 36 m. This is manual deployment geometry, with no idle animation or new simulation state.
 
 The `rampdock` study aligns eight doors and eight anchor roots to shared perimeter hardpoints. Door rotation is solved to lower their lips to local z=0 at full deployment. Dark stanchions, upper/lower perimeter rings and radial braces remain fixed as a protective cage; this is an artwork datum, not terrain-aware contact solving.
 
@@ -569,7 +569,7 @@ Rampdock medium door hardware shares the existing two-stage transforms: root knu
 
 Door hinge refinement uses three discrete short pins per axis, with frame clevis ears, visible retaining caps and articulated panel lugs. Compact jack barrels/rods suggest controlled low-gravity deployment rather than Earth-weight lifting; fixed cage stops and receivers remain the securing structure. Geometry proportions are visual, not load-rated engineering dimensions.
 
-The rampdock cage retains its original member centerlines and hardpoints, using rectangular box sections about 30ñ32% narrower in plan than the first square-bar pass. Lower perimeter members retain more depth, while radial cargo braces are lighter. Hinge hardware, leg geometry and panel motion are unchanged by this section-only study.
+The rampdock cage retains its original member centerlines and hardpoints, using rectangular box sections about 30‚Äì32% narrower in plan than the first square-bar pass. Lower perimeter members retain more depth, while radial cargo braces are lighter. Hinge hardware, leg geometry and panel motion are unchanged by this section-only study.
 
 Cargo deck top (z=4.5) and belly (z=4.15) are separate surfaces with closed rim faces. The broad chassis top sits inside that slab at z=4.25. Do not put dark opposite faces or chassis caps directly on the grey deck plane: this causes angle-dependent depth flicker.
 
@@ -644,7 +644,7 @@ camera poses: six ten-second shots plus a 24-second full orbit of the mouth,
 with C to cut early. The orbit translates the eye around the physical mouth at
 1,050 m horizontal radius with a gentle elevation change, keeping the lens
 centre framed. The fighter shot uses an independent inertial camera with
-acceleration capped at 22 m/s≤, speed at 240 m/s and damped aim limited to 0.35
+acceleration capped at 22 m/s¬≤, speed at 240 m/s and damped aim limited to 0.35
 rad/s. It keeps a world-up horizon. Subject death or chart transit causes a
 deliberate cut instead of a camera warp. The stationary session observer stays
 separate from the camera; Escape pauses simulation and the camera clock. This
@@ -657,7 +657,7 @@ chart ownership. `tools/benchmark-cinematic.cjs` compares capital simulation and
 geometry preparation with and without the optical aim cache. See [cinematic
 performance observations](benchmarks/cinematic-2026-10-26.md).
 
-The pause menu's Settings panel exposes ìStretch ships through the wormholeî
+The pause menu's Settings panel exposes ‚ÄúStretch ships through the wormhole‚Äù
 only on wormhole missions. It starts from `bridgeShips=warped` (otherwise rigid)
 and changes live through `flightPresentation.setShipStretching`,
 `scene3d.setStudyShipStretching` and `EllisRenderPass.setShipStretching`.
@@ -672,8 +672,8 @@ continues to apply to ship images. If the local Jacobian is unusable, the live
 mode keeps a rigid image at the optical center rather than reverting to ordinary
 perspective.
 
-The wormhole pause menu's Renderer diagnostics offers ìBenchmark rigid / stretched
-shipsî. It freezes the current simulation, camera, appearance and render settings,
+The wormhole pause menu's Renderer diagnostics offers ‚ÄúBenchmark rigid / stretched
+ships‚Äù. It freezes the current simulation, camera, appearance and render settings,
 then runs rigid/stretch/stretch/rigid blocks with 20 warm-up and 90 measured frames
 per block. It restores the original mode and control disabled states even after
 an interruption. Hidden/resized viewports invalidate the run. The displayed CPU
@@ -812,7 +812,7 @@ Terrain scorch construction samples each distinct ring vertex once per layer
 This reduces surface queries from 961 to 197 per mark without changing topology,
 Float32 geometry, opacity or the existing impact-keyed lifetime cache.
 
-A 2026-11-14 visible Chrome battle investigation at 1400 √ó 900, DPR 1 and uncapped
+A 2026-11-14 visible Chrome battle investigation at 1400 √É‚Äî 900, DPR 1 and uncapped
 flight found repeated component transforms and scorch surface sampling expensive.
 A 12,000-ray deterministic comparison (articulated turrets, 5,022 hits) returned
 identical collision results: old/new/new/old CPU batches took 923/355/345/895 ms.
