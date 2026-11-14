@@ -347,8 +347,18 @@
     var t=length?Math.max(0,Math.min(1,d.reduce(function(n,v,i){return n+(eye[i]-a[i])*v;},0)/length)):0;
     return Math.hypot.apply(null,a.map(function(v,i){return v+d[i]*t-eye[i];}))*(Driftworks.sim?Driftworks.sim.METERS_PER_UNIT:10000/600);
   }
+  /** Only a leg crossing the listener's closest-approach plane is a flyby.
+   * Departing muzzle rounds and approaching shots still short of that plane
+   * must not replay the pressure cue merely because they are nearby.
+   * @param {number[]} a @param {number[]} b @param {number[]} eye */
+  function capitalPassDistance(a,b,eye){
+    var d=b.map(function(v,i){return v-a[i];}),length=d.reduce(function(n,v){return n+v*v;},0);
+    var along=d.reduce(function(n,v,i){return n+(eye[i]-a[i])*v;},0);
+    return length>0&&along>0&&along<=length?capitalDistance(a,b,eye):Infinity;
+  }
   /** @param {number[]} a @param {number[]} b @param {import('../experiments/types').Bolt} bolt @param {number[]|null} hit @param {boolean} heavy @param {import('../experiments/types').Pose} pose */
   function capitalRound(a,b,bolt,hit,heavy,pose){
+    if(!heavy)return;
     var first=!capitalSeen.has(bolt);capitalSeen.add(bolt);
     if((bolt.region||0)!==(pose.region||0)||!settings.sfx)return;
     /** @param {'fire'|'pass'|'hit'} kind @param {number} distance @param {number} range */
@@ -356,15 +366,15 @@
       if(distance>=range||!unlock()||!context)return;
       var now=context.currentTime;if(now-capitalTimes[kind]<(kind==='fire'?.09:.07))return;
       capitalTimes[kind]=now;
-      var level=Math.pow(1-distance/range,2)*(heavy?1:.45);
+      var level=Math.pow(1-distance/range,2);
       if(!capitalBuffers[kind])return;
       if(kind==='hit')mixer.impact();
       playCapitalSample(kind,level);
     }
-    if(first)cue('fire',capitalDistance(a,a,pose.eye),heavy?1800:650);
-    var distance=capitalDistance(a,b,pose.eye);
+    if(first)cue('fire',capitalDistance(a,a,pose.eye),1800);
+    var distance=capitalPassDistance(a,b,pose.eye);
     if(!capitalPassed.has(bolt)&&distance<140){capitalPassed.add(bolt);cue('pass',distance,140);}
-    if(hit)cue('hit',capitalDistance(hit,hit,pose.eye),heavy?1100:450);
+    if(hit)cue('hit',capitalDistance(hit,hit,pose.eye),1100);
   }
 
   /** @param {number} strength */
@@ -487,7 +497,7 @@
     playWormhole: playWormhole,
     setEngineThrust: setEngineThrust,
     _test: {
-      capitalReady:loadCapitalSounds, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
+      capitalReady:loadCapitalSounds, capitalPassDistance:capitalPassDistance, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
       getLastEngineLevel: function () {
         return lastEngineLevel;
       }

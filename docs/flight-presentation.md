@@ -586,10 +586,12 @@ Capital gun audio is observed by `experiments/aegis-flight.js` through
 `aegisSim.observeRounds`. The observer receives finalized collision legs and
 hits; simulation remains independent of Web Audio. `audio.capitalRound` uses
 listener-region filtering and metre distances: heavy firing fades out at
-1,800 m, close passes at 140 m, and heavy impacts at 1,100 m (point defense:
-650 m firing / 450 m impact). Each round cues firing and flyby once, with
+1,800 m, close passes at 140 m, and heavy impacts at 1,100 m. This set is
+reserved for heavy batteries; point-defense rounds do not replay capital blasts. Each round cues firing and flyby once, with
 separate category rate limits to bound overlapping salvos. Flybys measure the
-swept leg truncated at impact, including curved/link traversal segments.
+swept leg truncated at impact, including curved/link traversal segments, and
+trigger only when it crosses the listener's closest-approach plane. A nearby
+muzzle firing away from the listener is not a flyby.
 These cues use the weapons/impacts mixer channels and SFX mute.
 
 Capital audio loads three local WAV buffers when audio unlocks. The selected

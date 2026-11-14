@@ -83,6 +83,14 @@ toneApi.capitalRound([10,0,0],[0,0,0],round(),[0,0,0],true,pose);
 assert.equal(noiseNodes.length,count,'capital cues respect SFX mute');
 toneApi.setSfxEnabled(true);
 function capital(a,b,bolt,hit=null){toneContext.currentTime+=1;toneApi.capitalRound(a,b,bolt,hit,true,pose);}
+toneApi.capitalRound([30/U,0,0],[40/U,0,0],round(),[40/U,0,0],false,pose);
+assert.equal(noiseNodes.length,count,'point defense does not replay heavy battery sounds');
+const departing=round();capital([30/U,0,0],[40/U,0,0],departing);assert.equal(noiseNodes.length,++count,'near departing muzzle cues firing only');
+capital([40/U,0,0],[50/U,0,0],departing);assert.equal(noiseNodes.length,count,'receding near round is never a flyby');
+const approaching=round();capital([-100/U,20/U,0],[-50/U,20/U,0],approaching);assert.equal(noiseNodes.length,++count,'near approaching round has not passed yet');
+capital([-50/U,20/U,0],[50/U,20/U,0],approaching);assert.equal(noiseNodes.length,++count,'closest approach triggers exactly one pressure cue');
+capital([50/U,20/U,0],[100/U,20/U,0],approaching);assert.equal(noiseNodes.length,count,'departing pass does not repeat');
+const blocked=round();capital([-100/U,0,0],[-50/U,0,0],blocked,[-50/U,0,0]);assert.equal(noiseNodes.length,count+2,'impact before closest approach cues fire and impact, never flyby');count+=2;
 capital([200,0,0],[210,0,0],round());assert.equal(noiseNodes.length,count,'distant fire is silent');
 capital([0,0,0],[0,0,0],{region:1},[0,0,0]);assert.equal(noiseNodes.length,count,'other region is silent');
 const bolt=round();capital([30,0,0],[20,0,0],bolt);assert.equal(noiseNodes.length,++count);
