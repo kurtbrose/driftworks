@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),sim=require('../src/hab-city-sim.js'),h=1/240;
+let state=sim.create();for(let i=0;i<240;i++)sim.step(state,h);assert(state.grounded);assert(Math.abs(Math.hypot(state.p[1],state.p[2])-230)<1e-7);
+const x=state.p[0];for(let i=0;i<240;i++)sim.step(state,h,{axial:2.8});assert(state.p[0]>x+2);
+sim.step(state,h,{jump:true});assert(!state.grounded);let peak=230;for(let i=0;i<300;i++){sim.step(state,h);peak=Math.min(peak,Math.hypot(state.p[1],state.p[2]));}assert(peak<229.5);assert(state.grounded);
+assert(!sim.startRide(state,'hub'),'Cannot summon lift from a distant position');
+sim.resetAt(state,4,-146);assert(sim.startRide(state,8));for(let i=0;i<3000&&state.ride;i++)sim.step(state,h);assert.equal(state.deck,8);assert.equal(state.mode,'city');
+sim.resetAt(state,4,-146);assert(sim.startRide(state,'hub'));const modes=new Set();for(let i=0;i<15000&&state.mode!=='hub';i++){sim.step(state,h);modes.add(state.mode);}assert.equal(state.mode,'hub');for(const mode of ['lift','axis','sealing','transfer','checking'])assert(modes.has(mode));assert(Math.abs(state.cabinPhase)<1e-9);assert(state.p.every(Number.isFinite));
+assert(sim.hole(8,0,0));assert(!sim.hole(4,0,0));assert.equal(sim.deckRadius(9),205);
+sim.resetAt(state,4,-40,-.075);assert(sim.startTram(state));for(let i=0;i<5000&&state.ride;i++)sim.step(state,h);assert.equal(state.mode,'city');assert(Math.abs(state.p[0]-160)<.01);
+sim.resetAt(state,4,-80);for(let i=0;i<1000;i++)sim.step(state,h,{axial:6});assert(state.p[0]<-75,'Radial ties are solid at occupied deck height');
+console.log('Hab city: grounded walking, jump/landing, lift access, deck ride, closed-transfer sequence and hub arrival passed');

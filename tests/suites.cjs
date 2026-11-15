@@ -12,6 +12,7 @@ const suites = {
     {"file":"scenarios.cjs","args":["--all"]}
   ],
   flight: [
+    "hab-city.cjs",
     "wormholes.cjs",
     "wormhole-traversal.cjs",
     "wormhole-ballistics.cjs",

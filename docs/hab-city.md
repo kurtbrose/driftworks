@@ -1,0 +1,111 @@
+# Annulus city architecture prototype
+
+Open `experiments/hab-city.html` from Movement & scale on the experiments index.
+This is a separate, walkable 3D architecture prototype. The original small
+`hab-drum.html` remains the inertial-jump playground. Neither is integrated with
+fighter boarding or the flight mission state.
+
+## Dimensions and layout
+
+The inhabited cylinder has a 250 m outer radius, 200 m inner radius and 500 m
+axial length. Ten curved decks are spaced 5 m apart, at radii 250 through 205 m.
+The outer radius receives 1 g at 1.89 rpm; the ground court at radius 230 m
+receives 0.92 g. These dimensions intentionally distinguish 500 m diameter from
+500 m circumference. Areas on different decks have different circumferences.
+
+Deck G is the fifth deck from the outside. B1–B4 lie farther outward and
+galleries +1–+5 farther inward. A 220 m-long court has openings in the upper
+decks, with galleries and rails around its sides. Repeated apartment envelopes,
+shop fronts, planters, benches, radial ties and frozen 1.8 m Quaternius suits
+provide metre-scale context. Apartments are exterior envelopes, not furnished
+or operable interiors. The 0.24 m tie diameters and connection collars are visual
+placeholders, not a structural calculation or validated pressure-vessel design.
+
+## Movement and continuous routes
+
+Click Walk inside. WASD moves, mouse looks, Shift runs, Space jumps, and Escape
+pauses and releases the mouse. E interacts with the west lift near axial −150 m
+on the central promenade, or the local tram near axial −40 m and angle −0.075.
+The tram carries the player 200 m along the local route and disembarks beside
+its guideway. E in the hub returns to the court as an explicit preview shortcut.
+
+The west lift connects all ten decks. Selecting Axis / transfer / hub instead
+rides continuously inward, follows the axial access route, closes the transfer
+doors, changes cabin rotation, verifies alignment, and arrives at the stationary
+hub. The one-way tour takes 57 simulated seconds: 16 lift, 11 axial access,
+5 closure/checks, 20 rotation change, and 5 docking checks. The selectable 4×
+tour clock accelerates rides only. This is an architectural demonstration, not
+the previously discussed 140-second passenger boarding/return cycle or a
+validated motion/pressure-control design. A Hermite attitude curve matches
+initial spin and stationary final docking; it is not acceleration-limited.
+
+Hub movement is explicitly guided handhold / magnetic-footwear inspection,
+not natural walking under fictitious gravity. Neighboring full-scale cylinders
+are exterior context; their interiors and the express network are not traversable.
+The large-scale arrangement is one district and one hub, not a simulated city
+population or a million-resident settlement.
+
+Paused location buttons are inspection bookmarks. F enters collision-free
+inspection flight; WASD, R/F vertical and Shift move around the geometry. Court
+restores walking. Inspection flight is not a simulated personal propulsion suit.
+
+## Ownership and physics
+
+`src/hab-city-sim.js` owns dimensions, obstacle boxes, the rotating-frame player,
+deck collision, tram/lift rides and one-way transfer progression. The SI equations
+include centrifugal and Coriolis acceleration; grounded control remains a simple
+bounded walking motor. Walking has no traction/normal-force limit, and impacts
+remove normal velocity rather than simulating human injury, bounce or tumbling.
+Floors and ceilings collide as concentric surfaces with authored atrium/lift
+openings; local obstacles use swept expanded boxes. This is an approximate
+character controller, not capsule contact or a pressure/structural simulation.
+
+`experiments/hab-city.js` renders the same authored dimensions through local
+vendored Three.js. It reuses `hab-camera.js` for unrestricted pitch and stable
+airborne support attitude. Transit carries the camera with its prescribed frame.
+`src/hab-city-types.d.ts` declares the simulation and bounded renderer interfaces.
+The `habCity` script profile owns page dependency order.
+
+The existing shared `flightSkybox` draws one complete baked style-7 sky behind
+the foreground canvas, using the same 72-degree projection and a fixed sky yaw.
+No sky artwork, star overlay, wormhole sampler or production flight sky is changed.
+End glazing and hub windows reveal that background. This prototype is desktop
+only and establishes no wormhole/XR acceptance.
+
+## Verification and performance
+
+`node tests/hab-city.cjs` covers grounded movement, jumping/recontact, lift range,
+deck rides, transfer phases/hub arrival, tram arrival and solid radial ties.
+It is registered in the flight group. The shared camera regression remains
+`node tests/hab-camera.cjs`. Actual browser input checks exercised walk, jump,
+E interactions, deck selection, both rides and closed transfer doors. Labeled
+court, gallery, basement, lift, transfer, tram-arrival and hub captures are in
+`output/hab-city/` (ignored).
+
+Repeated architecture uses shared immutable geometry/material batches and GPU
+instances. A retained unbatched switch reproduces the same authored geometry for
+A/B diagnosis. It is under paused controls; F3 shows submitted draw/triangle and
+CPU-submission diagnostics. The per-material instances submit more offscreen
+triangles than separately culled meshes, trading that cost for fewer draws.
+
+A fixed-pose desktop Chrome headless A/B/B/A pass used a 1440 × 1000 CSS viewport,
+DPR 1, full resolution, the default court pose and complete style-7 sky. Each
+pass warmed for 0.4 s and sampled 120 frames after initial load/warmup. No other
+render probes ran concurrently. The instanced scene submitted 142 draws and
+440,416 triangles versus 4,019 draws and 284,008 triangles unbatched. Median
+combined frame submission was 1.0–3.7 ms instanced versus 12.5–12.8 ms unbatched;
+p95 was 1.2–4.1 versus 14.3–15.1 ms. Median frame cadence stayed about 14.6–14.7 ms
+in both cases. These measure CPU submission/cadence, not GPU execution or a
+general frame-rate improvement. Raw measurements and fixed camera poses are in
+`output/hab-city/performance-final.json` (including source hashes) and
+`browser.json`. This does not measure a
+populated city, full fleet, mobile device or headset budget.
+
+The added city scripts pass the project's strict TypeScript settings and an
+unchecked-any audit when scoped to those files. Repository-wide type checking
+still reports older hab/character/vendor errors. Global asset refresh reports an
+existing helper-binding issue in `src/audio.js`; generated city URLs were
+refreshed. The script-list check passes. The standalone script-manifest regression
+has an existing flight module-count mismatch, and the grouped runner inventory
+reports an unrelated ungrouped `capital-torpedoes.cjs`. No full-suite or CI pass
+is claimed.
