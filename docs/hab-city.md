@@ -43,7 +43,9 @@ validated motion/pressure-control design. A Hermite attitude curve matches
 initial spin and stationary final docking; it is not acceleration-limited.
 
 Hub movement is free three-dimensional zero-g suit-assist translation: WASD
-follows the camera forward/right axes, R/F follows screen up/down, and X brakes.
+follows the camera forward/right axes, holding Space or R thrusts screen-up,
+F thrusts screen-down, and X brakes. Space remains a jump on inhabited decks;
+in zero-g it provides continuous suit thrust without a jump arc.
 Input accelerates toward the requested velocity; releasing it coasts inertially.
 There is no automatic upright correction in the hub. Hull contacts stop motion
 into the boundary rather than modeling a full suit capsule. Neighboring full-scale cylinders
