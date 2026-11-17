@@ -15,24 +15,27 @@ main>.panel{min-width:0}
 <div class="metrics"><div><strong>50,000,000</strong><small>logical residents</small></div><div><strong>250 × 200,000</strong><small>habitats × home population</small></div><div><strong>10 × 5 m</strong><small>decks × radial spacing</small></div><div><strong id="build">Building…</strong><small>template construction</small></div></div></header>
 <main>
 <section class="panel wide"><div class="controls"><button id="play">▶ Play</button><button id="step">+ 1 min</button><span id="clock">10:00:00</span><input id="time" aria-label="Time of day" type="range" min="0" max="86399" value="36000"><label>Speed <select id="speed"><option value="1">1×</option><option value="60" selected>60×</option><option value="600">600×</option></select></label><span id="day" class="muted">Day 1</span></div></section>
+<section class="panel wide"><div class="eyebrow">Reactive population experiment</div><h2>A broken trolley, shared reactions</h2><div class="controls"><button id="closure">Close this hab's section 5 → 6 for 2 hours</button><button id="compact">Jump to recovery &amp; compact</button></div><p id="reaction-status" class="info">Residents can wait for capacity, walk around the closed section, or abandon an optional outing and walk home. One disruption at a time. Detailed outcomes are regenerated on demand.</p><p id="reaction-cost" class="legend">The recovery service has 1,200 places per 2-minute departure. This is a bottleneck experiment, not a complete vehicle simulation. Reactive queries may take hundreds of milliseconds.</p></section>
 <section class="panel"><div class="eyebrow">Zero-G backbone</div><h2>Choose a habitat</h2><div id="network"></div><div class="legend">Mint: selected · gold outline: directly connected · edges wrap across the grid</div><div class="badges"><span class="badge">Ø 500 m × 5 km</span><span class="badge">2 min roto-elevator</span><span class="badge">1 min hub ↔ rim</span></div><p class="info">Illustrative topology: a 25 × 10 grid with four links per hub. Zero-G links take 3 minutes with a 5-minute service interval. Trolleys serve 11 stops, 500 m apart, every 2 minutes. These service assumptions are editable in the model.</p>
 <h2 id="hab-title">Habitat 000</h2><div class="places" id="presets"><button data-kind="hub">Hub waiting</button><button data-kind="zero-g">Zero-G link</button><button data-kind="roto" class="active">Roto-elevator</button><button data-kind="radial">Radial lift</button><button data-kind="trolley">Trolley</button><button data-kind="work">Workplaces</button><button data-kind="home">Homes</button><button data-kind="social">Social venues</button></div>
 <div class="controls"><label>Deck <select id="deck"></select></label><label>Stop <select id="stop"></select></label><label>Sector <select id="sector"></select></label></div><p id="place-label" class="journey"></p><div id="query-status"></div><div id="people"></div><p class="legend">Counts are exact for the selected graph location. Up to 24 identities are materialized below. Building locations aggregate several destinations within a deck / stop / sector.</p></section>
 <section class="panel"><div class="eyebrow">One life among fifty million</div><div class="controls" style="justify-content:space-between;margin:10px 0"><h2 id="selected-title">Pick a resident</h2><button id="random">Meet someone</button></div><div id="person-detail"><p>Select someone at a location or meet a deterministic resident anywhere in the nation.</p></div><div class="controls"><button id="follow">Follow location</button><button id="remember">Remember this moment</button></div><p id="memory" class="legend"></p><div id="itinerary"></div></section>
-<section class="panel wide"><div class="eyebrow">What this experiment measures</div><p class="info">Every identity resolves to one location at any time, including stationary activities and transport waits. The reverse location index generates the same identities without scanning the population. Residents share 10,000 template lives, with reversible ID permutations, axial reflection, sector rotation and phase shifts. Fifteen percent work in an adjacent habitat. Service waits are scheduled; capacity, congestion, route choice, households, weekly variation and an economy are not yet modeled.</p><div id="stats" class="journey"></div><pre id="error"></pre></section>
+<section class="panel wide"><div class="eyebrow">What this experiment measures</div><p class="info">Every identity resolves to one location at any time, including stationary activities and transport waits. Residents share 10,000 template lives, with reversible ID permutations, axial reflection, sector rotation and phase shifts. Fifteen percent work in an adjacent habitat. The reaction layer adds one capacity-limited recovery queue and temporary personal consequences. Multiple interacting disruptions, complete vehicle capacity, households, weekly variation and an economy remain future work.</p><div id="stats" class="journey"></div><pre id="error"></pre></section>
 </main><footer>Standalone experimental model · ordinary local JavaScript · no network dependencies · <a href="../docs/habitat-nation.md" style="color:inherit">Model notes</a></footer>
 <script src="../experiments/habitat-nation.js"></script>
+<script src="../experiments/habitat-reactions.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-let nation, seconds = 36000, hab = 0, kind = 'roto', selected = null, following = false, playing = false, randomSerial = 0, people = [];
+let nation, reactions, checkpoint = -Infinity, seconds = 36000, hab = 0, kind = 'roto', selected = null, following = false, playing = false, randomSerial = 0, people = [];
+const runtime = () => reactions || nation;
 const clock = t => { const s = ((Math.floor(t) % 86400) + 86400) % 86400; return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
 const describe = p => `Hab ${String(p.hab).padStart(3, '0')} · ${p.kind}${p.deck === undefined ? '' : ' · deck ' + p.deck}${p.stop === undefined ? '' : ' · stop ' + p.stop}${p.sector === undefined ? '' : ' · sector ' + p.sector}${p.to === undefined ? '' : ' → ' + p.to}${p.direction === undefined ? '' : ' · ' + ['east', 'north', 'west', 'south'][p.direction]}`;
 for (const [id, count] of [['deck', 10], ['stop', 11], ['sector', 8]]) for (let n = 0; n < count; n++) { const option = document.createElement('option'); option.value = n; option.textContent = n; $(id).append(option); }
 function chooseHab(h) { hab = h; following = false; render(); }
 for (let i = 0; i < 250; i++) { const b = document.createElement('button'); b.textContent = String(i).padStart(3, '0'); b.title = `Habitat ${i}: 200,000 home residents`; b.setAttribute('aria-label', b.title); b.onclick = () => chooseHab(i); $('network').append(b); }
 function queryPlace() {
-  if (following && selected !== null) return nation.resident(selected, seconds).location;
+  if (following && selected !== null) return runtime().resident(selected, seconds).location;
   const p = {hab, kind}, stop = Number($('stop').value);
   if (['home', 'work', 'social'].includes(kind)) Object.assign(p, {deck: Number($('deck').value), stop, sector: Number($('sector').value)});
   if (kind === 'trolley') Object.assign(p, {stop: Math.min(stop, 9), to: Math.min(stop, 9) + 1});
@@ -50,7 +53,7 @@ function render() {
     const x = hab % 25, y = Math.floor(hab / 25), neighbors = [(x + 1) % 25 + y * 25, (x + 24) % 25 + y * 25, x + ((y + 1) % 10) * 25, x + ((y + 9) % 10) * 25];
     [...$('network').children].forEach((b, i) => { b.classList.toggle('selected', i === hab); b.classList.toggle('neighbor', neighbors.includes(i)); });
     $('place-label').textContent = describe(p);
-    const start = performance.now(), q = nation.query(p, seconds, {limit: 24}), ms = performance.now() - start;
+    const start = performance.now(), q = runtime().query(p, seconds, {limit: 24}), ms = performance.now() - start;
     $('query-status').textContent = `${q.count.toLocaleString()} here · ${q.mixing.templateGroups} template groups · ${q.mixing.homeHabitats} home habitats · ${ms.toFixed(2)} ms`;
     people = q.people; $('people').replaceChildren();
     for (const person of people) {
@@ -60,12 +63,12 @@ function render() {
     }
     $('follow').classList.toggle('active', following);
     if (selected !== null) {
-      const person = nation.resident(selected, seconds);
+      const person = runtime().resident(selected, seconds);
       $('selected-title').textContent = 'Resident #' + selected.toLocaleString();
       $('person-detail').replaceChildren();
       for (const text of [person.activity, describe(person.location), 'Destination: ' + describe(person.destination), Math.ceil(person.remaining) + ' seconds until next activity']) { const el = document.createElement('p'); el.className = 'journey'; el.textContent = text; $('person-detail').append(el); }
-      let plan = nation.itinerary(selected, Math.floor(seconds / 86400));
-      if (seconds < plan[0].start) plan = nation.itinerary(selected, Math.floor(seconds / 86400) - 1);
+      let plan = runtime().itinerary(selected, Math.floor(seconds / 86400));
+      if (seconds < plan[0].start) plan = runtime().itinerary(selected, Math.floor(seconds / 86400) - 1);
       $('itinerary').replaceChildren();
       for (const leg of plan) {
         const div = document.createElement('div'); div.className = 'leg' + (seconds >= leg.start && seconds < leg.end ? ' current' : '');
@@ -76,20 +79,42 @@ function render() {
       if (current) $('itinerary').scrollTop = current.offsetTop - $('itinerary').offsetTop - 40;
       $('memory').textContent = nation.facts(selected).length + ' remembered observations for this resident (session only)';
     }
+    if (reactions) {
+      const s = reactions.summary(), e = s.active;
+      $('reaction-status').textContent = e ? `${e.affected.toLocaleString()} affected journeys: ${e.waited.toLocaleString()} wait, ${e.walked.toLocaleString()} walk, ${e.cancelled.toLocaleString()} cancel. ${e.flows.length} arrival bins + ${e.departures.length} departure ranges; ${(s.retainedBytes / 1024).toFixed(1)} KiB serialized shared state; zero retained individual outcomes. Recovery by ${clock(e.settledBy)}.` : `${s.totals.events} settled disruptions · ${s.totals.affected.toLocaleString()} affected journeys cumulatively · ${s.retainedBytes} serialized bytes retained. History before the checkpoint was discarded; remembered observations remain.`;
+      $('closure').disabled = !!e;
+    }
     $('error').textContent = '';
   } catch (e) { $('error').textContent = e.stack; }
 }
 $('presets').onclick = e => { if (!e.target.dataset.kind) return; kind = e.target.dataset.kind; following = false; [...$('presets').children].forEach(b => b.classList.toggle('active', b === e.target)); render(); };
 for (const id of ['deck', 'stop', 'sector']) $(id).onchange = () => { following = false; render(); };
-$('time').oninput = () => { seconds = Math.floor(seconds / 86400) * 86400 + Number($('time').value); render(); };
+$('time').oninput = () => { seconds = Math.max(checkpoint, Math.floor(seconds / 86400) * 86400 + Number($('time').value)); render(); };
 $('step').onclick = () => { seconds += 60; render(); };
 $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Ⅱ Pause' : '▶ Play'; };
 $('random').onclick = () => { selected = (hab * 200000 + ((randomSerial++ * 7919 + 1729) % 200000)); render(); };
 $('follow').onclick = () => { if (selected === null) return; following = !following; render(); };
-$('remember').onclick = () => { if (selected === null) return; const p = nation.resident(selected, seconds); nation.remember(selected, {time: seconds, activity: p.activity, location: p.location}); render(); };
+$('remember').onclick = () => { if (selected === null) return; const p = runtime().resident(selected, seconds); nation.remember(selected, {time: seconds, activity: p.activity, location: p.location}); render(); };
+$('closure').onclick = () => {
+  playing = false; $('play').textContent = '▶ Play'; $('closure').disabled = true; $('reaction-status').textContent = 'Resolving shared arrivals, choices and recovery capacity…';
+  setTimeout(() => { try {
+    if (!reactions) reactions = HabitatReactions.createReactions(nation);
+    const start = Math.ceil(seconds / 120) * 120;
+    reactions.close({location: {hab, kind: 'trolley', stop: 5, to: 6}, start, end: start + 7200});
+    seconds = start + 3600;
+    const person = reactions.inspect().find(v => v.mode === 'wait' && v.entry <= seconds && v.departure > seconds);
+    if (person) { selected = person.id; following = true; }
+    render();
+  } catch(e) { $('error').textContent = e.stack; $('closure').disabled = false; } }, 30);
+};
+$('compact').onclick = () => {
+  if (!reactions || !reactions.summary().active) return;
+  seconds = Math.max(seconds, reactions.summary().active.settledBy); checkpoint = seconds;
+  reactions.advance(seconds); render();
+};
 let last = performance.now();
 setInterval(() => { const now = performance.now(); if (playing && nation) { seconds += (now - last) / 1000 * Number($('speed').value); render(); } last = now; }, 250);
-setTimeout(() => { try { nation = HabitatNation.createNation(); const s = nation.stats(); $('build').textContent = (s.buildMs / 1000).toFixed(2) + ' s'; $('stats').textContent = `${s.templatePeople.toLocaleString()} template lives · ${s.templateSegments.toLocaleString()} segments · ${(s.indexBytes / 1048576).toFixed(1)} MiB packed reverse index`; render(); window.nationLab = {nation, selectResident, setTime: t => { seconds = t; render(); }, snapshot: () => ({seconds, hab, selected, following, location: queryPlace(), people})}; } catch(e) { $('error').textContent = e.stack; } }, 50);
+setTimeout(() => { try { nation = HabitatNation.createNation(); const s = nation.stats(); $('build').textContent = (s.buildMs / 1000).toFixed(2) + ' s'; $('stats').textContent = `${s.templatePeople.toLocaleString()} template lives · ${s.templateSegments.toLocaleString()} segments · ${(s.indexBytes / 1048576).toFixed(1)} MiB packed reverse index`; render(); window.nationLab = {nation, get reactions() { return reactions; }, selectResident, setTime: t => { seconds = Math.max(checkpoint, t); render(); }, snapshot: () => ({seconds, hab, selected, following, location: queryPlace(), people})}; } catch(e) { $('error').textContent = e.stack; } }, 50);
 </script>
 </body>
 </html>

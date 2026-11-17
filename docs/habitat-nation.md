@@ -1,5 +1,9 @@
 # Habitat nation: connected population experiment
 
+The viewer now includes a [shared disruption experiment](habitat-reactions.md)
+with wait/walk/cancel responses, recovery capacity and explicit state compaction.
+The fixed daily population described below remains its baseline.
+
 Open [the planning interface](../studies/habitat-nation.html) through the local
 server: `http://localhost:8000/studies/habitat-nation.html`. Select a habitat and
 location, click an occupant, then use **Follow location** and the clock controls.
@@ -102,6 +106,9 @@ They demonstrate the current assumptions, not validated real-world commute times
 - `itinerary(id, day)`: ordered baseline plan, covering one full 24-hour cycle
   starting at that day's departure anchor; it may end on the following calendar
   day. It does not incorporate overrides.
+- `visits(location, start, end)`: transient list of exact scheduled entries in a
+  half-open interval of at most one day, sorted by entry time then ID. Uses the
+  inverse buckets and deduplicates overlap; it does not apply individual overrides.
 - `remember(id, JSONFact)` / `facts(id)`: copied observations, session-only.
 - `override(id, record)`: one absolute half-open interval per resident, supplying
   activity, location and destination. Suppresses the baseline and inserts the
@@ -160,8 +167,8 @@ layout. Desktop and mobile screenshots were visually inspected. Temporary
 captures live under `output/habitat-nation/`; the browser probe is under
 `.scratch/habitat-nation/`. Neither is part of the deployment or commit.
 
-The next substantive tests should add vehicle capacity and shared disruptions,
-preserve continuous trajectories through replanning, and measure crowded transfer
-queries. The current model establishes a connected, queryable daily population;
+The separate reaction experiment tests a single shared bottleneck and temporary
+consequences. Multiple interacting disruptions and complete vehicle capacity
+remain future work. The baseline establishes a connected, queryable population;
 it does not implement an evolving national economy, politics, independent minds,
 households or long-term personal histories.

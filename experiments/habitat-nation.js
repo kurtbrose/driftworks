@@ -188,6 +188,29 @@
         t = s.end; return s;
       });
     }
+    // Enumerate scheduled entries, rather than sampling occupancy and potentially
+    // missing a short trip. Returned arrays are caller-owned transient work.
+    function visits(location, start, end) {
+      validateLocation(location);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 86400) throw Error('Invalid visit interval');
+      const result = [], seen = new Set();
+      for (let group = 0; group < GROUPS; group++) {
+        for (const li of lookup.get(key(transform(location, group, true))) || []) {
+          const loc = locations[li], hab = shiftHab(location.hab, -loc.dx, -loc.dy), p = phase(hab, group);
+          for (let b = Math.floor((start - p) / 300); b <= Math.floor((end - p) / 300); b++) {
+            const bucket = li * 288 + mod(b, 288);
+            for (let j = offsets[bucket]; j < offsets[bucket + 1]; j++) {
+              const r = records[members[j]], day = Math.ceil((start - p - r.start) / DAY);
+              const entry = day * DAY + p + r.start;
+              if (entry < start || entry >= end) continue;
+              const id = idFor(hab, group, r.slot), k = id + ':' + entry;
+              if (!seen.has(k)) { seen.add(k); result.push({id, entry, destination: destination(r.slot, r.target, hab, group)}); }
+            }
+          }
+        }
+      }
+      return result.sort((a, b) => a.entry - b.entry || a.id - b.id);
+    }
     function remember(id, fact) {
       decode(id);
       const copy = JSON.parse(JSON.stringify(fact));
@@ -203,7 +226,7 @@
       if (!overrideIndex.has(k)) overrideIndex.set(k, new Set());
       overrideIndex.get(k).add(id);
     }
-    return {count: 50000000, resident, query, itinerary, remember, override,
+    return {count: 50000000, resident, query, itinerary, visits, remember, override,
       facts: id => { decode(id); return JSON.parse(JSON.stringify(remembered.get(id) || [])); },
       stats: () => ({residents: 50000000, habitats: 250, residentsPerHab: 200000, decks: 10,
         templatePeople: TEMPLATES, groupsPerHab: GROUPS, templateSegments: records.length,
