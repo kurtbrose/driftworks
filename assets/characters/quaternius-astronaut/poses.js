@@ -43,4 +43,11 @@ try {
     return Object.values(groups);
   }
   state.poses={standing:sample('Idle_Neutral',.2),servicing:sample('Interact',.65)};
+  // Optional city crowd bake: shared immutable frames, never reskin per resident.
+  state.bakeWalking=()=>{
+    const clip=gltf.animations.find(clip=>/Walk/.test(clip.name)&&!/_RM/.test(clip.name));
+    if(!clip)return [state.poses.standing];
+    const name=clip.name.split('|').pop();
+    return Array.from({length:4},(_,i)=>sample(name,clip.duration*i/4));
+  };
 } catch(error) { state.error=error.message; }

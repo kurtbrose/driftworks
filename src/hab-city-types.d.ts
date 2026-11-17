@@ -11,7 +11,7 @@ export interface Matrix {elements:number[];makeBasis(a:Vec,b:Vec,c:Vec):Matrix;c
 export interface Texture {wrapS:number;wrapT:number;colorSpace:string}
 export interface Material {map?:Texture}
 export interface Geometry {uuid:string;setAttribute(name:string,attribute:object):void;computeBoundingSphere():void}
-export interface Node {position:Vec;scale:Vec&{setScalar(n:number):void};quaternion:Quat;rotation:{x:number;y:number;z:number};visible:boolean;name:string;children:Node[];matrix:Matrix;matrixAutoUpdate:boolean;add(...nodes:Node[]):void;updateMatrix():void;updateMatrixWorld():void;setMatrixAt(i:number,m:Matrix):void;computeBoundingSphere():void}
+export interface Node {clone():Node;count:number;frustumCulled:boolean;instanceMatrix:{needsUpdate:boolean};position:Vec;scale:Vec&{setScalar(n:number):void};quaternion:Quat;rotation:{x:number;y:number;z:number};visible:boolean;name:string;children:Node[];matrix:Matrix;matrixAutoUpdate:boolean;add(...nodes:Node[]):void;updateMatrix():void;updateMatrixWorld():void;setMatrixAt(i:number,m:Matrix):void;computeBoundingSphere():void}
 export interface Camera extends Node {aspect:number;matrixWorld:Matrix;updateProjectionMatrix():void}
 export interface Renderer {domElement:HTMLCanvasElement;toneMapping:number;toneMappingExposure:number;info:{render:{calls:number;triangles:number}};setPixelRatio(n:number):void;getPixelRatio():number;setSize(w:number,h:number,style:boolean):void;render(scene:Node,camera:Camera):void}
 export interface Three {

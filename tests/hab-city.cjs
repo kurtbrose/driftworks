@@ -27,3 +27,17 @@ for(const pond of sim.boxes.filter(b=>b.kind==='pond')){
   for(let i=0;i<720;i++)sim.step(state,h,{axial:2.8});
   assert(state.p[0]<pond.x-pond.width/2,'Pond rim blocks walking into water');
 }
+
+assert(sim.traffic(0).stopped&&sim.traffic(34).stopped,'Train dwells at both stops');
+assert(!sim.traffic(16).stopped&&sim.traffic(16).trainX>-100,'Train travels between stations');
+assert.deepEqual(sim.traffic(16),sim.traffic(80),'Traffic cycle repeats without a jump');
+for(let i=0;i<32;i++)for(let t=0;t<450;t+=.7){
+  const p=sim.pedestrian(t,i);
+  assert(p.x>=-95.001&&p.x<=95.001,'Pedestrian stays in plaza');
+  for(const b of sim.boxes.filter(b=>b.deck===4)){
+    const q=sim.local(sim.point(p.x,230,p.angle),b);
+    assert(Math.abs(q[0])>b.width/2+.3||Math.abs(q[1])>b.depth/2+.3,'Pedestrian route clears landscape');
+  }
+  const next=sim.pedestrian(t+.01,i),dx=next.x-p.x;
+  if(Math.abs(dx)>.0001&&Math.abs(p.x)<94.9)assert(dx*p.direction>0,'People face their walking direction');
+}

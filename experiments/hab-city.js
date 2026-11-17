@@ -2,7 +2,7 @@
 const threeSpecifier='three';
 const THREE=/** @type {import('../src/hab-city-types').Three} */(/** @type {unknown} */(await import(threeSpecifier)));
 const crewModule='../assets/characters/quaternius-astronaut/poses.js';await import(crewModule);
-const DW=/** @type {Required<import('../src/types').DriftworksNamespace>&{habCitySim:typeof import('../src/hab-city-sim'),habCamera:import('../src/hab-city-types').CameraControl,miningStudyCrew?:{poses:{standing:{vertices:number[];color:number[]}[]}|null}}} */(window.Driftworks);
+const DW=/** @type {Required<import('../src/types').DriftworksNamespace>&{habCitySim:typeof import('../src/hab-city-sim'),habCamera:import('../src/hab-city-types').CameraControl,miningStudyCrew?:{bakeWalking?:()=>{vertices:number[];color:number[]}[][];poses:{standing:{vertices:number[];color:number[]}[]}|null}}} */(window.Driftworks);
 const sim=DW.habCitySim,C=sim.config;
 /** @param {string} id */
 function $(id){const element=document.getElementById(id);if(!element)throw Error('Missing city control '+id);return /** @type {HTMLInputElement} */(element);}
@@ -167,7 +167,7 @@ for(const x of [-2.5,2.5])for(const y of [-2.5,2.5])tube([x,y,0],[x,y,3],.05,'iv
 const carFloor=new THREE.Mesh(new THREE.BoxGeometry(5,5,.2),materials.blue);liftCar.add(carFloor);
 const tram=new THREE.Group();city.add(tram);tram.quaternion.copy(radialFrame(-.075));
 /** @type {[number[],number[],keyof typeof materials][]} */
-const tramParts=[[[14,.3,3],[0,.15,0],'blue'],[[14,.3,3],[0,2.8,0],'ivory'],[[14,1.3,.1],[0,1.9,-1.5],'glass'],[[14,1.3,.1],[0,1.9,1.5],'glass']];
+const tramParts=[[[14,.3,3],[0,.15,0],'blue'],[[14,.3,3],[0,2.8,0],'ivory'],[[14,.25,.1],[0,.65,-1.5],'blue'],[[14,.25,.1],[0,.65,1.5],'blue']];
 for(const [size,pos,color] of tramParts){const mesh=new THREE.Mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),materials[color]);mesh.position.fromArray(pos);tram.add(mesh);}
 
 // A stationary hub with viewports and clearly separated express / residential routes.
@@ -203,14 +203,57 @@ for(const x of [-280,-260]){const door=new THREE.Mesh(new THREE.CircleGeometry(1
 for(let i=0;i<8;i++){const a=i*Math.PI/4;tube(sim.point(-279,9,a),sim.point(-261,9,a),.06,'gold',cabin);}
 const cabinFloor=new THREE.Mesh(new THREE.BoxGeometry(18,10,.18),materials.blue);cabinFloor.position.set(-270,0,-8.2);cabin.add(cabinFloor);
 
-// Shared source astronaut poses provide genuine 1.8 m human scale, no face UI.
+// One immutable pose bake shared by all residents. Only instance matrices change.
 const poses=DW.miningStudyCrew?.poses;
-if(poses){for(const batch of poses.standing){
-  const positions=[],normals=[];for(let i=0;i<batch.vertices.length;i+=6){positions.push(...batch.vertices.slice(i,i+3));normals.push(...batch.vertices.slice(i+3,i+6));}
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
-  const mesh=new THREE.InstancedMesh(geometry,mat(new THREE.Color(batch.color[0],batch.color[1],batch.color[2])),12);
-  for(let i=0;i<12;i++){dummy.position.fromArray(at(4,-95+i*16,i%2?.04:-.04));dummy.scale.setScalar(1.8);dummy.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),i%2?Math.PI:0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}city.add(mesh);
-}}
+const walkFrames=DW.miningStudyCrew?.bakeWalking?.()|| (poses?[poses.standing]:[]);
+const crowdFrames=poses?[poses.standing,...walkFrames]:[];
+/** @type {{meshes:import('../src/hab-city-types').Node[];count:number}[]} */
+const crowdBatches=[];
+for(const frame of crowdFrames){
+  /** @type {import('../src/hab-city-types').Node[]} */ const meshes=[];
+  for(const batch of frame){
+    /** @type {number[]} */ const positions=[];
+    /** @type {number[]} */ const normals=[];
+    for(let i=0;i<batch.vertices.length;i+=6){positions.push(...batch.vertices.slice(i,i+3));normals.push(...batch.vertices.slice(i+3,i+6));}
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+    const mesh=new THREE.InstancedMesh(geometry,mat(new THREE.Color(.../** @type {[number,number,number]} */(batch.color))),80);
+    mesh.frustumCulled=false;city.add(mesh);meshes.push(mesh);
+  }
+  crowdBatches.push({meshes,count:0});
+}
+label('GARDEN LINE / WEST',[-100,23,-226.4],8,1.2);
+label('GARDEN LINE / EAST',[100,23,-226.4],8,1.2);
+const commuterTram=tram.clone();city.add(commuterTram);commuterTram.quaternion.copy(radialFrame(.1));
+/** @param {number[]} p @param {number[]} forward @param {number[]} up @param {number} frame */
+function resident(p,forward,up,frame){
+  const batch=crowdBatches[frame];if(!batch)return;
+  const f=new THREE.Vector3(...forward).normalize(),u=new THREE.Vector3(...up),right=new THREE.Vector3(f.y*u.z-f.z*u.y,f.z*u.x-f.x*u.z,f.x*u.y-f.y*u.x);
+  dummy.position.fromArray(p);dummy.scale.setScalar(1.8);dummy.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,f.multiplyScalar(-1),u));dummy.updateMatrix();
+  for(const mesh of batch.meshes)mesh.setMatrixAt(batch.count,dummy.matrix);batch.count++;
+}
+/** @param {number} t */
+function updateResidents(t){
+  for(const b of crowdBatches)b.count=0;
+  for(let i=0;i<32;i++){
+    const p=sim.pedestrian(t,i),a=p.angle;
+    resident(at(4,p.x,a),[p.direction,0,0],[0,-Math.sin(a),Math.cos(a)],1+Math.floor((t*1.8+i*.31)%walkFrames.length));
+  }
+  const traffic=sim.traffic(t);commuterTram.position.fromArray(sim.point(traffic.trainX,230,.1));
+  // Eight passengers ride with each car; at a dwell, four walk through the open side.
+  for(const [x,a,stopped] of /** @type {[number,number,boolean][]} */([[traffic.trainX,.1,traffic.stopped],[tram.position.x,-.075,state.mode!=='tram']])){
+    for(let i=0;i<8;i++){
+      const crossing=stopped&&i<4,step=crossing?Math.sin(t*.7+i)*1.8:0;
+      resident(at(4,x+(i%4-1.5)*2.5,a+(i<4?step:.55)/230,.35),[crossing?0:1,crossing?Math.cos(a)*Math.sign(Math.cos(t*.7+i)):0,crossing?Math.sin(a)*Math.sign(Math.cos(t*.7+i)):0],[0,-Math.sin(a),Math.cos(a)],crossing?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+    }
+  }
+  // Fellow lift riders stay attached to the actual player-operated car.
+  if(liftCar.visible)for(let i=0;i<4;i++){
+    const walking=!state.ride&&i<2,offset=walking?1.4+Math.max(0,Math.sin(t*.45+i))*4:(i%2?1.4:-1.4);
+    resident([liftCar.position.x+offset,i<2?-1.3:1.3,liftCar.position.z+.15],[walking?Math.sign(Math.cos(t*.45+i))||1:1,0,0],[0,0,1],walking?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+  }
+  for(let i=0;i<4;i++)resident(at(4,-144+i*.8,.015),[-1,0,0],[0,-Math.sin(.015),Math.cos(.015)],0);
+  for(const batch of crowdBatches)for(const mesh of batch.meshes){mesh.count=batch.count;mesh.instanceMatrix.needsUpdate=true;}
+}
 function finishBatches(){
   for(const batch of batches.values()){
     const mesh=new THREE.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();instanced.add(mesh);
@@ -221,7 +264,8 @@ finishBatches();
 /** @param {boolean} value */
 function setBatched(value){batched=value;if(!value&&!plain.children.length)for(const batch of batches.values())for(const matrix of batch.matrices){const mesh=new THREE.Mesh(batch.geometry,batch.material);mesh.matrixAutoUpdate=false;mesh.matrix.copy(matrix);plain.add(mesh);}plain.visible=!value;instanced.visible=value;}
 setBatched(true);$('batch').onchange=()=>setBatched($('batch').checked);
-let active=false,jump=false,last=performance.now(),accumulator=0,flight=false;/** @type {Set<string>} */ const keys=new Set();
+let active=false,jump=false,last=performance.now(),accumulator=0,flight=false;
+/** @type {Set<string>} */ const keys=new Set();
 /** @type {{frame:number;submit:number;calls:number;triangles:number}[]} */ const samples=[];
 function clear(){keys.clear();jump=false;}
 /** @param {number} deck @param {number} [x] */
@@ -261,6 +305,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   cabin.children.filter(c=>c.name==='pressure-door').forEach(c=>c.visible=['sealing','transfer','checking'].includes(state.mode));
   if(state.mode==='lift')liftCar.position.fromArray(state.p);else liftCar.position.fromArray(sim.point(C.liftX,sim.deckRadius(state.deck)));
   liftCar.visible=state.mode!=='axis'&&!inLock;
+  updateResidents(state.time);
   if(active&&!flight&&!stationary)DW.habCamera.update(cameraState,{p:state.p,grounded:state.grounded&&!state.ride},wallDt);
   const pose=DW.habCamera.pose(cameraState,state),rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),viewPhase),matrix=new THREE.Matrix4().makeBasis(new THREE.Vector3(...pose.right),new THREE.Vector3(...pose.up),new THREE.Vector3(...pose.back));
   camera.position.fromArray(pose.eye).applyQuaternion(rotation);
@@ -279,6 +324,6 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }
 $('loading').hidden=true;requestAnimationFrame(frame);
-window.habCity={state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
+window.habCity={crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
 
-})().catch(error=>{const element=document.getElementById('loading');if(element)element.textContent='City load failed: '+String(error);console.error(error);});
+})().catch(/** @param {unknown} error */ error=>{const element=document.getElementById('loading');if(element)element.textContent='City load failed: '+String(error);console.error(error);});

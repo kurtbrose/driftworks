@@ -1239,7 +1239,7 @@
   "assets/characters/crew-cast/recipes.json": "d68d407933a3",
   "assets/characters/fighter-cockpit.js": "ad5b20fbb1d8",
   "assets/characters/quaternius-astronaut/original/Astronaut by Quaternius - 3hC2i0CTuO.glb": "c825fb5dc0f3",
-  "assets/characters/quaternius-astronaut/poses.js": "768978930c66",
+  "assets/characters/quaternius-astronaut/poses.js": "bfdb48907c73",
   "assets/characters/quaternius-astronaut/provenance.json": "6efa73e6cdcb",
   "assets/characters/quaternius-universal-animation-library-2/original/Female Mannequin/Unreal-Godot/Mannequin_F.glb": "2ee6cc3fe888",
   "assets/characters/quaternius-universal-animation-library-2/original/Godot_Setup.png": "8fde3e49385c",

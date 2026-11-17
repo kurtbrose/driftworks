@@ -25,6 +25,7 @@
   for(const x of [-10,55])boxes.push({deck:4,x,angle:.06,width:12,depth:5,height:.45,kind:'pond'});
   for(const x of [-80,-40,0,40,80])for(const sign of [-1,1])boxes.push({deck:4,x,angle:sign*.13,width:28,depth:8,height:4.1,kind:'shop'});
   for(const x of [-90,-50,30,70])for(const sign of [-1,1])boxes.push({deck:4,x,angle:sign*.044,width:7,depth:1,height:.45,kind:'seat'});
+  for(const x of [-100,100])boxes.push({deck:4,x,angle:.088,width:18,depth:2,height:.2,kind:'seat'});
   for(const a of [-.064,-.086])for(const [x,width] of [[-150,180],[105,270]])boxes.push({deck:4,x,angle:a,width,depth:.12,height:.7,kind:'rail'});
   for(let x=-225;x<=225;x+=50)for(let i=0;i<32;i++)boxes.push({deck:0,x,angle:i*Math.PI/16,width:.24,depth:.24,height:50,kind:'tie'});
   /** @returns {import('./hab-city-types').CityState} */
@@ -120,7 +121,8 @@
       // Idle shaft landings are closed pressure hatches. Prescribed rides bypass
       // character collision above; an unboarded visitor never encounters an open pit.
       if(hole(deck,p[0],angle(p))&&!liftOpening(p[0],angle(p)))continue;
-      let boundary=null,ground=false;
+      /** @type {number|null} */ let boundary=null;
+      let ground=false;
       if(oldR<=floor+.001&&radius>=floor){boundary=floor;ground=true;}
       else if(oldR>=floor+2.05-.001&&radius<=floor+2.05)boundary=floor+2.05;
       if(boundary!==null){const n=[p[1]/radius,p[2]/radius],speed=v[1]*n[0]+v[2]*n[1];p[1]=n[0]*boundary;p[2]=n[1]*boundary;v[1]-=n[0]*speed;v[2]-=n[1]*speed;radius=boundary;if(ground){state.grounded=true;state.deck=deck;}}
@@ -132,6 +134,18 @@
     if(Math.abs(p[0])>249){p[0]=Math.sign(p[0])*249;v[0]=0;}
     collideBoxes(state,old);
   }
-  const api={config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
+  /** Visual traffic, in district coordinates. Fixed lanes avoid ponds, planters and ties.
+   * @param {number} time */
+  function traffic(time){
+    const cycle=((time%64)+64)%64;
+    const u=cycle<8?0:cycle<30?smooth((cycle-8)/22):cycle<38?1:1-smooth((cycle-38)/26);
+    return {trainX:-100+200*u,trainDirection:cycle<38?1:-1,stopped:cycle<8||cycle>=30&&cycle<38,cycle};
+  }
+  /** @param {number} time @param {number} index */
+  function pedestrian(time,index){
+    const speed=.85+(index%5)*.09,period=380/speed,phase=((time+index*7.3)%period)/period;
+    return {x:phase<.5?-95+380*phase:285-380*phase,angle:(index%2?1:-1)*(.023+(index%3)*.006),direction:phase<.5?1:-1};
+  }
+  const api={traffic,pedestrian,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
   if(typeof module!=='undefined')module.exports=api;else{if(!root.Driftworks)root.Driftworks={};root.Driftworks.habCitySim=api;}
 })(/** @type {{Driftworks?:{habCitySim?:unknown}}} */(typeof window==='undefined'?globalThis:window));

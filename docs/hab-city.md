@@ -163,3 +163,33 @@ court), about 11,000 additional submitted triangles; the matched renderer-only
 comparison retained 0.9–1.0 ms median CPU submission and 15 ms frame cadence.
 This comparison used the new simulation layout in both variants. GPU execution
 was not measured. Captures and measurements remain under `output/hab-city/`.
+
+
+## Residents and local traffic
+
+The court has 32 animated suited pedestrians on obstacle-clear axial lanes, four
+lift riders, four waiting residents and eight passengers in each of two trams.
+The additional Garden Line tram loops between west/east platforms on a 64-second
+schedule, dwelling eight seconds at each end. The original E-operated tram keeps
+its existing ride route. Idle passengers choreograph boarding/disembarking at
+open tram sides and the lift landing; moving passengers follow their vehicle.
+These are decorative, non-colliding crowds, not an agent journey planner or a
+boarding/capacity simulation. They pause with the scene. The lift still runs on
+player request; only the Garden Line operates autonomously.
+
+`habCitySim.pedestrian(time,index)` and `traffic(time)` expose deterministic
+visual schedules in district coordinates. Regressions cover station dwells,
+periodicity, route clearance and facing direction. The shared astronaut pose
+loader exposes an optional `bakeWalking()` four-frame sampler; the city calls it
+once, shares immutable geometry/materials and updates instance matrices only.
+Other consumers retain the original idle/interact poses without walking bakes.
+
+Actual browser input checks confirmed animated time progression, moving Garden
+Line, fellow passengers during an E-operated tram ride and a radial lift ride.
+Captures are `crowd-walking.png`, `crowd-tram.png` and `crowd-lift.png` under
+`output/hab-city/`; no page errors occurred. A 1440 × 1000 DPR-1 Chrome headless
+ride sample submitted approximately 1.49 million triangles, with 1.0 ms median
+CPU submission, 1.2 ms p95 and 15 ms median frame cadence. This is a readiness
+sample across the live ride, not a fixed-pose speedup comparison; GPU execution
+was not measured. Raw values are in `crowd-browser.json`. Focused simulation and
+camera checks and the scoped strict type/unchecked-any audit pass.
