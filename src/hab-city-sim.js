@@ -11,6 +11,8 @@
   function point(x,r,a=0){return [x,r*Math.sin(a),-r*Math.cos(a)];}
   /** @param {number} deck @param {number} x @param {number} a */
   function hole(deck,x,a){return Math.abs(x-config.liftX)<3&&Math.abs(a)<.018 || deck>4&&Math.abs(x)<110&&Math.abs(a)<.085;}
+  /** @param {number} x @param {number} a */
+  function liftOpening(x,a){return Math.abs(x-config.liftX)<3&&Math.abs(a)<.018;}
   /** @type {import('./hab-city-types').CityBox[]} */
   const boxes=[];
   // Repeatable metre-scale apartments around every deck. The main court stays open.
@@ -107,17 +109,21 @@
     let radius=Math.hypot(p[1],p[2]);state.grounded=false;
     for(let deck=0;deck<config.deckCount;deck++){
       const floor=deckRadius(deck),oldR=Math.hypot(old[1],old[2]);
-      if(hole(deck,p[0],angle(p)))continue;
+      // Idle shaft landings are closed pressure hatches. Prescribed rides bypass
+      // character collision above; an unboarded visitor never encounters an open pit.
+      if(hole(deck,p[0],angle(p))&&!liftOpening(p[0],angle(p)))continue;
       let boundary=null,ground=false;
       if(oldR<=floor+.001&&radius>=floor){boundary=floor;ground=true;}
       else if(oldR>=floor+2.05-.001&&radius<=floor+2.05)boundary=floor+2.05;
       if(boundary!==null){const n=[p[1]/radius,p[2]/radius],speed=v[1]*n[0]+v[2]*n[1];p[1]=n[0]*boundary;p[2]=n[1]*boundary;v[1]-=n[0]*speed;v[2]-=n[1]*speed;radius=boundary;if(ground){state.grounded=true;state.deck=deck;}}
     }
+    // The pressure hull remains solid independently of deck/atrium openings.
+    if(radius>config.radius){const y=p[1]/radius,z=p[2]/radius,speed=v[1]*y+v[2]*z;p[1]=y*config.radius;p[2]=z*config.radius;if(speed>0){v[1]-=speed*y;v[2]-=speed*z;}radius=config.radius;state.grounded=true;state.deck=0;}
     const inner=config.innerRadius+1.8;
     if(radius<inner){p[1]*=inner/radius;p[2]*=inner/radius;const speed=v[1]*p[1]/inner+v[2]*p[2]/inner;if(speed<0){v[1]-=speed*p[1]/inner;v[2]-=speed*p[2]/inner;}}
     if(Math.abs(p[0])>249){p[0]=Math.sign(p[0])*249;v[0]=0;}
     collideBoxes(state,old);
   }
-  const api={config,boxes,deckRadius,point,angle,hole,create,resetAt,startRide,startTram,step,local,world};
+  const api={config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
   if(typeof module!=='undefined')module.exports=api;else{if(!root.Driftworks)root.Driftworks={};root.Driftworks.habCitySim=api;}
 })(/** @type {{Driftworks?:{habCitySim?:unknown}}} */(typeof window==='undefined'?globalThis:window));

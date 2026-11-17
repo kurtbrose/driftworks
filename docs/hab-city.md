@@ -62,6 +62,11 @@ remove normal velocity rather than simulating human injury, bounce or tumbling.
 Floors and ceilings collide as concentric surfaces with authored atrium/lift
 openings; local obstacles use swept expanded boxes. This is an approximate
 character controller, not capsule contact or a pressure/structural simulation.
+Idle lift openings have solid landing hatches on every deck. During prescribed
+lift travel only the nearby hatches open visually; the rider stays attached to
+the car. An independent outer pressure-hull boundary contains outward motion
+even if a deck contact is missed. Regression coverage includes walking across,
+standing inside and jumping on the shaft landing, plus post-ride support.
 
 `experiments/hab-city.js` renders the same authored dimensions through local
 vendored Three.js. It reuses `hab-camera.js` for unrestricted pitch and stable

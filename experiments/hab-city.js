@@ -31,8 +31,8 @@ function at(deck,x,a,h=0){return new THREE.Vector3(...sim.point(x,sim.deckRadius
 function boxOn(deck,x,a,size,material,h=size[1]/2){part(material,at(deck,x,a,h),size,radialFrame(a));}
 /** @param {number[]} a @param {number[]} b @param {number} r @param {keyof typeof materials} [material] @param {import('../src/hab-city-types').Node} [parent] */
 function tube(a,b,r,material='gold',parent=city){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av),mesh=new THREE.Mesh(cylinder,materials[material]);mesh.position.copy(av.add(bv).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());mesh.scale.set(r,d.length(),r);parent.add(mesh);return mesh;}
-/** @param {number} deck */
-function floorGeometry(deck){
+/** @param {number} deck @param {boolean} [landing] */
+function floorGeometry(deck,landing=false){
   /** @type {number[]} */ const positions=[];
   /** @type {number[]} */ const normals=[];
   /** @type {number[]} */ const uvs=[];const r=sim.deckRadius(deck),xs=[-250,-153,-147,-110,110,250],segments=512;
@@ -40,13 +40,17 @@ function floorGeometry(deck){
   function vertex(x,a,radius,sign){positions.push(x,radius*Math.sin(a),-radius*Math.cos(a));normals.push(0,-Math.sin(a)*sign,Math.cos(a)*sign);uvs.push(x/2,a*r/2);}
   for(let j=0;j<xs.length-1;j++)for(let i=0;i<segments;i++){
     const a=-Math.PI+i*2*Math.PI/segments,b=a+2*Math.PI/segments;
-    if(sim.hole(deck,(xs[j]+xs[j+1])/2,(a+b)/2))continue;
+    const x=(xs[j]+xs[j+1])/2,t=(a+b)/2;
+    if(landing?!sim.liftOpening(x,t):sim.hole(deck,x,t))continue;
     for(const [rr,sign] of [[r,1],[r+.25,-1]])for(const [x,t] of [[xs[j],a],[xs[j+1],a],[xs[j+1],b],[xs[j],a],[xs[j+1],b],[xs[j],b]])vertex(x,t,rr,sign);
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeBoundingSphere();return geometry;
 }
+/** @type {import('../src/hab-city-types').Node[]} */ const landingHatches=[];
+const landingMaterial=mat(0x4a7482,{side:THREE.DoubleSide});
 for(let deck=0;deck<10;deck++){
   const floor=new THREE.Mesh(floorGeometry(deck),materials.floor);city.add(floor);
+  const hatch=new THREE.Mesh(floorGeometry(deck,true),landingMaterial);city.add(hatch);landingHatches.push(hatch);
   // Continuous local route through each deck, with a separated tram strip.
   for(const a of [-.095,.095])boxOn(deck,0,a,[498,.035,.25],'gold',.025);
   if(deck>4){
@@ -190,6 +194,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
     jump=false;accumulator-=h;}
   }
   city.rotation.x=state.phase;
+  landingHatches.forEach((hatch,deck)=>{hatch.visible=!state.ride||state.mode!=='lift'||Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))>3;});
   tram.position.fromArray(state.mode==='tram'?state.p:sim.point(-40,sim.deckRadius(4),-.075));
   const inLock=['transfer','checking'].includes(state.mode),stationary=state.mode==='hub',viewPhase=stationary?0:inLock?(state.cabinPhase??0):state.phase;
   cabin.rotation.x=inLock?(state.cabinPhase??0):state.phase;

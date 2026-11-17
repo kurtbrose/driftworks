@@ -8,4 +8,12 @@ sim.resetAt(state,4,-146);assert(sim.startRide(state,'hub'));const modes=new Set
 assert(sim.hole(8,0,0));assert(!sim.hole(4,0,0));assert.equal(sim.deckRadius(9),205);
 sim.resetAt(state,4,-40,-.075);assert(sim.startTram(state));for(let i=0;i<5000&&state.ride;i++)sim.step(state,h);assert.equal(state.mode,'city');assert(Math.abs(state.p[0]-160)<.01);
 sim.resetAt(state,4,-80);for(let i=0;i<1000;i++)sim.step(state,h,{axial:6});assert(state.p[0]<-75,'Radial ties are solid at occupied deck height');
+for(let deck=0;deck<10;deck++){
+  sim.resetAt(state,deck,-146);for(let i=0;i<500;i++)sim.step(state,h,{axial:-2.8});for(let i=0;i<1500;i++)sim.step(state,h);
+  assert(Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))<1e-6,'Walking across shaft stays on deck '+deck);
+  sim.resetAt(state,deck,-150);for(let i=0;i<1000;i++)sim.step(state,h);
+  assert(state.grounded&&state.deck===deck,'Standing inside idle lift is supported on deck '+deck);
+}
+sim.resetAt(state,4,-150);sim.step(state,h,{jump:true});for(let i=0;i<500;i++)sim.step(state,h);assert(state.grounded&&state.deck===4,'Jump lands on lift hatch');
+state.p=sim.point(-150,255);state.v=[0,0,-10];state.grounded=false;sim.step(state,h);assert(Math.hypot(state.p[1],state.p[2])<=250.000001,'Outer hull contains a body even after missed deck contact');
 console.log('Hab city: grounded walking, jump/landing, lift access, deck ride, closed-transfer sequence and hub arrival passed');
