@@ -83,12 +83,23 @@ for(let x=-225;x<=225;x+=50)for(let i=0;i<32;i++){
 /** @type {import('../src/hab-city-types').Node[]} */ const signs=[];
 /** @param {string} text @param {number[]} position @param {number} [width] @param {number} [height] @param {import('../src/hab-city-types').Node} [parent] */
 function label(text,position,width=10,height=2,parent=city){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Sign canvas unavailable');ctx.fillStyle='#132b34';ctx.fillRect(0,0,1024,256);ctx.fillStyle='#d9e9df';ctx.font='600 62px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,130,960);
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Sign canvas unavailable');const wayfinding=text.startsWith('ROTO-ELEVATOR'),lines=text.split('\n');ctx.fillStyle=wayfinding?'#f3c96b':'#132b34';ctx.fillRect(0,0,1024,256);ctx.fillStyle=wayfinding?'#11252b':'#d9e9df';ctx.font=lines.length>1?'700 48px system-ui':'600 62px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((line,i)=>ctx.fillText(line,512,128+(i-(lines.length-1)/2)*68,960));
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));mesh.position.fromArray(position);const facing=parent===hub||position[0]<-100?1:-1;mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,facing,0),new THREE.Vector3(0,0,1),new THREE.Vector3(facing,0,0)));parent.add(mesh);signs.push(mesh);return mesh;
 }
 label('DISTRICT 01 / RESIDENTIAL COURT',[0,9,-224],24,3);
 const tramSign=label('LOCAL TRAM / EAST GARDENS',[-40,-14,-226],12,1.5);
-label('WEST LIFT / ALL DECKS + HUB',[-150,0,-225.5],13,1.8);
+label('ROTO-ELEVATOR\nTURN AROUND / FOLLOW GOLD ARROWS',[-92,0,-225.5],10,2.4);
+label('ROTO-ELEVATOR\nPRESS E / ALL DECKS + ZERO-G HUB',[-146,0,-226.5],12,2.2);
+// A continuous floor route skirts the central structural tie instead of pointing through it.
+boxOn(4,-126,.014,[43,.035,.45],'gold',.035);
+boxOn(4,-105,.007,[.45,.035,3.2],'gold',.035);
+boxOn(4,-146,.007,[.45,.035,3.2],'gold',.035);
+for(const x of [-113,-121,-129,-137]){
+  const positions=[...at(4,x-1,.014,.06),...at(4,x+.8,.011,.06),...at(4,x+.8,.017,.06)];
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));city.add(new THREE.Mesh(geometry,materials.gold));
+}
+for(const a of [-.016,.016])boxOn(4,-148,a,[.35,4.5,.35],'gold');
+boxOn(4,-148,0,[.4,.3,7.7],'gold',4.5);
 for(let d=0;d<10;d++){
   const text=d<4?'BASEMENT '+(4-d):d===4?'GROUND / COURT':'GALLERY +'+(d-4);
   const sign=label(text,[-140,0,-sim.deckRadius(d)+3],8,1.1);
@@ -199,7 +210,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   $('readout').textContent=`${flight?'INSPECTION FLIGHT':active?'LIVE':'PAUSED'} · ${g.toFixed(2)} g\nRadius ${r.toFixed(1)} m · axial ${state.p[0].toFixed(0)} m\nDistrict spin ${(C.omega*30/Math.PI).toFixed(2)} rpm`;
   if(state.ride){$('prompt').textContent=/** @type {Record<string,string>} */({tram:'Local tram / travelling east along the court.',lift:'Lift travelling through the decks toward the axis.',axis:'Axial access. The rotating district is behind you.',sealing:'Transfer cabin closed. Checking both pressure doors.',transfer:'Cabin changing rotation to match the stationary hub.',checking:'Stationary docking alignment and seal verification.'})[state.mode];$('route').textContent=`Continuous route · ${state.ride.elapsed.toFixed(1)} s · ${clockScale()}× preview clock. Boarding and return cycle omitted.`;}
   else if(stationary){$('prompt').textContent='Stationary hub / guided handhold and magnetic-footwear movement. E returns to the court for this prototype.';$('route').textContent='Neighboring districts are full-scale exterior context. Express spine and further districts are not yet traversable.';}
-  else if(!flight){$('prompt').textContent=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*r)<7?'E / Call west lift. All decks and axial hub.':'WASD / Explore the court and galleries. West lift at −150 m; E near its blue platform.';$('route').textContent='Rotating-frame jump physics; architectural collision is approximate. Structural ties are illustrative.';}
+  else if(!flight){const distance=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*r);$('prompt').textContent=distance<7?'PRESS E / ROTO-ELEVATOR. Choose “Zero-g hub / rotary transfer” to continue to the hub.':`ROTO-ELEVATOR / ${Math.round(distance)} m ${state.p[0]>C.liftX?'toward the west end':'toward the east'}. Follow the gold floor arrows.`;$('route').textContent='From the starting view: turn around, follow the gold line to the illuminated entrance, then press E. Lift → axis → rotary transfer → hub.';}
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }
 $('loading').hidden=true;requestAnimationFrame(frame);

@@ -29,7 +29,10 @@ on the central promenade, or the local tram near axial −40 m and angle −0.07
 The tram carries the player 200 m along the local route and disembarks beside
 its guideway. E in the hub returns to the court as an explicit preview shortcut.
 
-The west lift connects all ten decks. Selecting Axis / transfer / hub instead
+The west lift is about 45 m behind the initial camera direction. Large gold
+ROTO-ELEVATOR signs, a gold floor line and west-pointing arrows mark a route
+around the central structural tie. The HUD shows distance and the E interaction.
+The west lift connects all ten decks. Selecting Zero-g hub / rotary transfer instead
 rides continuously inward, follows the axial access route, closes the transfer
 doors, changes cabin rotation, verifies alignment, and arrives at the stationary
 hub. The one-way tour takes 57 simulated seconds: 16 lift, 11 axial access,
