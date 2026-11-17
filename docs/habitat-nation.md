@@ -36,6 +36,23 @@ home habitat. These are illustrative distributions, not calibrated demographics.
 Buildings aggregate destinations by activity, deck, stop and sector; individual
 apartments, employers, household relationships and job capacities are not modeled.
 
+Groups are compression units, not exclusive communities. All groups use the same
+physical locations, so queries combine occupants from different groups and home
+habitats. A sampled social venue contains 15 groups simultaneously; a sampled
+workplace contains all 20 groups and residents from five home habitats. Trolley,
+roto-elevator and zero-G link queries also mix groups. The regression checks
+inspect actual resident IDs to verify this co-presence. The viewer reports
+`template groups` and `home habitats` over the entire result, even when only 24
+people are displayed. Repeated group numbers in different habitats count as one
+template-group variant in this diagnostic; they are not unique national cohorts.
+
+This is spatial mixing, not a friendship graph. There are no persistent friends,
+invitations or coordinated meetings. All shopping and social destinations remain
+in the home habitat, and the same group transformation still applies to each
+resident's entire template day. Independent social memberships and cross-hab
+visits would require additional consistent route assignments; they should not be
+inferred from the crowd-diversity counters.
+
 ## Graph and travel assumptions
 
 The zero-G backbone is an illustrative 25 × 10 toroidal grid. Each hub connects
@@ -80,6 +97,8 @@ They demonstrate the current assumptions, not validated real-world commute times
 - `query(location, seconds, {limit})`: exact occupant count, candidate count, and
   up to `limit` occupants (all by default). A zero limit counts without creating
   resident results. Limits do not stop counting; enumeration still costs O(K).
+  `mixing` reports distinct home habitats and template-group variants across all
+  matching occupants, including active overrides.
 - `itinerary(id, day)`: ordered baseline plan, covering one full 24-hour cycle
   starting at that day's departure anchor; it may end on the following calendar
   day. It does not incorporate overrides.

@@ -146,6 +146,11 @@
       const result = [], limit = options.limit ?? Infinity;
       if (!(limit === Infinity || Number.isInteger(limit) && limit >= 0)) throw Error('Invalid limit');
       let count = 0, candidates = 0;
+      const homeHabitats = new Set(), templateGroups = new Set();
+      function includeOrigin(id) {
+        homeHabitats.add(Math.floor(id / 200000));
+        templateGroups.add(Math.floor(id / TEMPLATES) % GROUPS);
+      }
       for (let group = 0; group < GROUPS; group++) {
         const variants = lookup.get(key(transform(location, group, true))) || [];
         for (const li of variants) {
@@ -157,7 +162,7 @@
             if (mod(local - r.start, DAY) >= r.duration) continue;
             const id = idFor(hab, group, r.slot), e = overrides.get(id);
             if (e && time >= e.start && time < e.end) continue;
-            count++;
+            count++; includeOrigin(id);
             if (result.length < limit) result.push(materialize(r, hab, group, time));
           }
         }
@@ -166,10 +171,11 @@
       if (extras) for (const id of extras) {
         const e = overrides.get(id);
         if (time >= e.start && time < e.end) {
-          count++; if (result.length < limit) result.push(resident(id, time));
+          count++; includeOrigin(id); if (result.length < limit) result.push(resident(id, time));
         }
       }
-      return {count, people: result, candidates};
+      return {count, people: result, candidates,
+        mixing: {homeHabitats: homeHabitats.size, templateGroups: templateGroups.size}};
     }
     function itinerary(id, day = 0) {
       const {hab, group, slot} = decode(id);

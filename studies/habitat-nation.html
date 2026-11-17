@@ -51,7 +51,7 @@ function render() {
     [...$('network').children].forEach((b, i) => { b.classList.toggle('selected', i === hab); b.classList.toggle('neighbor', neighbors.includes(i)); });
     $('place-label').textContent = describe(p);
     const start = performance.now(), q = nation.query(p, seconds, {limit: 24}), ms = performance.now() - start;
-    $('query-status').textContent = `${q.count.toLocaleString()} here · ${q.candidates.toLocaleString()} indexed candidates · ${ms.toFixed(2)} ms`;
+    $('query-status').textContent = `${q.count.toLocaleString()} here · ${q.mixing.templateGroups} template groups · ${q.mixing.homeHabitats} home habitats · ${ms.toFixed(2)} ms`;
     people = q.people; $('people').replaceChildren();
     for (const person of people) {
       const b = document.createElement('button'); b.className = 'person' + (person.id === selected ? ' selected' : '');

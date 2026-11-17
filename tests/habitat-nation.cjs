@@ -50,6 +50,26 @@ const actual = nation.query(target, 43200);
 assert.deepEqual(actual.people.map(p => p.id).sort((a, b) => a - b), expected.sort((a, b) => a - b));
 assert.equal(nation.query(target, 43200, {limit: 0}).count, actual.count);
 assert.equal(nation.query(target, 43200, {limit: 0}).people.length, 0);
+// Cohorts are compression groups, not separate crowds. Independently inspect IDs
+// to prove actual simultaneous co-presence, including incoming commuters.
+const mixingCases = [
+  {location: {hab: 0, kind: 'social', deck: 7, stop: 1, sector: 3}, time: 39600, groups: 12, homes: 1},
+  {location: {hab: 0, kind: 'work', deck: 7, stop: 1, sector: 3}, time: 0, groups: 20, homes: 5},
+  {location: {hab: 0, kind: 'trolley', stop: 5, to: 6}, time: 7200, groups: 20, homes: 1},
+  {location: {hab: 0, kind: 'roto'}, time: 3600, groups: 20, homes: 5},
+  {location: {hab: 0, kind: 'zero-g', direction: 0}, time: 7200, groups: 15, homes: 2}
+];
+const mixing = mixingCases.map(c => {
+  const q = nation.query(c.location, c.time);
+  const groups = new Set(q.people.map(p => Math.floor(p.id / 10000) % 20));
+  const homes = new Set(q.people.map(p => Math.floor(p.id / 200000)));
+  assert.ok(groups.size >= c.groups, 'Shared place must mix template groups');
+  assert.ok(homes.size >= c.homes, 'Shared place must include expected home habitats');
+  assert.equal(new Set(q.people.map(p => p.id)).size, q.count);
+  assert.deepEqual(q.mixing, {homeHabitats: homes.size, templateGroups: groups.size});
+  assert.deepEqual(nation.query(c.location, c.time, {limit: 1}).mixing, q.mixing);
+  return {kind: c.location.kind, count: q.count, ...q.mixing};
+});
 // Observation copies, relocation suppression, replacement, and half-open expiry.
 const id = 1234567, time = 43200, baseline = nation.resident(id, time);
 const fact = {time, seen: baseline.location}; nation.remember(id, fact); fact.time = 0;
@@ -95,4 +115,4 @@ console.log(JSON.stringify({checks: 'passed', segmentBoundaryChecks: samples, cr
   arrayBufferDeltaBytes: after.arrayBuffers - before.arrayBuffers,
   queries: durations.length, returned, candidates,
   queryMedianMs: durations[5000], queryP99Ms: durations[9900],
-  busiestRotoSample: dense.reduce((a, b) => a.count > b.count ? a : b), commute: commuteSummary}, null, 2));
+  busiestRotoSample: dense.reduce((a, b) => a.count > b.count ? a : b), commute: commuteSummary, mixing}, null, 2));
