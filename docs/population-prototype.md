@@ -1,5 +1,9 @@
 # Compressed population query prototype
 
+The subsequent [connected habitat nation](habitat-nation.md) uses the planned
+250-habitat geometry, stationary activities, transfers and an interactive viewer.
+This first prototype remains a smaller standalone baseline.
+
 Run `node tests/population-prototype.cjs` from the repository root. The standalone
 CommonJS module is `tools/population-prototype.cjs`; it is not loaded into flight
 or the shared test runtime. It has no dependencies or deployment changes.
