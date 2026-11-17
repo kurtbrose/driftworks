@@ -14,11 +14,28 @@
     if (q.sector !== undefined) q.sector = mod(q.sector + (inverse ? -1 : 1) * group * 3, 8);
     return q;
   }
-  function createNation() {
+  function createNation(options = {}) {
+    const mixed = options.mode === 'network';
+    if (options.mode !== undefined && !['network', 'baseline'].includes(options.mode)) throw Error('Unknown population mode');
+    const development = options.jobsDistrictHab;
+    if (development !== undefined && (!mixed || !Number.isInteger(development) || development < 0 || development >= 250)) throw Error('Invalid jobs district');
+    const profileCount = development === undefined ? 1 : 6;
+    const profileOf = hab => development !== undefined && Math.floor(hab / 25) === Math.floor(development / 25) && Math.floor(hab % 25 / 5) === Math.floor(development % 25 / 5) ? 1 + hab % 5 : 0;
+    const steps = mixed ? [...directions, [5, 2], [-5, -2]] : directions;
+    const normalize = p => [mod(p[0] + 12, 25) - 12, mod(p[1] + 5, 10) - 5];
+    const paths = new Map([['0,0', []]]), frontier = [[0, 0]];
+    for (let i = 0; i < frontier.length; i++) {
+      const p = frontier[i];
+      steps.forEach((d, direction) => {
+        const next = normalize([p[0] + d[0], p[1] + d[1]]), k = next.join(',');
+        if (!paths.has(k)) { paths.set(k, [...paths.get(p.join(',')), direction]); frontier.push(next); }
+      });
+    }
     const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const locations = [], locationIds = new Map(), lookup = new Map(), records = [], plans = [];
+    const locations = [], locationIds = new Map(), lookup = new Map(), records = [], plans = Array.from({length: profileCount}, () => []);
     const remembered = new Map(), overrides = new Map(), overrideIndex = new Map();
     function intern(p, offset) {
+      offset = normalize(offset);
       const base = key(p), full = base + ':' + offset.join(',');
       if (locationIds.has(full)) return locationIds.get(full);
       const id = locations.length;
@@ -33,15 +50,25 @@
         stop: Math.floor(n / 10) % 11, sector: Math.floor(n / 110) % 8};
     }
     function workOffset(slot) { return slot % 20 < 3 ? directions[Math.floor(slot / 20) % 4] : [0, 0]; }
-    function build(slot) {
+    const workReach = [[1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [1, 1], [-1, -1], [5, 2], [-5, -2], [6, 2], [-4, -2]];
+    const socialReach = [[0, 1], [-1, 0], [1, -1], [5, 2], [-5, -2], [2, 1]];
+    function destinationOffset(slot, purpose, profile) {
+      if (purpose === 1 && profile && slot % 10 === 0) return [development % 5 - (profile - 1), 0];
+      if (!mixed) return purpose === 1 ? workOffset(slot) : [0, 0];
+      if (purpose === 1) return slot % 20 < 8 ? workReach[Math.floor(slot / 20) % workReach.length] : [0, 0];
+      if (purpose === 2) return slot % 5 === 0 ? destinationOffset(slot, 1, profile) : slot % 13 === 0 ? workReach[Math.floor(slot / 13) % 4] : [0, 0];
+      if (purpose === 3) return mod(slot * 37 + 11, 100) < 25 ? socialReach[Math.floor(slot / 100) % socialReach.length] : [0, 0];
+      return [0, 0];
+    }
+    function build(slot, profile, profileMask) {
       const plan = [], start = Math.floor(slot / 3334) * 28800 + (slot % 3334) % 3600;
       let t = start;
       const addresses = [0, 1, 2, 3].map(p => address(slot, p));
-      const offsets = [[0, 0], workOffset(slot), [0, 0], [0, 0]];
+      const offsets = [0, 1, 2, 3].map(p => destinationOffset(slot, p, profile));
       function segment(p, offset, seconds, activity, target) {
         if (seconds <= 0) return;
         const i = records.length;
-        records.push({slot, start: mod(t, DAY), duration: seconds, location: intern(p, offset), activity, target});
+        records.push({slot, profileMask, start: mod(t, DAY), duration: seconds, location: intern(p, offset), activity, target});
         plan.push(i); t += seconds;
       }
       function wait(p, offset, headway, target) { segment(p, offset, mod(-t, headway), 'waiting', target); }
@@ -71,10 +98,13 @@
         vertical(a.deck, a.stop, ao, false, to);
         if (ao[0] !== bo[0] || ao[1] !== bo[1]) {
           trolley(a.stop, 5, ao, to); radial(ao, false, to); roto(ao, false, to);
-          const dx = bo[0] - ao[0], dy = bo[1] - ao[1];
-          const direction = directions.findIndex(d => d[0] === dx && d[1] === dy);
-          wait({kind: 'hub'}, ao, 300, to);
-          segment({kind: 'zero-g', direction}, ao, 180, 'crossing zero-G link', to);
+          let current = ao;
+          const path = paths.get(normalize([bo[0] - ao[0], bo[1] - ao[1]]).join(','));
+          for (const direction of path) {
+            wait({kind: 'hub'}, current, 300, to);
+            segment({kind: 'zero-g', direction}, current, 180, 'crossing zero-G link', to);
+            current = normalize([current[0] + steps[direction][0], current[1] + steps[direction][1]]);
+          }
           roto(bo, true, to); radial(bo, true, to); trolley(5, b.stop, bo, to);
         } else trolley(a.stop, b.stop, ao, to);
         vertical(b.deck, b.stop, bo, true, to);
@@ -86,9 +116,17 @@
       trip(3, 0);
       if (t - start >= DAY) throw Error('Daily plan exceeds one day');
       segment(addresses[0], offsets[0], DAY - (t - start), 'at home / sleeping', 0);
-      plans.push(plan);
+      plans[profile][slot] = plan;
+      return plan;
     }
-    for (let slot = 0; slot < TEMPLATES; slot++) build(slot);
+    for (let slot = 0; slot < TEMPLATES; slot++) {
+      if (profileCount > 1 && slot % 10 === 0) {
+        for (let profile = 0; profile < profileCount; profile++) build(slot, profile, 1 << profile);
+      } else {
+        const plan = build(slot, 0, (1 << profileCount) - 1);
+        for (let profile = 1; profile < profileCount; profile++) plans[profile][slot] = plan;
+      }
+    }
     // CSR indexes: one packed list of segment IDs per location / five-minute bucket.
     const counts = new Uint32Array(locations.length * 288);
     function eachBucket(r, fn) {
@@ -114,7 +152,7 @@
       return {hab: shiftHab(hab, dx, dy), ...transform(p, group)};
     }
     function destination(slot, purpose, hab, group) {
-      const d = purpose === 1 ? workOffset(slot) : [0, 0];
+      const d = destinationOffset(slot, purpose, profileOf(hab));
       return {hab: shiftHab(hab, ...d), ...transform(address(slot, purpose), group)};
     }
     function materialize(r, hab, group, time) {
@@ -128,7 +166,7 @@
       if (!Number.isFinite(time)) throw Error('Invalid time');
       const {hab, group, slot} = decode(id), e = overrides.get(id);
       if (e && time >= e.start && time < e.end) return {id, activity: e.activity, location: {...e.location}, destination: {...e.destination}, progress: (time - e.start) / (e.end - e.start), remaining: e.end - time};
-      for (const i of plans[slot]) {
+      for (const i of plans[profileOf(hab)][slot]) {
         const person = materialize(records[i], hab, group, time);
         if (person) return person;
       }
@@ -136,7 +174,7 @@
     }
     function validateLocation(p) {
       if (!p || !Number.isInteger(p.hab) || p.hab < 0 || p.hab >= 250 || typeof p.kind !== 'string') throw Error('Invalid location');
-      for (const [field, max] of [['deck', 10], ['stop', 11], ['sector', 8], ['to', 11], ['direction', 4]]) {
+      for (const [field, max] of [['deck', 10], ['stop', 11], ['sector', 8], ['to', 11], ['direction', steps.length]]) {
         if (p[field] !== undefined && (!Number.isInteger(p[field]) || p[field] < 0 || p[field] >= max)) throw Error('Invalid location');
       }
     }
@@ -159,6 +197,7 @@
           for (let j = offsets[bucket]; j < offsets[bucket + 1]; j++) {
             candidates++;
             const r = records[members[j]];
+            if (!(r.profileMask & 1 << profileOf(hab))) continue;
             if (mod(local - r.start, DAY) >= r.duration) continue;
             const id = idFor(hab, group, r.slot), e = overrides.get(id);
             if (e && time >= e.start && time < e.end) continue;
@@ -180,9 +219,10 @@
     function itinerary(id, day = 0) {
       const {hab, group, slot} = decode(id);
       if (!Number.isInteger(day)) throw Error('Invalid day');
-      const p = phase(hab, group), first = records[plans[slot][0]].start;
+      const plan = plans[profileOf(hab)][slot];
+      const p = phase(hab, group), first = records[plan[0]].start;
       let t = day * DAY + first + p;
-      return plans[slot].map(i => {
+      return plan.map(i => {
         const r = records[i], s = {start: t, end: t + r.duration, activity: r.activity,
           location: place(r.location, hab, group), destination: destination(slot, r.target, hab, group)};
         t = s.end; return s;
@@ -200,7 +240,9 @@
           for (let b = Math.floor((start - p) / 300); b <= Math.floor((end - p) / 300); b++) {
             const bucket = li * 288 + mod(b, 288);
             for (let j = offsets[bucket]; j < offsets[bucket + 1]; j++) {
-              const r = records[members[j]], day = Math.ceil((start - p - r.start) / DAY);
+              const r = records[members[j]];
+              if (!(r.profileMask & 1 << profileOf(hab))) continue;
+              const day = Math.ceil((start - p - r.start) / DAY);
               const entry = day * DAY + p + r.start;
               if (entry < start || entry >= end) continue;
               const id = idFor(hab, group, r.slot), k = id + ':' + entry;
@@ -226,10 +268,42 @@
       if (!overrideIndex.has(k)) overrideIndex.set(k, new Set());
       overrideIndex.get(k).add(id);
     }
-    return {count: 50000000, resident, query, itinerary, visits, remember, override,
+    function network() {
+      const nodes = Array.from({length: 250}, (_, hab) => {
+        const angle = hab % 25 / 25 * Math.PI * 2, row = Math.floor(hab / 25);
+        const radius = 1800 + Math.sin(row * 1.7) * 250;
+        return {hab, x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: row * 450};
+      });
+      const links = [];
+      for (let hab = 0; hab < 250; hab++) steps.forEach((d, direction) => {
+        const to = shiftHab(hab, ...d);
+        if (hab < to) links.push({from: hab, to, direction, seconds: 180});
+      });
+      return {nodes, links, steps: steps.map(d => [...d])};
+    }
+    function economy() {
+      const totals = Array.from({length: 250}, (_, hab) => ({hab, assignedWorkers: 0, shoppingVisits: 0, socialVisits: 0, jobsDistrict: hab === development}));
+      for (let profile = 0; profile < profileCount; profile++) {
+        const counts = [1, 2, 3].map(purpose => {
+          const table = new Map();
+          for (let slot = 0; slot < TEMPLATES; slot++) {
+            const d = destinationOffset(slot, purpose, profile), k = d.join(',');
+            if (!table.has(k)) table.set(k, {d, count: 0}); table.get(k).count += GROUPS;
+          }
+          return table;
+        });
+        for (let hab = 0; hab < 250; hab++) if (profileOf(hab) === profile) counts.forEach((table, p) => {
+          for (const {d, count} of table.values()) totals[shiftHab(hab, ...d)][['assignedWorkers', 'shoppingVisits', 'socialVisits'][p]] += count;
+        });
+      }
+      return totals;
+    }
+    return {count: 50000000, resident, query, itinerary, visits, remember, override, network, economy,
       facts: id => { decode(id); return JSON.parse(JSON.stringify(remembered.get(id) || [])); },
+      observations: () => JSON.parse(JSON.stringify([...remembered].map(([id, facts]) => ({id, facts})))),
       stats: () => ({residents: 50000000, habitats: 250, residentsPerHab: 200000, decks: 10,
         templatePeople: TEMPLATES, groupsPerHab: GROUPS, templateSegments: records.length,
+        mode: mixed ? 'network' : 'baseline', assignmentProfiles: profileCount,
         templateLocations: locations.length, bucketReferences: members.length,
         indexBytes: offsets.byteLength + members.byteLength,
         rememberedPeople: remembered.size, overrides: overrides.size,
@@ -238,7 +312,7 @@
       locations: () => [...new Map(locations.map(p => {
         const {dx, dy, ...base} = p; return [key(base), base];
       })).values()],
-      config: {diameterM: 500, lengthM: 5000, deckSpacingM: 5, grid: [WIDTH, HEIGHT],
+      config: {diameterM: 500, lengthM: 5000, deckSpacingM: 5, grid: [WIDTH, HEIGHT], jobsDistrictHab: development,
         walkSpeedMps: 1.3, trolleyStopSpacingM: 500, trolleyHopSeconds: 62,
         trolleyHeadwaySeconds: 120, rotoRideSeconds: 120, radialRideSeconds: 60,
         zeroGLinkSeconds: 180, zeroGHeadwaySeconds: 300}};

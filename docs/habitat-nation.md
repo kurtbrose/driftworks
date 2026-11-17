@@ -1,5 +1,11 @@
 # Habitat nation: connected population experiment
 
+The viewer now defaults to the [mixed multi-hop network](habitat-network.md),
+including remote shopping/social visits, a projected 3D backbone schematic and
+a jobs-district planning comparison. The original baseline below remains available
+through `createNation()`; its measurements and adjacent-only travel assumptions
+do not describe the new network mode.
+
 The viewer now includes a [shared disruption experiment](habitat-reactions.md)
 with wait/walk/cancel responses, recovery capacity and explicit state compaction.
 The fixed daily population described below remains its baseline.

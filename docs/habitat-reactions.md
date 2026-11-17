@@ -9,6 +9,9 @@ that checkpoint; explicit remembered observations remain.
 The standalone layer is `experiments/habitat-reactions.js`, using the baseline
 `experiments/habitat-nation.js`. It does not change the production flight runtime.
 The viewer is a 2D planning interface, not a flight rendering acceptance test.
+The viewer now uses [mixed network mode](habitat-network.md); browser checks cover
+closure/recovery there too. The focused reference and month benchmark below
+continue to use `createNation()`'s original baseline for comparable measurements.
 
 ## Reactions and recovery
 
