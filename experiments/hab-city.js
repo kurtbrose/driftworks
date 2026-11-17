@@ -10,12 +10,12 @@ const state=sim.create(),cameraState=DW.habCamera.create(),scene=new THREE.Scene
 const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.domElement.className='city-scene';document.body.prepend(renderer.domElement);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 const camera=new THREE.PerspectiveCamera(72,1,.06,7000),sky=DW.flightSkybox.create(document.body,{style:7,fov:72,optics:false});await sky.ready;
-scene.add(new THREE.AmbientLight(0xc2d7dd,2));const sun=new THREE.DirectionalLight(0xffe5bc,2);sun.position.set(-50,60,180);scene.add(sun);
+scene.add(new THREE.AmbientLight(0xc7dce8,1.35));const sun=new THREE.DirectionalLight(0xffe7c5,2.6);sun.position.set(-50,60,180);scene.add(sun);
 const city=new THREE.Group(),hub=new THREE.Group(),cabin=new THREE.Group();scene.add(city,hub,cabin);
 /** @param {number|object} color @param {{side?:number;transparent?:boolean;opacity?:number;depthWrite?:boolean;metalness?:number}} [extra] */
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.85,...extra});
-const materials={floor:mat(0x82938f,{side:THREE.DoubleSide}),edge:mat(0x263f48),ivory:mat(0xc8c5b6),blue:mat(0x4a7482),terracotta:mat(0xa16d53),gold:mat(0xb39b62),glass:mat(0x142e3d,{metalness:.2}),light:new THREE.MeshBasicMaterial({color:0xe0efcd}),green:mat(0x607c50),soil:mat(0x353b2e)};
-const tile=document.createElement('canvas');tile.width=tile.height=128;const tileContext=tile.getContext('2d');if(!tileContext)throw Error('Tile canvas unavailable');tileContext.fillStyle='#d5d7ce';tileContext.fillRect(0,0,128,128);tileContext.strokeStyle='#aab5ac';tileContext.lineWidth=2;tileContext.strokeRect(1,1,126,126);const tileTexture=new THREE.CanvasTexture(tile);tileTexture.wrapS=tileTexture.wrapT=THREE.RepeatWrapping;tileTexture.colorSpace=THREE.SRGBColorSpace;materials.floor.map=tileTexture;
+const materials={floor:mat(0xb5c4c5,{side:THREE.DoubleSide}),edge:mat(0x263f48),ivory:mat(0xe0dfcf),blue:mat(0x326677),terracotta:mat(0xb37255),gold:mat(0xb39b62),glass:mat(0x264653,{metalness:.2}),light:new THREE.MeshBasicMaterial({color:0xe0efcd}),green:mat(0x607c50),soil:mat(0x353b2e),foliage:mat(0x3c705d),leaf:mat(0x8aa66c),warm:new THREE.MeshBasicMaterial({color:0xffd69c}),cool:new THREE.MeshBasicMaterial({color:0x9be1e8})};
+const tile=document.createElement('canvas');tile.width=tile.height=128;const tileContext=tile.getContext('2d');if(!tileContext)throw Error('Tile canvas unavailable');tileContext.fillStyle='#d9e1dd';tileContext.fillRect(0,0,128,128);tileContext.strokeStyle='#c5cfcb';tileContext.lineWidth=1;tileContext.strokeRect(1,1,126,126);const tileTexture=new THREE.CanvasTexture(tile);tileTexture.wrapS=tileTexture.wrapT=THREE.RepeatWrapping;tileTexture.colorSpace=THREE.SRGBColorSpace;materials.floor.map=tileTexture;
 const unitBox=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8),dummy=new THREE.Object3D();
 /** @type {Map<string,{material:import('../src/hab-city-types').Material;geometry:import('../src/hab-city-types').Geometry;matrices:import('../src/hab-city-types').Matrix[]}>} */
 const batches=new Map();const plain=new THREE.Group(),instanced=new THREE.Group();city.add(plain,instanced);let batched=true;
@@ -53,6 +53,11 @@ for(let deck=0;deck<10;deck++){
   const hatch=new THREE.Mesh(floorGeometry(deck,true),landingMaterial);city.add(hatch);landingHatches.push(hatch);
   // Continuous local route through each deck, with a separated tram strip.
   for(const a of [-.095,.095])boxOn(deck,0,a,[498,.035,.25],'gold',.025);
+  // Fascia and luminous soffits articulate each gallery edge.
+  if(deck>=4)for(const a of [-.089,.089]){
+    boxOn(deck,0,a,[220,.27,.25],'blue',-.08);
+    boxOn(deck,0,a,[218,.055,.16],'cool',-.24);
+  }
   if(deck>4){
     for(const a of [-.088,.088]){boxOn(deck,0,a,[220,.08,.12],'ivory',1.1);for(let x=-108;x<=108;x+=12)boxOn(deck,x,a,[.08,1.1,.08],'edge');}
   }
@@ -63,13 +68,24 @@ for(const b of sim.boxes){
   if(b.kind==='seat'||b.kind==='rail'){boxOn(b.deck,b.x,b.angle,[b.width,b.height,b.depth],b.kind==='seat'?'ivory':'gold');continue;}
   const color=b.kind==='planter'?'terracotta':(/** @type {('ivory'|'blue'|'terracotta')[]} */(['ivory','blue','terracotta']))[Math.abs(Math.round(b.x/40)+b.deck)%3];
   boxOn(b.deck,b.x,b.angle,[b.width,b.height,b.depth],color);
-  if(b.kind==='planter'){boxOn(b.deck,b.x,b.angle,[b.width-.4,.18,b.depth-.4],'green',b.height+.08);continue;}
+  if(b.kind==='planter'){
+    boxOn(b.deck,b.x,b.angle,[b.width-.3,.12,b.depth-.3],'soil',b.height+.03);
+    // Layered planting remains inside the existing solid planter footprint.
+    for(let i=0;i<5;i++)part(i%2?'foliage':'leaf',at(b.deck,b.x+(i-2)*(b.width-.8)/5,b.angle,b.height+.3),[Math.min((b.width-.8)/10,.75),.6+(i%3)*.18,(b.depth-.6)/2],radialFrame(b.angle),cylinder);
+    continue;
+  }
   // Facade glazing and doors use shared immutable box geometry.
   for(const sign of [-1,1]){
     const a=b.angle+sign*(b.depth/2+.04)/sim.deckRadius(b.deck);
     boxOn(b.deck,b.x,a,[b.width-1,1.6,.035],'glass',2.3);
     boxOn(b.deck,b.x+8,a,[1.5,2.4,.05],'edge',1.2);
     boxOn(b.deck,b.x-7,a,[4,.12,.07],'light',3.2);
+    boxOn(b.deck,b.x,a,[b.width,.14,.18],'ivory',3.3);
+    boxOn(b.deck,b.x,a,[b.width,.22,.15],'edge',.3);
+    for(let offset=-b.width/2+2;offset<b.width/2-1;offset+=3){
+      boxOn(b.deck,b.x+offset,a,[.075,1.7,.12],'ivory',2.3);
+      if((Math.round(offset)+b.deck)%3===0)boxOn(b.deck,b.x+offset+1,a,[1.7,.55,.06],'warm',2.45);
+    }
   }
 }
 // Public-facing shops frame the court, while wide axial paths remain unobstructed.
@@ -77,6 +93,12 @@ for(const x of [-80,-40,0,40,80])for(const sign of [-1,1]){
   boxOn(4,x,sign*.13,[28,4.1,8],sign<0?'blue':'terracotta');
   boxOn(4,x,sign*.112,[23,2.6,.08],'glass',1.9);
   boxOn(4,x,sign*.108,[28,.3,3],'ivory',3.8);
+  boxOn(4,x,sign*.101,[26,.07,.08],'warm',3.62);
+  boxOn(4,x,sign*.111,[27,.3,.12],'edge',.25);
+  for(let offset=-10;offset<=10;offset+=5){
+    boxOn(4,x+offset,sign*.111,[.12,2.7,.15],'ivory',1.9);
+    boxOn(4,x+offset+1.8,sign*.1115,[2.5,.75,.05],'warm',2.1);
+  }
 }
 // Radial ties cross the 50 m annulus; collars make the structural rhythm legible.
 for(let x=-225;x<=225;x+=50)for(let i=0;i<32;i++){
@@ -92,7 +114,7 @@ function label(text,position,width=10,height=2,parent=city){
 }
 label('DISTRICT 01 / RESIDENTIAL COURT',[0,9,-224],24,3);
 const tramSign=label('LOCAL TRAM / EAST GARDENS',[-40,-14,-226],12,1.5);
-label('ROTO-ELEVATOR\nTURN AROUND / FOLLOW GOLD ARROWS',[-92,0,-225.5],10,2.4);
+label('ROTO-ELEVATOR\nTURN AROUND / FOLLOW GOLD ARROWS',[-92,0,-223.8],8,1.7);
 label('ROTO-ELEVATOR\nPRESS E / ALL DECKS + ZERO-G HUB',[-146,0,-226.5],12,2.2);
 // A continuous floor route skirts the central structural tie instead of pointing through it.
 boxOn(4,-126,.014,[43,.035,.45],'gold',.035);
@@ -107,6 +129,11 @@ boxOn(4,-148,0,[.4,.3,7.7],'gold',4.5);
 for(let d=0;d<10;d++){
   const text=d<4?'BASEMENT '+(4-d):d===4?'GROUND / COURT':'GALLERY +'+(d-4);
   const sign=label(text,[-140,0,-sim.deckRadius(d)+3],8,1.1);
+}
+// Flush pavement inlays break up the long court without obstructing circulation.
+for(const a of [-.055,.055]){
+  boxOn(4,0,a,[218,.025,1.5],'ivory',.018);
+  for(let x=-100;x<=100;x+=20)boxOn(4,x,a,[2,.035,.12],'warm',.04);
 }
 const shaftMaterial=new THREE.MeshStandardMaterial({color:0x7aafa9,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});
 for(const x of [-250,250]){const cap=new THREE.Mesh(new THREE.RingGeometry(200,250,256),shaftMaterial);cap.rotation.y=Math.PI/2;cap.position.x=x;city.add(cap);}
@@ -130,6 +157,19 @@ hubBox([70,40,.4],[-318,0,-8.25],'floor');hubBox([70,40,.4],[-318,0,12],'edge');
 for(const y of [-20,20]){hubBox([70,.3,3],[-318,y,-6.5],'ivory');hubBox([70,.3,3],[-318,y,10.5],'ivory');for(let x=-350;x<=-285;x+=10)hubBox([.3,.3,14], [x,y,2],'ivory');}
 for(const y of [-10,10])hubBox([60,1,.08],[-318,y,-7.98],'gold');
 for(const y of [-15,15])for(let x=-345;x<=-295;x+=10)hubBox([3,1,1], [x,y,-7.5],'blue');
+// Docking ribs and handrails remain legible from arbitrary zero-g attitudes.
+for(let x=-350;x<=-290;x+=10){
+  hubBox([.18,39,.18],[x,0,11.7],'cool');
+  for(const y of [-19,19]){
+    hubBox([.35,.4,18],[x,y,1.5],'blue');
+    hubBox([.12,.12,15],[x,y*.97,1.5],'cool');
+  }
+}
+for(const z of [-4,4])for(const y of [-17,17])tube([-348,y,z],[-287,y,z],.065,'gold',hub);
+for(const x of [-352,-284]){
+  for(const y of [-7,7])hubBox([.25,.3,13],[x,y,1],'gold');
+  hubBox([.25,14,.3],[x,0,7.5],'cool');
+}
 const hubSign=label('CENTRAL HUB / ZERO-G INTERCHANGE',[-335,0,4],24,3,hub);
 const expressSign=label('EXPRESS SPINE → / DISTRICTS 02–20',[-345,0,-2],18,2,hub);
 // Adjacent full-scale districts are architectural context, not populated playable cities.

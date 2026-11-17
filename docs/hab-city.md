@@ -131,3 +131,22 @@ translated screen-up without resetting the location. Captures and numeric result
 are retained in `output/hab-city/quaternion-zero-g.png` and
 `quaternion-input.json`. Unit coverage additionally checks grounded screen-relative
 strafe during slow roll alignment, unrestricted poles and airborne axis crossing.
+
+## Visual finish pass
+
+The court uses pale stone paving with fine joints, blue gallery fascias and cool
+soffit strips, warmer shop panels, facade mullions and layered planter foliage.
+These decorative parts share the existing static instance batches and do not
+change collision geometry. The elevator approach sign is raised and smaller to
+keep the long court visible. Hub docking ribs, luminous strips and paired gold
+handrails provide orientation cues without imposing a zero-g up direction.
+
+A matched Chrome headless before/after/after/before pass at the default paused
+court, 1440 × 1000 and DPR 1, warmed each page for 0.9 s and sampled about 154
+frames over 2.3 s. Draws increased from 143 to 147; submitted triangles increased
+from 440,490 to 1,015,178 (whole-material batches include offscreen detail).
+Median CPU submission changed from 0.8–0.9 ms to 1.0 ms, p95 from 1.0 to 1.1 ms.
+Frame median/p95 remained 15.0/15.1 ms. GPU execution was not measured. Browser
+captures cover the court, gallery and hub; no page errors occurred. Raw results
+are in `output/hab-city/visual-polish-performance.json`. Focused city/camera
+regressions and the scoped strict type/unchecked-any check passed.
