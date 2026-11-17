@@ -141,11 +141,6 @@
     const u=cycle<8?0:cycle<30?smooth((cycle-8)/22):cycle<38?1:1-smooth((cycle-38)/26);
     return {trainX:-100+200*u,trainDirection:cycle<38?1:-1,stopped:cycle<8||cycle>=30&&cycle<38,cycle};
   }
-  /** @param {number} time @param {number} index */
-  function pedestrian(time,index){
-    const speed=.85+(index%5)*.09,period=380/speed,phase=((time+index*7.3)%period)/period;
-    return {x:phase<.5?-95+380*phase:285-380*phase,angle:(index%2?1:-1)*(.023+(index%3)*.006),direction:phase<.5?1:-1};
-  }
-  const api={traffic,pedestrian,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
+  const api={traffic,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
   if(typeof module!=='undefined')module.exports=api;else{if(!root.Driftworks)root.Driftworks={};root.Driftworks.habCitySim=api;}
 })(/** @type {{Driftworks?:{habCitySim?:unknown}}} */(typeof window==='undefined'?globalThis:window));

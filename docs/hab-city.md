@@ -167,19 +167,21 @@ was not measured. Captures and measurements remain under `output/hab-city/`.
 
 ## Residents and local traffic
 
-The court has 32 animated suited pedestrians on obstacle-clear axial lanes, four
+The court has a cast of 32 plan-driven suited residents on obstacle-clear routes, four
 lift riders, four waiting residents and eight passengers in each of two trams.
 The additional Garden Line tram loops between west/east platforms on a 64-second
 schedule, dwelling eight seconds at each end. The original E-operated tram keeps
 its existing ride route. Idle passengers choreograph boarding/disembarking at
 open tram sides and the lift landing; moving passengers follow their vehicle.
-These are decorative, non-colliding crowds, not an agent journey planner or a
-boarding/capacity simulation. They pause with the scene. The lift still runs on
+Tram/lift crowds remain decorative and non-colliding, with no boarding/capacity
+simulation. Plaza residents now follow social plans as described below. All
+residents pause with the scene. The lift still runs on
 player request; only the Garden Line operates autonomously.
 
-`habCitySim.pedestrian(time,index)` and `traffic(time)` expose deterministic
-visual schedules in district coordinates. Regressions cover station dwells,
-periodicity, route clearance and facing direction. The shared astronaut pose
+`habCitySim.traffic(time)` exposes the deterministic visual tram schedule in
+district coordinates. The original decorative `pedestrian(time,index)` schedule
+has been replaced by the social adapter described below. Regressions cover
+station dwells, periodicity, route clearance and facing direction. The shared astronaut pose
 loader exposes an optional `bakeWalking()` four-frame sampler; the city calls it
 once, shares immutable geometry/materials and updates instance matrices only.
 Other consumers retain the original idle/interact poses without walking bakes.
@@ -193,3 +195,62 @@ CPU submission, 1.2 ms p95 and 15 ms median frame cadence. This is a readiness
 sample across the live ride, not a fixed-pose speedup comparison; GPU execution
 was not measured. Raw values are in `crowd-browser.json`. Focused simulation and
 camera checks and the scoped strict type/unchecked-any audit pass.
+
+
+## Social-driven local movement
+
+The plaza cast now uses `HabitatNation.createNation({mode: 'network'})` through
+`src/hab-city-social.js`, replacing the decorative back-and-forth pedestrian
+schedule. The adapter selects 32 real resident IDs from a bounded deterministic
+sample of home Hab 0 residents walking locally at 08:00. Those identities persist
+as their actual national daily plans advance. Only this small cast is embodied;
+the scene does not attempt to draw the national population or exact local counts.
+
+The national resident lookup supplies activity, address, destination, progress
+and timing. The adapter maps intent to local home/work/shop entrances, garden
+social spaces or the Garden Line west access. A four-neighbor navigation grid
+inflates the actual court obstacle footprints; cached destination flow fields
+route around ponds, planters, benches, ties and platforms. Instance heading and
+walking pose follow distance actually traveled. Arriving home/at work or taking
+remote transit hides a resident only after reaching the relevant entrance/access.
+Returning plans emerge from that same point and walk onwards. Bodies never snap
+to a changed plan or a new daily phase. Crowds do not yet avoid one another or
+collide with the player.
+
+This is an explicit local venue adaptation: the national graph describes 5 km
+habitats, ten decks and many sectors, while this playable scene is 500 m long.
+The graph's stop/deck/sector coordinates are not metrically reconstructed here;
+its many addresses share a small set of entrances on the court. Remote trips
+leave through one access portal. National schedule changes may outpace a person
+walking locally; their body keeps moving continuously toward the latest intent.
+The nearby-resident HUD labels the national **plan**, which can therefore differ
+from their current local action. Offscreen interiors and remote transport are
+not simulated in 3D. The tram/lift passenger choreography and vehicle timetables
+remain independent of the social model in this first integration; actual
+schedule-driven vehicle boarding is future work.
+
+Daily plans can run at 1×, 10× (default) or 60×. Physical walking stays at 1.3 m/s;
+pausing freezes both clocks. This control is independent of the existing ride
+preview clock. The readout shows the plan clock and plan-driven outdoor count;
+within seven metres, it shows the resident ID, planned activity and destination.
+`window.habCity.social` exposes the bounded adapter and `nation` the real planner
+for inspection. `create(nation, boxes, options)` accepts a compatible resident
+lookup, allowing subsequent reaction/override layers to supply changed plans.
+The adapter owns local positions/routes only; national state stays in its model.
+
+`node tests/hab-city-social.cjs` exercises actual network plans and IDs, 20 minutes
+of accelerated intent, speed/continuity, route clearance, facing, entrance-only
+visibility and a real social override changing the physical goal. The check is
+registered in the flight group. Existing city transit checks remain separate.
+
+
+Browser acceptance exercised 60× daily-plan advancement, stable IDs, continuous
+movement after a real planner override, the nearby-resident HUD and pause.
+`output/hab-city/social-browser.json` records a 1.16 s page-ready time, 1.1 ms
+median / 1.3 ms p95 CPU frame submission and 15 ms median cadence at 1440 × 1000
+DPR 1. The live sample includes a moved camera and changing visible population;
+it is a readiness observation, not a before/after speedup or GPU measurement.
+The isolated suit facing check verifies a positive instance-basis determinant
+and local −Y facing along the travel direction, with an actual rendered rear view.
+Social, city and existing national network regressions pass; the added files pass
+scoped strict type and unchecked-any checks. No full-suite or CI result is implied.

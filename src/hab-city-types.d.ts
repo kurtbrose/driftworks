@@ -27,4 +27,9 @@ export interface Three {
  BufferGeometry:new()=>Geometry;Float32BufferAttribute:new(data:number[],size:number)=>object;Mesh:new(geometry:Geometry,material:Material)=>Node;InstancedMesh:new(geometry:Geometry,material:Material,count:number)=>Node;CanvasTexture:new(canvas:HTMLCanvasElement)=>Texture;
  DoubleSide:number;RepeatWrapping:number;SRGBColorSpace:string;ACESFilmicToneMapping:number;
 }
-declare global {interface Window {habCity:{state:CityState;[key:string]:unknown}}}
+declare global {interface Window {HabitatNation:{createNation(options:{mode:string}):SocialNation};habCity:{state:CityState;[key:string]:unknown}}}
+
+export interface SocialLocation {hab:number;kind:string;deck?:number;stop?:number;sector?:number}
+export interface SocialPerson {id:number;activity:string;location:SocialLocation;destination:SocialLocation;progress:number;remaining:number}
+export interface SocialNation {resident(id:number,time:number):SocialPerson}
+export interface SocialActor {id:number;x:number;y:number;dirX:number;dirY:number;moving:boolean;visible:boolean;distance:number;person:SocialPerson;path:number[][];goal:number[];hideAtGoal:boolean}

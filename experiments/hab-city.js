@@ -2,10 +2,12 @@
 const threeSpecifier='three';
 const THREE=/** @type {import('../src/hab-city-types').Three} */(/** @type {unknown} */(await import(threeSpecifier)));
 const crewModule='../assets/characters/quaternius-astronaut/poses.js';await import(crewModule);
-const DW=/** @type {Required<import('../src/types').DriftworksNamespace>&{habCitySim:typeof import('../src/hab-city-sim'),habCamera:import('../src/hab-city-types').CameraControl,miningStudyCrew?:{bakeWalking?:()=>{vertices:number[];color:number[]}[][];poses:{standing:{vertices:number[];color:number[]}[]}|null}}} */(window.Driftworks);
+const DW=/** @type {Required<import('../src/types').DriftworksNamespace>&{habCitySim:typeof import('../src/hab-city-sim'),habCitySocial:typeof import('../src/hab-city-social'),habCamera:import('../src/hab-city-types').CameraControl,miningStudyCrew?:{bakeWalking?:()=>{vertices:number[];color:number[]}[][];poses:{standing:{vertices:number[];color:number[]}[]}|null}}} */(window.Driftworks);
 const sim=DW.habCitySim,C=sim.config;
 /** @param {string} id */
 function $(id){const element=document.getElementById(id);if(!element)throw Error('Missing city control '+id);return /** @type {HTMLInputElement} */(element);}
+const nation=window.HabitatNation.createNation({mode:'network'});
+const social=DW.habCitySocial.create(nation,sim.boxes);
 const state=sim.create(),cameraState=DW.habCamera.create(),scene=new THREE.Scene();
 const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.domElement.className='city-scene';document.body.prepend(renderer.domElement);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -228,15 +230,16 @@ const commuterTram=tram.clone();city.add(commuterTram);commuterTram.quaternion.c
 function resident(p,forward,up,frame){
   const batch=crowdBatches[frame];if(!batch)return;
   const f=new THREE.Vector3(...forward).normalize(),u=new THREE.Vector3(...up),right=new THREE.Vector3(f.y*u.z-f.z*u.y,f.z*u.x-f.x*u.z,f.x*u.y-f.y*u.x);
-  dummy.position.fromArray(p);dummy.scale.setScalar(1.8);dummy.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,f.multiplyScalar(-1),u));dummy.updateMatrix();
+  // The baked Quaternius suit faces local -Y, with local +Z up.
+  dummy.position.fromArray(p);dummy.scale.setScalar(1.8);dummy.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right.multiplyScalar(-1),f.multiplyScalar(-1),u));dummy.updateMatrix();
   for(const mesh of batch.meshes)mesh.setMatrixAt(batch.count,dummy.matrix);batch.count++;
 }
 /** @param {number} t */
 function updateResidents(t){
   for(const b of crowdBatches)b.count=0;
-  for(let i=0;i<32;i++){
-    const p=sim.pedestrian(t,i),a=p.angle;
-    resident(at(4,p.x,a),[p.direction,0,0],[0,-Math.sin(a),Math.cos(a)],1+Math.floor((t*1.8+i*.31)%walkFrames.length));
+  for(const actor of social.actors){
+    if(!actor.visible)continue;const a=actor.y/230;
+    resident(at(4,actor.x,a),[actor.dirX,actor.dirY*Math.cos(a),actor.dirY*Math.sin(a)],[0,-Math.sin(a),Math.cos(a)],actor.moving?1+Math.floor(actor.distance*1.7%walkFrames.length):0);
   }
   const traffic=sim.traffic(t);commuterTram.position.fromArray(sim.point(traffic.trainX,230,.1));
   // Eight passengers ride with each car; at a dwell, four walk through the open side.
@@ -297,6 +300,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
     else sim.step(state,h*(state.ride?clockScale():1),control);
     jump=false;accumulator-=h;}
   }
+  if(active)social.step(wallDt,Number($('social-clock').value));
   city.rotation.x=state.phase;
   landingHatches.forEach((hatch,deck)=>{hatch.visible=!state.ride||state.mode!=='lift'||Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))>3;});
   tram.position.fromArray(state.mode==='tram'?state.p:sim.point(-40,sim.deckRadius(4),-.075));
@@ -316,6 +320,15 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   sky.render({eye:camera.position.toArray(),right:[-e[1],e[0],e[2]],up:[-e[5],e[4],e[6]],back:[-e[9],e[8],e[10]]},1,false,0,0);renderer.render(scene,camera);
   samples.push({frame:wallDt*1000,submit:performance.now()-start,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});if(samples.length>600)samples.shift();
   const r=Math.hypot(state.p[1],state.p[2]),viewOmega=stationary?0:inLock?(state.cabinOmega??0):C.omega,g=viewOmega*viewOmega*r/9.81;
+  const socialStats=social.summary(),socialHour=Math.floor(social.time/3600)%24,socialMinute=Math.floor(social.time/60)%60;
+  $('social-status').textContent=`Daily plans ${String(socialHour).padStart(2,'0')}:${String(socialMinute).padStart(2,'0')} · ${socialStats.visible} plan-driven residents outside · ${socialStats.walking} walking`;
+  /** @type {import('../src/hab-city-types').SocialActor|null} */ let nearestPerson=null;
+  let nearestDistance=7;
+  if(state.mode==='city'&&state.deck===4)for(const actor of social.actors){
+    const d=Math.hypot(actor.x-state.p[0],actor.y-sim.angle(state.p)*230);
+    if(actor.visible&&d<nearestDistance){nearestPerson=actor;nearestDistance=d;}
+  }
+  $('resident-info').textContent=nearestPerson?`Resident ${nearestPerson.id} · Plan: ${nearestPerson.person.activity} · heading to ${nearestPerson.person.destination.kind}${nearestPerson.person.destination.hab!==0?' in Hab '+nearestPerson.person.destination.hab:''}`:'';
   $('location').textContent=stationary?'CENTRAL HUB / STATIONARY INTERCHANGE':state.ride?'RADIAL LIFT / '+state.mode.toUpperCase():`DISTRICT 01 / ${state.deck===4?'GROUND COURT':state.deck<4?'BASEMENT '+(4-state.deck):'GALLERY +'+(state.deck-4)}`;
   $('readout').textContent=`${flight?'INSPECTION FLIGHT':active?'LIVE':'PAUSED'} · ${g.toFixed(2)} g\nRadius ${r.toFixed(1)} m · axial ${state.p[0].toFixed(0)} m\nDistrict spin ${(C.omega*30/Math.PI).toFixed(2)} rpm`;
   if(state.ride){$('prompt').textContent=/** @type {Record<string,string>} */({tram:'Local tram / travelling east along the court.',lift:'Lift travelling through the decks toward the axis.',axis:'Axial access. The rotating district is behind you.',sealing:'Transfer cabin closed. Checking both pressure doors.',transfer:'Cabin changing rotation to match the stationary hub.',checking:'Stationary docking alignment and seal verification.'})[state.mode];$('route').textContent=`Continuous route · ${state.ride.elapsed.toFixed(1)} s · ${clockScale()}× preview clock. Boarding and return cycle omitted.`;}
@@ -324,6 +337,6 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }
 $('loading').hidden=true;requestAnimationFrame(frame);
-window.habCity={crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
+window.habCity={nation,social,crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
 
 })().catch(/** @param {unknown} error */ error=>{const element=document.getElementById('loading');if(element)element.textContent='City load failed: '+String(error);console.error(error);});

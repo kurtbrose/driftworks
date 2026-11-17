@@ -116,3 +116,13 @@ mixed network. Desktop/mobile captures were visually inspected and remain under
 ignored `output/habitat-nation/`. The original month benchmark still measures the
 baseline scenario; it has not established a month of overlapping disruptions or
 an evolving economy on the mixed network.
+
+
+## Walkable local adapter
+
+The separate [hab-city architecture experiment](hab-city.md#social-driven-local-movement)
+now consumes this network model for a bounded cast of real resident identities.
+Their daily intents drive continuous obstacle-routed local walking. The adapter
+maps the larger graph to a handful of court entrances; it is not an exact 3D
+projection of national counts, addresses or shared vehicles. The planning viewer
+and production flight runtime retain their existing ownership.
