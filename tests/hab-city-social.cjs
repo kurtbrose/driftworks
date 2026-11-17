@@ -37,3 +37,11 @@ assert.equal(actor.person.activity,'socializing');
 assert(actor.visible,'An indoor/remote resident emerges at its entrance when given a local plan');
 assert.throws(()=>engine.step(Infinity),/Invalid/);
 console.log('Hab city social: real resident identities/plans, continuous routed movement, obstacles, entrances, facing and changed social intent passed');
+
+for(const hab of [1,2]){
+  const local=social.create(nation,sim.boxesFor(hab),{hab,count:8});
+  for(const actor of local.actors)assert(actor.id>=hab*200000&&actor.id<(hab+1)*200000,'Each district uses its own resident identities');
+  for(let i=0;i<600;i++){
+    local.step(.05,10);for(const actor of local.actors)assert(local.clear(actor.x,actor.y),'Routes clear district-specific market/lab fixtures');
+  }
+}

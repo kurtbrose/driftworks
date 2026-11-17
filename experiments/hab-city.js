@@ -7,7 +7,8 @@ const sim=DW.habCitySim,C=sim.config;
 /** @param {string} id */
 function $(id){const element=document.getElementById(id);if(!element)throw Error('Missing city control '+id);return /** @type {HTMLInputElement} */(element);}
 const nation=window.HabitatNation.createNation({mode:'network'});
-const social=DW.habCitySocial.create(nation,sim.boxes);
+const socialByHab=sim.districts.map(d=>DW.habCitySocial.create(nation,sim.boxesFor(d.id),{hab:d.id}));
+let social=socialByHab[0];
 const state=sim.create(),cameraState=DW.habCamera.create(),scene=new THREE.Scene();
 const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.domElement.className='city-scene';document.body.prepend(renderer.domElement);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -134,7 +135,7 @@ function label(text,position,width=10,height=2,parent=city){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Sign canvas unavailable');const wayfinding=text.startsWith('ROTO-ELEVATOR'),lines=text.split('\n');ctx.fillStyle=wayfinding?'#f3c96b':'#132b34';ctx.fillRect(0,0,1024,256);ctx.fillStyle=wayfinding?'#11252b':'#d9e9df';ctx.font=lines.length>1?'700 48px system-ui':'600 62px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((line,i)=>ctx.fillText(line,512,128+(i-(lines.length-1)/2)*68,960));
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));mesh.position.fromArray(position);const facing=parent===hub||position[0]<-100?1:-1;mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,facing,0),new THREE.Vector3(0,0,1),new THREE.Vector3(facing,0,0)));parent.add(mesh);signs.push(mesh);return mesh;
 }
-label('DISTRICT 01 / RESIDENTIAL COURT',[0,9,-224],24,3);
+label('RESIDENTIAL COURT / ALL DECKS',[0,9,-224],24,3);
 const tramSign=label('LOCAL TRAM / EAST GARDENS',[-40,-14,-226],12,1.5);
 label('ROTO-ELEVATOR\nTURN AROUND / FOLLOW GOLD ARROWS',[-92,0,-223.8],8,1.7);
 label('ROTO-ELEVATOR\nPRESS E / ALL DECKS + ZERO-G HUB',[-146,0,-226.5],12,2.2);
@@ -150,7 +151,7 @@ for(const a of [-.016,.016])boxOn(4,-148,a,[.35,4.5,.35],'gold');
 boxOn(4,-148,0,[.4,.3,7.7],'gold',4.5);
 for(let d=0;d<10;d++){
   const text=d<4?'BASEMENT '+(4-d):d===4?'GROUND / COURT':'GALLERY +'+(d-4);
-  const sign=label(text,[-140,0,-sim.deckRadius(d)+3],8,1.1);
+  const sign=label(text,[-140,0,-sim.deckRadius(d)+3.9],5,.7);
 }
 // Flush pavement inlays break up the long court without obstructing circulation.
 for(const a of [-.055,.055]){
@@ -175,30 +176,25 @@ for(const [size,pos,color] of tramParts){const mesh=new THREE.Mesh(new THREE.Box
 // A stationary hub with viewports and clearly separated express / residential routes.
 /** @param {number[]} size @param {number[]} pos @param {keyof typeof materials} material */
 function hubBox(size,pos,material){const mesh=new THREE.Mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),materials[material]);mesh.position.fromArray(pos);hub.add(mesh);return mesh;}
-hubBox([70,40,.4],[-318,0,-8.25],'floor');hubBox([70,40,.4],[-318,0,12],'edge');
-for(const y of [-20,20]){hubBox([70,.3,3],[-318,y,-6.5],'ivory');hubBox([70,.3,3],[-318,y,10.5],'ivory');for(let x=-350;x<=-285;x+=10)hubBox([.3,.3,14], [x,y,2],'ivory');}
-for(const y of [-10,10])hubBox([60,1,.08],[-318,y,-7.98],'gold');
-for(const y of [-15,15])for(let x=-345;x<=-295;x+=10)hubBox([3,1,1], [x,y,-7.5],'blue');
-// Docking ribs and handrails remain legible from arbitrary zero-g attitudes.
-for(let x=-350;x<=-290;x+=10){
-  hubBox([.18,39,.18],[x,0,11.7],'cool');
-  for(const y of [-19,19]){
-    hubBox([.35,.4,18],[x,y,1.5],'blue');
-    hubBox([.12,.12,15],[x,y*.97,1.5],'cool');
-  }
+// One non-rotating pressure concourse links all three coaxial transfer ports.
+hubBox([65,1360,.4],[-318,650,-8.25],'floor');hubBox([65,1360,.35],[-318,650,12],'edge');
+for(const x of [-350,-285]){
+  if(x===-350)hubBox([.35,1360,2],[x,650,-7],'ivory');
+  else for(const [lo,hi] of [[-30,-10],[10,640],[660,1290],[1310,1330]])hubBox([.35,hi-lo,2],[x,(lo+hi)/2,-7],'ivory');
+  hubBox([.35,1360,2],[x,650,11],'ivory');
+  for(let y=-25;y<=1325;y+=25){if(x===-285&&sim.districts.some(d=>Math.abs(y-d.y)<12))continue;hubBox([.4,.35,18],[x,y,2],'blue');hubBox([.12,.12,15],[x+(x===-350?.2:-.2),y,2],'cool');}
 }
-for(const z of [-4,4])for(const y of [-17,17])tube([-348,y,z],[-287,y,z],.065,'gold',hub);
-for(const x of [-352,-284]){
-  for(const y of [-7,7])hubBox([.25,.3,13],[x,y,1],'gold');
-  hubBox([.25,14,.3],[x,0,7.5],'cool');
-}
-const hubSign=label('CENTRAL HUB / ZERO-G INTERCHANGE',[-335,0,4],24,3,hub);
-const expressSign=label('EXPRESS SPINE → / DISTRICTS 02–20',[-345,0,-2],18,2,hub);
-// Adjacent full-scale districts are architectural context, not populated playable cities.
-const neighbors=new THREE.Group();hub.add(neighbors);
-for(const [y,z] of [[650,0],[-650,0],[0,650],[0,-650]]){
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(250,250,500,64,1,true),materials.blue);body.rotation.z=Math.PI/2;body.position.set(0,y,z);neighbors.add(body);
-  for(const x of [-250,250]){const rim=new THREE.Mesh(new THREE.TorusGeometry(225,25,8,64),materials.ivory);rim.rotation.y=Math.PI/2;rim.position.set(x,y,z);neighbors.add(rim);}
+for(const x of [-341,-303])for(const z of [-4,4])tube([x,-25,z],[x,1325,z],.065,'gold',hub);
+for(const x of [-339,-305])hubBox([.3,1350,.06],[x,650,-7.98],'cool');
+for(const d of sim.districts){
+  for(const y of [d.y-18,d.y+18])hubBox([64,.18,.18],[-318,y,11.7],'cool');
+  for(const y of [d.y-10,d.y+10])hubBox([.35,.35,14],[-285,y,-.5],'gold');
+  hubBox([.35,20,.35],[-285,d.y,6.5],'cool');
+  hubBox([12,20,.1],[-292,d.y,-7.95],'blue');
+  const bridge=new THREE.Mesh(new THREE.CylinderGeometry(10,10,25,32,1,true),shaftMaterial);bridge.rotation.z=Math.PI/2;bridge.position.set(-285,d.y,0);hub.add(bridge);
+  for(const x of [-340,-326])hubBox([2,12,.25],[x,d.y,-7.8],'blue');
+  label(`${d.id+1} / ${d.name}\nE / DOCK + SPINE SHUTTLE`,[-287,d.y,4],19,3,hub);
+  label('ZERO-G TRANSIT / THREE HABITATS',[-347,d.y,5],25,2.4,hub);
 }
 const transferWall=new THREE.Mesh(new THREE.CylinderGeometry(10,10,20,48,1,true),shaftMaterial);transferWall.rotation.z=Math.PI/2;transferWall.position.x=-270;cabin.add(transferWall);
 for(const x of [-280,-260]){const door=new THREE.Mesh(new THREE.CircleGeometry(10,48),mat(0x263f48,{side:THREE.DoubleSide}));door.rotation.y=Math.PI/2;door.position.x=x;door.name='pressure-door';cabin.add(door);}
@@ -263,6 +259,51 @@ function finishBatches(){
   }
 }
 finishBatches();
+// Share immutable architecture across real world-space districts; live actors use the active district.
+const dynamicNodes=new Set([plain,tram,commuterTram,liftCar,...crowdBatches.flatMap(b=>b.meshes)]);
+/** @param {import('../src/hab-city-types').Node} node @param {number} color */
+function tint(node,color){
+  if(node.material===materials.blue){node.material=node.material.clone();node.material.color.setHex(color);}
+  for(const child of node.children)tint(child,color);
+}
+const districtInteriors=sim.districts.map(d=>{
+  const group=new THREE.Group();for(const child of city.children)if(!dynamicNodes.has(child))group.add(child.clone());
+  tint(group,d.color);group.position.y=d.y;scene.add(group);return group;
+});
+const districtDetails=sim.districts.map(d=>{
+  const group=new THREE.Group();group.position.y=d.y;scene.add(group);
+  /** @param {import('../src/hab-city-types').CityBox} b @param {number[]} size @param {number} height @param {keyof typeof materials} material */
+  function detail(b,size,height,material){const mesh=new THREE.Mesh(unitBox,materials[material]);mesh.position.fromArray(at(b.deck,b.x,b.angle,height));mesh.quaternion.copy(radialFrame(b.angle));mesh.scale.fromArray(size);group.add(mesh);}
+  for(const b of sim.districtBoxes[d.id]){
+    detail(b,[b.width,d.id===1?.9:b.height,b.depth],d.id===1?.45:b.height/2,d.id===1?'terracotta':'ivory');
+    if(d.id===1){
+      detail(b,[b.width+1,.15,b.depth+1],b.height+.1,'gold');
+      for(const x of [-3.5,3.5])for(const sign of [-1,1])detail({...b,x:b.x+x,angle:b.angle+sign*1.8/230},[.1,2.6,.1],1.3,'ivory');
+      detail({...b,angle:b.angle+2.04/230},[3,.35,.08],2.2,'warm');
+    }
+    else{detail(b,[b.width+.2,.12,b.depth+.2],1,'blue');for(const x of [-2,0,2])detail({...b,x:b.x+x},[1.2,.45,.8],1.3,'cool');}
+  }
+  return group;
+});
+const transferCabins=sim.districts.map(d=>{const group=cabin.clone();group.position.y=d.y;scene.add(group);return group;});
+const hubShuttle=new THREE.Group();hub.add(hubShuttle);
+for(const z of [-.2,2.8]){const mesh=new THREE.Mesh(unitBox,materials.blue);mesh.scale.set(8,10,.2);mesh.position.z=z;hubShuttle.add(mesh);}
+for(const x of [-4,4])for(const y of [-5,5])tube([x,y,0],[x,y,2.8],.055,'ivory',hubShuttle);
+if(crowdBatches[0])for(const source of crowdBatches[0].meshes){
+  const mesh=source.clone();mesh.count=6;
+  for(let i=0;i<6;i++){dummy.position.set(i%2?-2:2,(Math.floor(i/2)-1)*2.8,.1);dummy.scale.setScalar(1.8);dummy.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;hubShuttle.add(mesh);
+}
+const hubPeople=(crowdBatches[0]?.meshes||[]).map(source=>{const mesh=source.clone();mesh.count=12;hub.add(mesh);return mesh;});
+/** @param {number} time */
+function updateHubPeople(time){
+  for(let i=0;i<12;i++){
+    const d=sim.districts[Math.floor(i/4)];dummy.position.set(-330+(i%2)*11,d.y-9+(i%4)*6+Math.sin(time*.13+i),-5+(i%3)*3);
+    dummy.scale.setScalar(1.8);dummy.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.sin(i*2)*.45);dummy.updateMatrix();
+    for(const mesh of hubPeople)mesh.setMatrixAt(i,dummy.matrix);
+  }
+  for(const mesh of hubPeople)mesh.instanceMatrix.needsUpdate=true;
+}
+let renderedHab=-1;
 // Deliberately retain an identical unbatched A/B path for measured architecture cost.
 /** @param {boolean} value */
 function setBatched(value){batched=value;if(!value&&!plain.children.length)for(const batch of batches.values())for(const matrix of batch.matrices){const mesh=new THREE.Mesh(batch.geometry,batch.material);mesh.matrixAutoUpdate=false;mesh.matrix.copy(matrix);plain.add(mesh);}plain.visible=!value;instanced.visible=value;}
@@ -277,21 +318,32 @@ $('enter').onclick=()=>renderer.domElement.requestPointerLock();renderer.domElem
 document.addEventListener('pointerlockchange',()=>{active=document.pointerLockElement===renderer.domElement;document.body.classList.toggle('walking',active);clear();accumulator=0;});
 window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
 document.addEventListener('mousemove',e=>{if(active)DW.habCamera.look(cameraState,e.movementX,e.movementY);});
-function liftMenu(){if(state.mode==='hub'){bookmark(4);return;}if(state.mode!=='city')return;if(sim.startTram(state))return;const distance=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*Math.hypot(state.p[1],state.p[2]));if(distance<7){$('lift-panel').classList.add('open');document.exitPointerLock();}else $('prompt').textContent='The west lift is at axial −150 m, on the central promenade. Approach its blue platform.';}
+function liftMenu(){if(state.mode==='hub'){openDocks();return;}if(state.mode!=='city')return;if(sim.startTram(state))return;const distance=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*Math.hypot(state.p[1],state.p[2]));if(distance<7){$('lift-panel').classList.add('open');document.exitPointerLock();}else $('prompt').textContent='The west lift is at axial −150 m, on the central promenade. Approach its blue platform.';}
 window.addEventListener('keydown',e=>{
   if(!active)return;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();keys.add(e.code);
   if(e.code==='Space'&&!e.repeat)jump=true;
   if(e.code==='KeyE'&&!e.repeat)liftMenu();
-  if(e.code==='KeyR'&&!flight&&state.mode!=='hub')bookmark(4);
-  if(e.code==='KeyF'&&!e.repeat&&!flight&&state.mode!=='hub'){flight=true;state.grounded=false;clear();$('prompt').textContent='Inspection flight / collisions disabled. WASD + R/F vertical. Escape pauses; Court restores walking.';}
+  if(e.code==='KeyR'&&!flight&&!sim.isHub(state)&&!state.ride)bookmark(4);
+  if(e.code==='KeyF'&&!e.repeat&&!flight&&!sim.isHub(state)&&!state.ride){flight=true;state.grounded=false;clear();$('prompt').textContent='Inspection flight / collisions disabled. WASD + R/F vertical. Escape pauses; Court restores walking.';}
 });window.addEventListener('keyup',e=>keys.delete(e.code));
 for(let deck=0;deck<10;deck++){const button=document.createElement('button');button.textContent=deck<4?'B'+(4-deck):deck===4?'G':'+'+(deck-4);button.onclick=()=>ride(deck);$('decks').append(button);}
 /** @param {number|'hub'} target */
 function ride(target){if(sim.startRide(state,target)){$('lift-panel').classList.remove('open');renderer.domElement.requestPointerLock();}}
 $('ride-hub').onclick=()=>ride('hub');$('cancel-lift').onclick=()=>{$('lift-panel').classList.remove('open');renderer.domElement.requestPointerLock();};
-$('court').onclick=()=>bookmark(4);$('upper').onclick=()=>bookmark(8,-120);$('basement').onclick=()=>bookmark(1);$('hub').onclick=()=>{state.ride=null;state.mode='hub';state.p=[-300,0,-8];state.v=[0,0,0];state.grounded=false;flight=false;Object.assign(cameraState,DW.habCamera.create());};
+$('court').onclick=()=>bookmark(4);$('upper').onclick=()=>bookmark(8,-120);$('basement').onclick=()=>bookmark(1);$('hub').onclick=()=>{state.ride=null;state.mode='hub';state.p=sim.dock(state.hab);state.v=[0,0,0];state.grounded=false;flight=false;Object.assign(cameraState,DW.habCamera.create());DW.habCamera.look(cameraState,-Math.PI/2/.002,0);};
 window.addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();document.body.classList.toggle('diagnostics');}});
-function input(){const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),speed=keys.has('ShiftLeft')?6:2.8,a=sim.angle(state.p),localUp=state.mode==='hub'?[0,0,1]:[0,-Math.sin(a),Math.cos(a)],vertical=Number(keys.has('KeyR')||((flight||state.mode==='hub')&&keys.has('Space')))-Number(keys.has('KeyF')),move=DW.habCamera.movement(cameraState,state,f,s,speed*(flight?keys.has('ShiftLeft')?12:3:1),flight||state.mode==='hub',localUp,vertical);return {axial:move[0],around:state.mode==='hub'?move[1]:move[1]*Math.cos(a)+move[2]*Math.sin(a),jump,move,brake:keys.has('KeyX')};}
+function input(){const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),speed=keys.has('ShiftLeft')?6:2.8,a=sim.angle(state.p),localUp=sim.isHub(state)?[0,0,1]:[0,-Math.sin(a),Math.cos(a)],vertical=Number(keys.has('KeyR')||((flight||sim.isHub(state))&&keys.has('Space')))-Number(keys.has('KeyF')),move=DW.habCamera.movement(cameraState,state,f,s,speed*(flight?keys.has('ShiftLeft')?12:3:1),flight||sim.isHub(state),localUp,vertical);return {axial:move[0],around:sim.isHub(state)?move[1]:move[1]*Math.cos(a)+move[2]*Math.sin(a),jump,move,brake:keys.has('KeyX')};}
+function openDocks(){
+  const bay=sim.districts.reduce((best,d)=>Math.abs(state.p[1]-d.y)<Math.abs(state.p[1]-best.y)?d:best,sim.districts[0]);
+  $('dock-title').textContent=`${bay.name} / ROTATION TRANSFER`;
+  $('enter-district').textContent=`Enter ${bay.name}`;
+  $('enter-district').disabled=Math.hypot(...sim.dock(bay.id).map((v,i)=>v-state.p[i]))>9;
+  $('enter-district').onclick=()=>{if(sim.enterDistrict(state,bay.id)){$('dock-panel').classList.remove('open');renderer.domElement.requestPointerLock();}};
+  $('enter-district').title=$('enter-district').disabled?'Take the shuttle to this dock first.':'';
+  $('dock-panel').classList.add('open');document.exitPointerLock();
+}
+for(const d of sim.districts){const button=document.createElement('button');button.textContent=`Shuttle → ${d.name}`;button.id='shuttle-'+d.id;button.onclick=()=>{if(sim.startShuttle(state,d.id)){$('dock-panel').classList.remove('open');renderer.domElement.requestPointerLock();}};$('hub-routes').append(button);}
+$('cancel-dock').onclick=()=>{$('dock-panel').classList.remove('open');renderer.domElement.requestPointerLock();};
 const clockScale=()=>$('clock').value==='4'?4:1;
 /** @param {number} now */
 function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-last)/1000);last=now;const start=performance.now();
@@ -300,19 +352,27 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
     else sim.step(state,h*(state.ride?clockScale():1),control);
     jump=false;accumulator-=h;}
   }
-  if(active)social.step(wallDt,Number($('social-clock').value));
+  if(active)for(const population of socialByHab)population.step(wallDt,Number($('social-clock').value));
+  social=socialByHab[state.hab];
+  city.position.y=sim.districts[state.hab].y;cabin.position.y=city.position.y;
+  if(renderedHab!==state.hab){materials.blue.color.setHex(sim.districts[state.hab].color);renderedHab=state.hab;}
+  districtInteriors.forEach((group,i)=>{group.rotation.x=state.phase;group.visible=i!==state.hab;});
+  districtDetails.forEach((group,i)=>{group.rotation.x=state.phase;group.visible=i===state.hab||sim.isHub(state);});
+  hubShuttle.visible=state.mode==='hub-shuttle';hubShuttle.position.fromArray(state.p);
   city.rotation.x=state.phase;
-  landingHatches.forEach((hatch,deck)=>{hatch.visible=!state.ride||state.mode!=='lift'||Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))>3;});
+  landingHatches.forEach((hatch,deck)=>{hatch.visible=!state.ride||!['lift','arrival-lift'].includes(state.mode)||Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))>3;});
   tram.position.fromArray(state.mode==='tram'?state.p:sim.point(-40,sim.deckRadius(4),-.075));
-  const inLock=['transfer','checking'].includes(state.mode),stationary=state.mode==='hub',viewPhase=stationary?0:inLock?(state.cabinPhase??0):state.phase;
-  cabin.rotation.x=inLock?(state.cabinPhase??0):state.phase;
-  cabin.children.filter(c=>c.name==='pressure-door').forEach(c=>c.visible=['sealing','transfer','checking'].includes(state.mode));
-  if(state.mode==='lift')liftCar.position.fromArray(state.p);else liftCar.position.fromArray(sim.point(C.liftX,sim.deckRadius(state.deck)));
-  liftCar.visible=state.mode!=='axis'&&!inLock;
-  updateResidents(state.time);
+  const inLock=sim.isLock(state),stationary=sim.isHub(state),viewPhase=sim.framePhase(state);
+  transferCabins.forEach((group,i)=>{group.rotation.x=0;group.visible=i!==state.hab;});
+  cabin.rotation.x=stationary?0:inLock?(state.cabinPhase??0):state.phase;
+  cabin.children.filter(c=>c.name==='pressure-door').forEach(c=>c.visible=['sealing','transfer','checking','arrival-sealing','arrival-transfer','arrival-checking'].includes(state.mode));
+  if(state.mode==='lift'||state.mode==='arrival-lift')liftCar.position.fromArray(state.p);else liftCar.position.fromArray(sim.point(C.liftX,sim.deckRadius(state.deck)));
+  liftCar.visible=!['axis','arrival-axis','hub','hub-shuttle'].includes(state.mode)&&!inLock;
+  updateResidents(state.time);updateHubPeople(state.time);
+  for(const batch of crowdBatches)for(const mesh of batch.meshes)mesh.visible=!stationary;
   if(active&&!flight&&!stationary)DW.habCamera.update(cameraState,{p:state.p,grounded:state.grounded&&!state.ride},wallDt);
   const pose=DW.habCamera.pose(cameraState,state),rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),viewPhase),matrix=new THREE.Matrix4().makeBasis(new THREE.Vector3(...pose.right),new THREE.Vector3(...pose.up),new THREE.Vector3(...pose.back));
-  camera.position.fromArray(pose.eye).applyQuaternion(rotation);
+  camera.position.fromArray(sim.worldPoint(state,pose.eye));
   for(const sign of signs){const facing=camera.position.x>sign.position.x?1:-1;sign.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,facing,0),new THREE.Vector3(0,0,1),new THREE.Vector3(facing,0,0)));}
  camera.quaternion.setFromRotationMatrix(matrix).premultiply(rotation);camera.updateMatrixWorld();
   if(renderer.domElement.clientWidth!==innerWidth||renderer.domElement.clientHeight!==innerHeight||renderer.domElement.width!==Math.round(innerWidth*renderer.getPixelRatio()))renderer.setSize(innerWidth,innerHeight,false);
@@ -328,15 +388,16 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
     const d=Math.hypot(actor.x-state.p[0],actor.y-sim.angle(state.p)*230);
     if(actor.visible&&d<nearestDistance){nearestPerson=actor;nearestDistance=d;}
   }
-  $('resident-info').textContent=nearestPerson?`Resident ${nearestPerson.id} · Plan: ${nearestPerson.person.activity} · heading to ${nearestPerson.person.destination.kind}${nearestPerson.person.destination.hab!==0?' in Hab '+nearestPerson.person.destination.hab:''}`:'';
-  $('location').textContent=stationary?'CENTRAL HUB / STATIONARY INTERCHANGE':state.ride?'RADIAL LIFT / '+state.mode.toUpperCase():`DISTRICT 01 / ${state.deck===4?'GROUND COURT':state.deck<4?'BASEMENT '+(4-state.deck):'GALLERY +'+(state.deck-4)}`;
-  $('readout').textContent=`${flight?'INSPECTION FLIGHT':active?'LIVE':'PAUSED'} · ${g.toFixed(2)} g\nRadius ${r.toFixed(1)} m · axial ${state.p[0].toFixed(0)} m\nDistrict spin ${(C.omega*30/Math.PI).toFixed(2)} rpm`;
-  if(state.ride){$('prompt').textContent=/** @type {Record<string,string>} */({tram:'Local tram / travelling east along the court.',lift:'Lift travelling through the decks toward the axis.',axis:'Axial access. The rotating district is behind you.',sealing:'Transfer cabin closed. Checking both pressure doors.',transfer:'Cabin changing rotation to match the stationary hub.',checking:'Stationary docking alignment and seal verification.'})[state.mode];$('route').textContent=`Continuous route · ${state.ride.elapsed.toFixed(1)} s · ${clockScale()}× preview clock. Boarding and return cycle omitted.`;}
-  else if(stationary){$('prompt').textContent='ZERO-G / WASD camera-relative thrust · hold Space/R screen-up · F screen-down · X brake. Coast freely; no upright correction. E returns to the court.';$('route').textContent='Neighboring districts are full-scale exterior context. Express spine and further districts are not yet traversable.';}
+  $('resident-info').textContent=nearestPerson?`Resident ${nearestPerson.id} · Plan: ${nearestPerson.person.activity} · heading to ${nearestPerson.person.destination.kind}${nearestPerson.person.destination.hab!==state.hab?' in '+(sim.districts[nearestPerson.person.destination.hab]?.name||'Hab '+nearestPerson.person.destination.hab):''}`:'';
+  $('location').textContent=stationary?'CENTRAL HUB / STATIONARY INTERCHANGE':state.ride?'RADIAL LIFT / '+state.mode.toUpperCase():`${sim.districts[state.hab].name} / ${state.deck===4?'GROUND COURT':state.deck<4?'BASEMENT '+(4-state.deck):'GALLERY +'+(state.deck-4)}`;
+  $('district-name').textContent=stationary?'ZERO-G / THREE-HAB INTERCHANGE':`${state.hab+1} / ${sim.districts[state.hab].name}`;
+  $('readout').textContent=`${flight?'INSPECTION FLIGHT':active?'LIVE':'PAUSED'} · ${g.toFixed(2)} g\n${stationary?'Spine position '+state.p[1].toFixed(0)+' m':'Radius '+r.toFixed(1)+' m · axial '+state.p[0].toFixed(0)+' m'}\nDistrict spin ${(C.omega*30/Math.PI).toFixed(2)} rpm`;
+  if(state.ride){$('prompt').textContent=/** @type {Record<string,string>} */({'hub-access':'Crossing the stationary dock bridge.','arrival-exit':'Disembarking onto the destination court.','hub-shuttle':'Zero-G spine shuttle / travelling between habitats.',boarding:'Entering the stationary transfer cabin.','arrival-sealing':'Pressure doors closed / verifying seals.','arrival-transfer':'Spinning up to match the destination habitat.','arrival-checking':'Rotation matched / checking docking seals.','arrival-axis':'Entering the habitat axial access.','arrival-lift':'Descending to the destination court.',tram:'Local tram / travelling east along the court.',lift:'Lift travelling through the decks toward the axis.',axis:'Axial access. The rotating district is behind you.',sealing:'Transfer cabin closed. Checking both pressure doors.',transfer:'Cabin changing rotation to match the stationary hub.',checking:'Stationary docking alignment and seal verification.'})[state.mode];$('route').textContent=`Continuous route · ${state.ride.elapsed.toFixed(1)} s · ${clockScale()}× preview clock. Boarding and return cycle omitted.`;}
+  else if(stationary){$('prompt').textContent='ZERO-G / WASD camera-relative thrust · hold Space/R screen-up · F screen-down · X brake. Coast freely; no upright correction. E opens habitat docks and spine shuttle routes.';$('route').textContent='Garden Court ↔ Market Exchange ↔ Research Commons. Shuttle to a dock, then E → Enter to ride its rotation transfer and lift.';}
   else if(!flight){const distance=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*r);$('prompt').textContent=distance<7?'PRESS E / ROTO-ELEVATOR. Choose “Zero-g hub / rotary transfer” to continue to the hub.':`ROTO-ELEVATOR / ${Math.round(distance)} m ${state.p[0]>C.liftX?'toward the west end':'toward the east'}. Follow the gold floor arrows.`;$('route').textContent='From the starting view: turn around, follow the gold line to the illuminated entrance, then press E. Lift → axis → rotary transfer → hub.';}
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }
 $('loading').hidden=true;requestAnimationFrame(frame);
-window.habCity={nation,social,crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
+window.habCity={nation,socialByHab,get social(){return social;},districtInteriors,districtDetails,hubShuttle,crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
 
 })().catch(/** @param {unknown} error */ error=>{const element=document.getElementById('loading');if(element)element.textContent='City load failed: '+String(error);console.error(error);});

@@ -6,9 +6,10 @@
    * The national timetable owns intent; this motor owns continuous local travel.
    * @param {import('./hab-city-types').SocialNation} nation
    * @param {import('./hab-city-types').CityBox[]} boxes
-   * @param {{count?:number;startTime?:number;ids?:number[]}} [options]
+   * @param {{count?:number;startTime?:number;ids?:number[];hab?:number}} [options]
    */
   function create(nation,boxes,options={}){
+    const hab=options.hab??0;
     const spacing=2,nx=109,ny=25,radius=230,clearance=.65;
     const obstacles=boxes.filter(b=>b.deck===4||b.kind==='tie');
     /** @param {number} x @param {number} y */
@@ -68,7 +69,7 @@
     /** @param {import('./hab-city-types').SocialPerson} person */
     function intent(person){
       const kind=person.location.kind,access=[-100,20];
-      if(person.location.hab!==0)return {goal:access,hide:true};
+      if(person.location.hab!==hab)return {goal:access,hide:true};
       if(kind==='walk')return {goal:person.activity==='walking to access'?access:venue(person.destination,person.destination.kind,person.id),hide:false};
       if(['home','work','shop','social'].includes(kind))return {goal:venue(person.location,kind,person.id),hide:kind==='home'||kind==='work'};
       return {goal:access,hide:person.activity!=='waiting'};
@@ -79,10 +80,10 @@
     if(!options.ids){
       // Deterministic, bounded selection of real local walkers; identities never swap later.
       for(let i=0;i<6000&&ids.length<count;i++){
-        const id=(i*7919)%200000,p=nation.resident(id,time);
-        if(p.location.hab===0&&p.location.kind==='walk')ids.push(id);
+        const id=hab*200000+(i*7919)%200000,p=nation.resident(id,time);
+        if(p.location.hab===hab&&p.location.kind==='walk')ids.push(id);
       }
-      for(let id=0;ids.length<count&&id<200000;id++)if(!ids.includes(id))ids.push(id);
+      for(let id=hab*200000;ids.length<count&&id<(hab+1)*200000;id++)if(!ids.includes(id))ids.push(id);
     }
     /** @type {import('./hab-city-types').SocialActor[]} */ const actors=[];
     for(const id of ids){

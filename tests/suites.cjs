@@ -14,6 +14,7 @@ const suites = {
   flight: [
     "hab-city.cjs",
     "hab-city-social.cjs",
+    "hab-city-hub.cjs",
     "wormholes.cjs",
     "wormhole-traversal.cjs",
     "wormhole-ballistics.cjs",

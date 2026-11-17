@@ -27,7 +27,9 @@ Click Walk inside. WASD moves, mouse looks, Shift runs, Space jumps, and Escape
 pauses and releases the mouse. E interacts with the west lift near axial −150 m
 on the central promenade, or the local tram near axial −40 m and angle −0.075.
 The tram carries the player 200 m along the local route and disembarks beside
-its guideway. E in the hub returns to the court as an explicit preview shortcut.
+its guideway. E in the hub opens its dock and spine-shuttle routes. Choose a habitat, ride the
+shuttle to its dock, press E again and choose Enter to take its rotation transfer
+and radial lift to the ground court. The same route works in reverse.
 
 The west lift is about 45 m behind the initial camera direction. Large gold
 ROTO-ELEVATOR signs, a gold floor line and west-pointing arrows mark a route
@@ -35,8 +37,10 @@ around the central structural tie. The HUD shows distance and the E interaction.
 The west lift connects all ten decks. Selecting Zero-g hub / rotary transfer instead
 rides continuously inward, follows the axial access route, closes the transfer
 doors, changes cabin rotation, verifies alignment, and arrives at the stationary
-hub. The one-way tour takes 57 simulated seconds: 16 lift, 11 axial access,
-5 closure/checks, 20 rotation change, and 5 docking checks. The selectable 4×
+hub. The outbound tour takes 62 simulated seconds: 16 lift, 11 axial access,
+5 closure/checks, 20 rotation change, 5 docking checks and 5 dock access. The
+return takes 67 seconds, including cabin entry, spin-up, access, radial descent
+and walking out onto the court. The selectable 4×
 tour clock accelerates rides only. This is an architectural demonstration, not
 the previously discussed 140-second passenger boarding/return cycle or a
 validated motion/pressure-control design. A Hermite attitude curve matches
@@ -48,10 +52,10 @@ F thrusts screen-down, and X brakes. Space remains a jump on inhabited decks;
 in zero-g it provides continuous suit thrust without a jump arc.
 Input accelerates toward the requested velocity; releasing it coasts inertially.
 There is no automatic upright correction in the hub. Hull contacts stop motion
-into the boundary rather than modeling a full suit capsule. Neighboring full-scale cylinders
-are exterior context; their interiors and the express network are not traversable.
-The large-scale arrangement is one district and one hub, not a simulated city
-population or a million-resident settlement.
+into the boundary rather than modeling a full suit capsule. Three detailed
+habitats connect through a 1.35 km non-rotating concourse; all three are
+traversable. This remains a bounded architectural prototype, not a simulated
+million-resident settlement.
 
 Paused location buttons are inspection bookmarks. F enters collision-free
 inspection flight; WASD, R/F vertical and Shift move around the geometry. Court
@@ -60,7 +64,7 @@ restores walking. Inspection flight is not a simulated personal propulsion suit.
 ## Ownership and physics
 
 `src/hab-city-sim.js` owns dimensions, obstacle boxes, the rotating-frame player,
-deck collision, tram/lift rides and one-way transfer progression. The SI equations
+deck collision, tram/lift rides, spine shuttles and two-way transfer progression. The SI equations
 include centrifugal and Coriolis acceleration; grounded control remains a simple
 bounded walking motor. Walking has no traction/normal-force limit, and impacts
 remove normal velocity rather than simulating human injury, bounce or tumbling.
@@ -98,8 +102,8 @@ court, gallery, basement, lift, transfer, tram-arrival and hub captures are in
 `output/hab-city/` (ignored).
 
 Repeated architecture uses shared immutable geometry/material batches and GPU
-instances. A retained unbatched switch reproduces the same authored geometry for
-A/B diagnosis. It is under paused controls; F3 shows submitted draw/triangle and
+instances. A retained unbatched switch reproduces the active habitat’s authored geometry
+for A/B diagnosis; inactive habitats keep their static batches. It is under paused controls; F3 shows submitted draw/triangle and
 CPU-submission diagnostics. The per-material instances submit more offscreen
 triangles than separately culled meshes, trading that cost for fewer draws.
 
@@ -201,8 +205,8 @@ camera checks and the scoped strict type/unchecked-any audit pass.
 
 The plaza cast now uses `HabitatNation.createNation({mode: 'network'})` through
 `src/hab-city-social.js`, replacing the decorative back-and-forth pedestrian
-schedule. The adapter selects 32 real resident IDs from a bounded deterministic
-sample of home Hab 0 residents walking locally at 08:00. Those identities persist
+schedule. Each habitat adapter selects 32 real resident IDs from a bounded deterministic
+sample of that home habitat’s residents walking locally at 08:00. Those identities persist
 as their actual national daily plans advance. Only this small cast is embodied;
 the scene does not attempt to draw the national population or exact local counts.
 
@@ -254,3 +258,73 @@ The isolated suit facing check verifies a positive instance-basis determinant
 and local −Y facing along the travel direction, with an actual rendered rear view.
 Social, city and existing national network regressions pass; the added files pass
 scoped strict type and unchecked-any checks. No full-suite or CI result is implied.
+
+
+## Connected zero-g interchange
+
+Three parallel 500 m diameter/500 m long cylinders share an X-axis direction,
+with centre offsets Y = 0, 650 and 1300 m (150 m clear between outer hulls).
+Garden Court retains the landscaped plaza; Market Exchange adds canopied stalls
+and a warm palette; Research Commons adds workbenches and a cooler palette.
+All three reuse ten detailed decks, gardens, apartments, shop fronts, landing
+hatches, trams and radial access. They are variants of the same architectural
+kit, not three independently authored cities or furnished apartment interiors.
+Each has a distinct 32-person social cast. All three plan clocks advance; live
+crowd/vehicle meshes are used in the active habitat. Other habitats retain their
+static detailed architecture in world space. Moving between habitats does not
+replace the cast identities or restart the social clock.
+
+The non-rotating concourse occupies X = −350…−285 m, Y = −25…1325 m and feet
+Z = −8…9 m. Illuminated ribs, handholds, window openings, floating commuters,
+numbered docks and a six-passenger shuttle make the connecting space readable.
+E opens a central route panel. Shuttle journeys use a smooth path with duration
+max(4 s, distance / 25 m/s), up to 52 seconds end-to-end, with a peak speed higher
+than the average. The 4× ride preview also accelerates these journeys. This is a
+prescribed architecture ride, not a vehicle dynamics or capacity model.
+Enter is enabled within 9 m of a dock. A stationary cabin then closes, spins up
+with an attitude curve matching zero initial and habitat final angular velocity,
+checks alignment, crosses axial access and descends to the court. The outbound
+sequence reverses that physical route and ends on the same stationary dock.
+
+`state.hab` selects the local rotating habitat. `state.p` is habitat-local during
+interior/rotation-transfer travel and world-space in hub/shuttle modes.
+`framePhase(state)` and `worldPoint(state, p)` own this transform, keeping both
+position and attitude continuous at transfers. District centres remain stationary;
+all three cylinders currently share the same spin rate and phase. `dock(hab)`,
+`startShuttle(state, hab)` and `enterDistrict(state, hab)` validate transitions;
+`boxesFor(hab)` supplies the shared and district-specific collisions. Transit
+state remains JSON-safe. Bookmark buttons inspect the currently selected habitat;
+Hub preview starts at its dock, facing along the concourse. Returning through a
+real transfer preserves the player's camera attitude rather than forcing that
+preview orientation. Free-flight Space/R/F and X braking retain camera-relative
+zero-g controls throughout the interchange.
+
+The renderer shares immutable geometry/textures for the district copies and
+retains the established instanced architecture. Material variants and sparse
+market/research fittings distinguish the interiors. No sky renderer or sky asset
+changes are involved. This is still an illustrative pressure/structure layout;
+rotary seals, pressure management, traffic conflicts and NPC vehicle boarding are
+not engineered or simulated. Local social intentions remain mapped to entrances
+as described above; cross-hab NPC trips are not physically embodied on shuttles.
+
+`node tests/hab-city-hub.cjs` covers all three destinations, return/outbound trips,
+world-position and angular-frame continuity, walking/jumping after arrival,
+district fixture collisions, invalid/distant boarding and zero-g translation.
+Social regressions also check distinct resident IDs and routes around the market
+and lab furnishings. Both checks are registered in the flight group. Actual
+browser controls completed Garden dock → Market court → hub → Research court,
+including both spin transfers, shuttle menus and correct population selection.
+Space thrust in the enlarged hub and nearby market/lab detail were inspected.
+Captures and the route result are `output/hab-city/interchange-*` (ignored).
+
+A matched before/after/after/before Chrome headless pass at the default Garden
+Court pose, 1440 × 1000 DPR 1, warmed each page for 0.9 s and sampled about 154
+frames over 2.3 s. Draws changed from 159 to 182, submitted triangles from
+1,491,292 to 2,392,468. Median CPU submission changed from 1.0–1.1 ms to
+1.5–1.6 ms; p95 from 1.3–1.4 to 1.9–2.0 ms. Median/p95 cadence remained
+15.0/15.1 ms. A live Research arrival observed 1.6 ms median / 1.8 ms p95
+submission. These are CPU/cadence readiness observations, not GPU timings or a
+performance guarantee for populated whole cities. Raw values are in
+`interchange-performance.json` and `interchange-browser.json`. Focused city,
+social, hub and camera checks and the scoped strict type/unchecked-any audit
+passed. The known global audio-helper refresh issue remains unrelated.

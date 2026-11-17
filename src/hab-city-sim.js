@@ -3,6 +3,20 @@
   'use strict';
   const config={radius:250,innerRadius:200,length:500,deckCount:10,deckSpacing:5,gravity:9.81,liftX:-150,omega:0};
   config.omega=Math.sqrt(config.gravity/config.radius);
+  const districts=[{id:0,name:'GARDEN COURT',y:0,color:0x326677},{id:1,name:'MARKET EXCHANGE',y:650,color:0xb67545},{id:2,name:'RESEARCH COMMONS',y:1300,color:0x6978a0}];
+  /** @param {number} hab */
+  const dock=hab=>[-292,districts[hab].y,-8];
+  /** @param {import('./hab-city-types').CityState} state */
+  const isHub=state=>state.mode==='hub'||state.mode==='hub-shuttle';
+  /** @param {import('./hab-city-types').CityState} state */
+  const isLock=state=>['transfer','checking','boarding','arrival-sealing','arrival-transfer','arrival-checking','hub-access'].includes(state.mode);
+  /** @param {import('./hab-city-types').CityState} state */
+  const framePhase=state=>isHub(state)?0:isLock(state)?state.cabinPhase??0:state.phase;
+  /** @param {import('./hab-city-types').CityState} state @param {number[]} [p] */
+  function worldPoint(state,p=state.p){
+    if(isHub(state))return p.slice();const a=framePhase(state),c=Math.cos(a),s=Math.sin(a);
+    return [p[0],p[1]*c-p[2]*s+districts[state.hab].y,p[1]*s+p[2]*c];
+  }
   /** @param {number} deck */
   const deckRadius=deck=>config.radius-deck*config.deckSpacing;
   /** @param {number[]} p */
@@ -28,8 +42,11 @@
   for(const x of [-100,100])boxes.push({deck:4,x,angle:.088,width:18,depth:2,height:.2,kind:'seat'});
   for(const a of [-.064,-.086])for(const [x,width] of [[-150,180],[105,270]])boxes.push({deck:4,x,angle:a,width,depth:.12,height:.7,kind:'rail'});
   for(let x=-225;x<=225;x+=50)for(let i=0;i<32;i++)boxes.push({deck:0,x,angle:i*Math.PI/16,width:.24,depth:.24,height:50,kind:'tie'});
+  const districtBoxes=districts.map(d=>d.id===0?[]:[-60,-20,20,60].map(x=>({deck:4,x,angle:d.id===1?-.02:.02,width:d.id===1?8:7,depth:4,height:d.id===1?2.6:1,kind:d.id===1?'market':'laboratory'})));
+  /** @param {number} hab */
+  const boxesFor=hab=>boxes.concat(districtBoxes[hab]||[]);
   /** @returns {import('./hab-city-types').CityState} */
-  function create(){return {p:point(-105,deckRadius(4)),v:[0,0,0],deck:4,grounded:true,mode:'city',time:0,phase:0,ride:null,flight:false};}
+  function create(){return {hab:0,p:point(-105,deckRadius(4)),v:[0,0,0],deck:4,grounded:true,mode:'city',time:0,phase:0,ride:null,flight:false};}
   /** @param {import('./hab-city-types').CityState} state @param {number} [deck] @param {number} [x] @param {number} [a] */
   function resetAt(state,deck=4,x=-105,a=0){state.p=point(x,deckRadius(deck),a);state.v=[0,0,0];state.deck=deck;state.mode='city';state.ride=null;state.grounded=true;state.flight=false;}
   // H is inward height from the tangent deck plane.
@@ -39,7 +56,7 @@
   function world(q,b,vector=false){const c=Math.cos(b.angle),s=Math.sin(b.angle),r=vector?-q[2]:deckRadius(b.deck)-q[2];return [q[0]+(vector?0:b.x),q[1]*c+r*s,q[1]*s-r*c];}
   /** @param {import('./hab-city-types').CityState} state @param {number[]} previous */
   function collideBoxes(state,previous){
-    for(const b of boxes){
+    for(const b of boxesFor(state.hab)){
       const radius=Math.hypot(state.p[1],state.p[2]);
       if(Math.abs(state.p[0]-b.x)>b.width/2+2||radius>deckRadius(b.deck)+3||radius<deckRadius(b.deck)-b.height-3)continue;
       const a=local(previous,b),z=local(state.p,b),lo=[-b.width/2-.3,-b.depth/2-.3,-1.8],hi=[b.width/2+.3,b.depth/2+.3,b.height];
@@ -55,7 +72,21 @@
   /** @param {import('./hab-city-types').CityState} state @param {number|'hub'} target */
   function startRide(state,target){
     if(state.ride||state.mode!=='city'||Math.hypot(state.p[0]-config.liftX,angle(state.p)*Math.hypot(state.p[1],state.p[2]))>7)return false;
-    state.ride={target,elapsed:0,startR:Math.hypot(state.p[1],state.p[2]),startPhase:state.phase};state.v=[0,0,0];state.mode='lift';return true;
+    state.ride={target,elapsed:0,startP:state.p.slice(),startR:Math.hypot(state.p[1],state.p[2]),startPhase:state.phase};state.v=[0,0,0];state.mode='lift';return true;
+  }
+  /** @param {import('./hab-city-types').CityState} state @param {number} hab */
+  function startShuttle(state,hab){
+    if(state.mode!=='hub'||state.ride||!districts[hab])return false;
+    const destination=dock(hab),distance=Math.hypot(...destination.map((v,i)=>v-state.p[i]));
+    state.ride={target:'spine',hab,elapsed:0,startP:state.p.slice(),duration:Math.max(4,distance/25)};
+    state.mode='hub-shuttle';state.v=[0,0,0];state.grounded=false;return true;
+  }
+  /** @param {import('./hab-city-types').CityState} state @param {number} hab */
+  function enterDistrict(state,hab){
+    if(state.mode!=='hub'||state.ride||!districts[hab]||Math.hypot(...dock(hab).map((v,i)=>v-state.p[i]))>9)return false;
+    state.hab=hab;state.deck=4;state.p[1]-=districts[hab].y;
+    state.ride={target:'district',hab,elapsed:0,startP:state.p.slice(),endPhase:state.phase+config.omega*32-Math.round((state.phase+config.omega*32)/(2*Math.PI))*2*Math.PI};
+    state.mode='boarding';state.cabinPhase=0;state.cabinOmega=0;state.v=[0,0,0];state.grounded=false;return true;
   }
   /** @param {number} t */
   function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
@@ -67,17 +98,38 @@
   /** @param {import('./hab-city-types').CityState} state @param {number} dt */
   function rideStep(state,dt){
     const ride=state.ride;if(!ride)return;ride.elapsed+=dt;const t=ride.elapsed;
+    if(ride.target==='spine'){
+      const destination=dock(ride.hab??0),u=smooth(t/(ride.duration??4)),origin=ride.startP??destination;
+      state.p=origin.map((v,i)=>v+(destination[i]-v)*u);
+      if(t>=(ride.duration??4)){state.hab=ride.hab??0;state.p=destination;state.ride=null;state.mode='hub';}
+      return;
+    }
+    if(ride.target==='district'){
+      if(t<7){state.mode='boarding';const origin=ride.startP??[-292,0,-8],u=smooth(t/7);state.p=origin.map((v,i)=>v+([-270,0,-8][i]-v)*u);state.cabinPhase=0;state.cabinOmega=0;}
+      else if(t<12){state.mode='arrival-sealing';state.p=point(-270,8);state.cabinPhase=0;state.cabinOmega=0;}
+      else if(t<32){
+        state.mode='arrival-transfer';const u=(t-12)/20,end=ride.endPhase??0,w=config.omega;
+        state.cabinPhase=(-2*u*u*u+3*u*u)*end+(u*u*u-u*u)*20*w;
+        state.cabinOmega=(-6*u*u+6*u)*end/20+(3*u*u-2*u)*w;state.p=point(-270,8);
+      }else if(t<37){state.mode='arrival-checking';state.p=point(-270,8);state.cabinPhase=(ride.endPhase??0)+config.omega*(t-32);state.cabinOmega=config.omega;}
+      else if(t<48){state.mode='arrival-axis';state.p=point(-270+120*smooth((t-37)/11),8);}
+      else if(t<64){state.mode='arrival-lift';state.p=point(config.liftX,8+(230-8)*smooth((t-48)/16));}
+      else if(t<67){state.mode='arrival-exit';state.p=point(-150+4*smooth((t-64)/3),230);}
+      else{state.mode='city';state.deck=4;state.p=point(-146,230);state.ride=null;state.v=[0,0,0];state.grounded=true;}
+      return;
+    }
     if(ride.target==='tram'){
       state.mode='tram';state.p=point(-40+200*smooth(t/18),deckRadius(4),-.075);state.grounded=true;
       if(t>=18){state.ride=null;state.mode='city';state.p=point(160,deckRadius(4),-.05);}return;
     }
     if(typeof ride.target==='number'){
       const end=deckRadius(ride.target),duration=Math.max(2,Math.abs(end-(ride.startR??0))/5);
-      state.p=point(config.liftX,(ride.startR??0)+(end-(ride.startR??0))*smooth(t/duration));state.grounded=true;
-      if(t>=duration){state.deck=ride.target;state.mode='city';state.ride=null;state.p[0]+=4;}
+      state.p=point(config.liftX+((ride.startP?.[0]??config.liftX)-config.liftX)*(1-smooth(t/2)),(ride.startR??0)+(end-(ride.startR??0))*smooth(t/duration));state.grounded=true;
+      if(t>=duration)state.p=point(config.liftX+4*smooth((t-duration)/2),end);
+      if(t>=duration+2){state.deck=ride.target;state.mode='city';state.ride=null;}
       return;
     }
-    if(t<16){state.mode='lift';state.p=point(config.liftX,(ride.startR??0)+(8-(ride.startR??0))*smooth(t/16));}
+    if(t<16){state.mode='lift';state.p=point(config.liftX+((ride.startP?.[0]??config.liftX)-config.liftX)*(1-smooth(t/2)),(ride.startR??0)+(8-(ride.startR??0))*smooth(t/16));}
     else if(t<27){state.mode='axis';state.p=point(config.liftX+(-270-config.liftX)*smooth((t-16)/11),8);}
     else if(t<32){state.mode='sealing';state.p=point(-270,8);ride.lockPhase=state.phase;}
     else if(t<52){
@@ -88,7 +140,8 @@
       state.cabinOmega=(6*u*u-6*u)*(start-ride.endPhase)/20+(3*u*u-4*u+1)*w;
       state.p=point(-270,8);
     }else if(t<57){state.mode='checking';state.cabinPhase=ride.endPhase;state.cabinOmega=0;state.p=point(-270,8);}
-    else{state.mode='hub';state.ride=null;state.cabinPhase=0;state.cabinOmega=0;state.p=[-292,0,-8];state.v=[0,0,0];state.grounded=false;}
+    else if(t<62){state.mode='hub-access';state.p=point(-270-22*smooth((t-57)/5),8);state.cabinPhase=ride.endPhase;state.cabinOmega=0;}
+    else{state.mode='hub';state.ride=null;state.cabinPhase=0;state.cabinOmega=0;state.p=dock(state.hab);state.v=[0,0,0];state.grounded=false;}
   }
   /** @param {import('./hab-city-types').CityState} state @param {number} dt @param {import('./hab-city-types').CityInput} [input] */
   function step(state,dt,input={}){
@@ -102,7 +155,7 @@
         if(moving)state.v[i]+=Math.max(-2.5*dt,Math.min(2.5*dt,desired[i]-state.v[i]));
         if(input.brake)state.v[i]*=Math.exp(-4*dt);
         state.p[i]+=state.v[i]*dt;
-        const lo=[-350,-18,-8],hi=[-285,18,9];
+        const lo=[-350,-25,-8],hi=[-285,1325,9];
         if(state.p[i]<lo[i]||state.p[i]>hi[i]){state.p[i]=Math.max(lo[i],Math.min(hi[i],state.p[i]));state.v[i]=0;}
       }return;
     }
@@ -141,6 +194,6 @@
     const u=cycle<8?0:cycle<30?smooth((cycle-8)/22):cycle<38?1:1-smooth((cycle-38)/26);
     return {trainX:-100+200*u,trainDirection:cycle<38?1:-1,stopped:cycle<8||cycle>=30&&cycle<38,cycle};
   }
-  const api={traffic,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
+  const api={framePhase,worldPoint,districts,dock,isHub,isLock,startShuttle,enterDistrict,districtBoxes,boxesFor,traffic,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
   if(typeof module!=='undefined')module.exports=api;else{if(!root.Driftworks)root.Driftworks={};root.Driftworks.habCitySim=api;}
 })(/** @type {{Driftworks?:{habCitySim?:unknown}}} */(typeof window==='undefined'?globalThis:window));

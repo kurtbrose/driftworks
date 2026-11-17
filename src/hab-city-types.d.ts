@@ -1,6 +1,6 @@
 export interface CityBox {deck:number;x:number;angle:number;width:number;depth:number;height:number;kind:string}
-export interface CityRide {target:number|'hub'|'tram';elapsed:number;startR?:number;startPhase?:number;lockPhase?:number;endPhase?:number}
-export interface CityState {p:number[];v:number[];deck:number;grounded:boolean;mode:string;time:number;phase:number;ride:CityRide|null;flight:boolean;cabinPhase?:number;cabinOmega?:number}
+export interface CityRide {target:number|'hub'|'tram'|'district'|'spine';hab?:number;startP?:number[];duration?:number;elapsed:number;startR?:number;startPhase?:number;lockPhase?:number;endPhase?:number}
+export interface CityState {hab:number;p:number[];v:number[];deck:number;grounded:boolean;mode:string;time:number;phase:number;ride:CityRide|null;flight:boolean;cabinPhase?:number;cabinOmega?:number}
 export interface CityInput {axial?:number;around?:number;jump?:boolean;move?:number[];brake?:boolean}
 export interface CameraState {q:number[];supportUp:number[]}
 export interface Pose {eye:number[];right:number[];up:number[];back:number[]}
@@ -9,9 +9,9 @@ export interface Vec {x:number;y:number;z:number;set(x:number,y:number,z:number)
 export interface Quat {copy(q:Quat):Quat;clone():Quat;setFromRotationMatrix(m:Matrix):Quat;setFromAxisAngle(v:Vec,n:number):Quat;setFromUnitVectors(a:Vec,b:Vec):Quat;premultiply(q:Quat):Quat}
 export interface Matrix {elements:number[];makeBasis(a:Vec,b:Vec,c:Vec):Matrix;clone():Matrix;copy(m:Matrix):Matrix}
 export interface Texture {wrapS:number;wrapT:number;colorSpace:string}
-export interface Material {map?:Texture}
+export interface Material {map?:Texture;color:{setHex(n:number):void};clone():Material}
 export interface Geometry {uuid:string;setAttribute(name:string,attribute:object):void;computeBoundingSphere():void}
-export interface Node {clone():Node;count:number;frustumCulled:boolean;instanceMatrix:{needsUpdate:boolean};position:Vec;scale:Vec&{setScalar(n:number):void};quaternion:Quat;rotation:{x:number;y:number;z:number};visible:boolean;name:string;children:Node[];matrix:Matrix;matrixAutoUpdate:boolean;add(...nodes:Node[]):void;updateMatrix():void;updateMatrixWorld():void;setMatrixAt(i:number,m:Matrix):void;computeBoundingSphere():void}
+export interface Node {material?:Material;clone():Node;count:number;frustumCulled:boolean;instanceMatrix:{needsUpdate:boolean};position:Vec;scale:Vec&{setScalar(n:number):void};quaternion:Quat;rotation:{x:number;y:number;z:number};visible:boolean;name:string;children:Node[];matrix:Matrix;matrixAutoUpdate:boolean;add(...nodes:Node[]):void;updateMatrix():void;updateMatrixWorld():void;setMatrixAt(i:number,m:Matrix):void;computeBoundingSphere():void}
 export interface Camera extends Node {aspect:number;matrixWorld:Matrix;updateProjectionMatrix():void}
 export interface Renderer {domElement:HTMLCanvasElement;toneMapping:number;toneMappingExposure:number;info:{render:{calls:number;triangles:number}};setPixelRatio(n:number):void;getPixelRatio():number;setSize(w:number,h:number,style:boolean):void;render(scene:Node,camera:Camera):void}
 export interface Three {
