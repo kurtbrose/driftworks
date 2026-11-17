@@ -150,3 +150,16 @@ Frame median/p95 remained 15.0/15.1 ms. GPU execution was not measured. Browser
 captures cover the court, gallery and hub; no page errors occurred. Raw results
 are in `output/hab-city/visual-polish-performance.json`. Focused city/camera
 regressions and the scoped strict type/unchecked-any check passed.
+
+
+The garden court now has sixteen small ornamental trees in terracotta pots and
+two 12 × 5 m shallow reflecting ponds beside the promenade. Pond rims share
+simulation obstacle data and block walking into the water; these are solid
+landscape basins rather than a swimming/fluid simulation. Tree crowns remain
+above their existing planter footprints. A focused regression checks pond
+approach collisions. Browser inspection covered the court and pond at walking
+height. The added garden detail uses six additional draws (153 total at the
+court), about 11,000 additional submitted triangles; the matched renderer-only
+comparison retained 0.9–1.0 ms median CPU submission and 15 ms frame cadence.
+This comparison used the new simulation layout in both variants. GPU execution
+was not measured. Captures and measurements remain under `output/hab-city/`.

@@ -22,6 +22,7 @@ export interface Three {
  MeshStandardMaterial:new(options:{color:number|object;roughness?:number;side?:number;transparent?:boolean;opacity?:number;depthWrite?:boolean;metalness?:number})=>Material;
  MeshBasicMaterial:new(options:{color?:number|object;map?:Texture;side?:number})=>Material;
  BoxGeometry:new(w:number,h:number,d:number)=>Geometry;CylinderGeometry:new(rt:number,rb:number,h:number,segments:number,heightSegments?:number,open?:boolean)=>Geometry;
+ SphereGeometry:new(r:number,width:number,height:number)=>Geometry;
  TorusGeometry:new(r:number,t:number,radial:number,tubular:number)=>Geometry;CircleGeometry:new(r:number,n:number)=>Geometry;RingGeometry:new(inner:number,outer:number,n:number)=>Geometry;PlaneGeometry:new(w:number,h:number)=>Geometry;
  BufferGeometry:new()=>Geometry;Float32BufferAttribute:new(data:number[],size:number)=>object;Mesh:new(geometry:Geometry,material:Material)=>Node;InstancedMesh:new(geometry:Geometry,material:Material,count:number)=>Node;CanvasTexture:new(canvas:HTMLCanvasElement)=>Texture;
  DoubleSide:number;RepeatWrapping:number;SRGBColorSpace:string;ACESFilmicToneMapping:number;

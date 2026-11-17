@@ -21,3 +21,9 @@ for(let i=0;i<240;i++)sim.step(state,h,{move:[0,0,2]});assert(state.p[2]>.5&&!st
 const coast=state.v.slice(),height=state.p[2];for(let i=0;i<120;i++)sim.step(state,h);assert.deepEqual(state.v,coast,'No automatic hub velocity damping');assert(state.p[2]>height);
 for(let i=0;i<240;i++)sim.step(state,h,{brake:true});assert(Math.hypot(...state.v)<.05,'Explicit suit brake arrests drift');
 console.log('Hab city: grounded walking, jump/landing, lift access, deck ride, closed-transfer sequence and hub arrival passed');
+
+for(const pond of sim.boxes.filter(b=>b.kind==='pond')){
+  sim.resetAt(state,4,pond.x-pond.width/2-2,pond.angle);
+  for(let i=0;i<720;i++)sim.step(state,h,{axial:2.8});
+  assert(state.p[0]<pond.x-pond.width/2,'Pond rim blocks walking into water');
+}

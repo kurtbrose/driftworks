@@ -22,6 +22,7 @@
   }
   // Approachable low planters on the main public court, shared render/collision data.
   for(const x of [-85,-45,35,75])for(const a of [-.055,.055])boxes.push({deck:4,x,angle:a,width:9,depth:3,height:.7,kind:'planter'});
+  for(const x of [-10,55])boxes.push({deck:4,x,angle:.06,width:12,depth:5,height:.45,kind:'pond'});
   for(const x of [-80,-40,0,40,80])for(const sign of [-1,1])boxes.push({deck:4,x,angle:sign*.13,width:28,depth:8,height:4.1,kind:'shop'});
   for(const x of [-90,-50,30,70])for(const sign of [-1,1])boxes.push({deck:4,x,angle:sign*.044,width:7,depth:1,height:.45,kind:'seat'});
   for(const a of [-.064,-.086])for(const [x,width] of [[-150,180],[105,270]])boxes.push({deck:4,x,angle:a,width,depth:.12,height:.7,kind:'rail'});

@@ -14,9 +14,9 @@ scene.add(new THREE.AmbientLight(0xc7dce8,1.35));const sun=new THREE.Directional
 const city=new THREE.Group(),hub=new THREE.Group(),cabin=new THREE.Group();scene.add(city,hub,cabin);
 /** @param {number|object} color @param {{side?:number;transparent?:boolean;opacity?:number;depthWrite?:boolean;metalness?:number}} [extra] */
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.85,...extra});
-const materials={floor:mat(0xb5c4c5,{side:THREE.DoubleSide}),edge:mat(0x263f48),ivory:mat(0xe0dfcf),blue:mat(0x326677),terracotta:mat(0xb37255),gold:mat(0xb39b62),glass:mat(0x264653,{metalness:.2}),light:new THREE.MeshBasicMaterial({color:0xe0efcd}),green:mat(0x607c50),soil:mat(0x353b2e),foliage:mat(0x3c705d),leaf:mat(0x8aa66c),warm:new THREE.MeshBasicMaterial({color:0xffd69c}),cool:new THREE.MeshBasicMaterial({color:0x9be1e8})};
+const materials={floor:mat(0xb5c4c5,{side:THREE.DoubleSide}),edge:mat(0x263f48),ivory:mat(0xe0dfcf),blue:mat(0x326677),terracotta:mat(0xb37255),gold:mat(0xb39b62),glass:mat(0x264653,{metalness:.2}),light:new THREE.MeshBasicMaterial({color:0xe0efcd}),green:mat(0x607c50),soil:mat(0x353b2e),foliage:mat(0x3c705d),leaf:mat(0x8aa66c),warm:new THREE.MeshBasicMaterial({color:0xffd69c}),bark:mat(0x72533d),water:new THREE.MeshStandardMaterial({color:0x398e91,roughness:.22,metalness:.35}),cool:new THREE.MeshBasicMaterial({color:0x9be1e8})};
 const tile=document.createElement('canvas');tile.width=tile.height=128;const tileContext=tile.getContext('2d');if(!tileContext)throw Error('Tile canvas unavailable');tileContext.fillStyle='#d9e1dd';tileContext.fillRect(0,0,128,128);tileContext.strokeStyle='#c5cfcb';tileContext.lineWidth=1;tileContext.strokeRect(1,1,126,126);const tileTexture=new THREE.CanvasTexture(tile);tileTexture.wrapS=tileTexture.wrapT=THREE.RepeatWrapping;tileTexture.colorSpace=THREE.SRGBColorSpace;materials.floor.map=tileTexture;
-const unitBox=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8),dummy=new THREE.Object3D();
+const unitBox=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8),crown=new THREE.SphereGeometry(1,10,7),pot=new THREE.CylinderGeometry(1,.8,1,12),dummy=new THREE.Object3D();
 /** @type {Map<string,{material:import('../src/hab-city-types').Material;geometry:import('../src/hab-city-types').Geometry;matrices:import('../src/hab-city-types').Matrix[]}>} */
 const batches=new Map();const plain=new THREE.Group(),instanced=new THREE.Group();city.add(plain,instanced);let batched=true;
 /** @param {keyof typeof materials} material @param {number[]} position @param {number[]} scale @param {import('../src/hab-city-types').Quat} [quaternion] @param {import('../src/hab-city-types').Geometry} [geometry] */
@@ -65,6 +65,15 @@ for(let deck=0;deck<10;deck++){
 const ceiling=new THREE.Mesh(new THREE.CylinderGeometry(200,200,500,512,1,true),materials.edge);ceiling.rotation.z=Math.PI/2;city.add(ceiling);
 for(const b of sim.boxes){
   if(b.kind==='shop'||b.kind==='tie')continue;
+  if(b.kind==='pond'){
+    boxOn(b.deck,b.x,b.angle,[b.width,.28,b.depth],'edge',.14);
+    boxOn(b.deck,b.x,b.angle,[b.width-.55,.06,b.depth-.55],'water',.32);
+    for(const sign of [-1,1]){
+      boxOn(b.deck,b.x,b.angle+sign*(b.depth/2-.12)/sim.deckRadius(b.deck),[b.width,.18,.26],'ivory',.38);
+      boxOn(b.deck,b.x+sign*(b.width/2-.12),b.angle,[.26,.18,b.depth],'ivory',.38);
+    }
+    continue;
+  }
   if(b.kind==='seat'||b.kind==='rail'){boxOn(b.deck,b.x,b.angle,[b.width,b.height,b.depth],b.kind==='seat'?'ivory':'gold');continue;}
   const color=b.kind==='planter'?'terracotta':(/** @type {('ivory'|'blue'|'terracotta')[]} */(['ivory','blue','terracotta']))[Math.abs(Math.round(b.x/40)+b.deck)%3];
   boxOn(b.deck,b.x,b.angle,[b.width,b.height,b.depth],color);
@@ -72,6 +81,17 @@ for(const b of sim.boxes){
     boxOn(b.deck,b.x,b.angle,[b.width-.3,.12,b.depth-.3],'soil',b.height+.03);
     // Layered planting remains inside the existing solid planter footprint.
     for(let i=0;i<5;i++)part(i%2?'foliage':'leaf',at(b.deck,b.x+(i-2)*(b.width-.8)/5,b.angle,b.height+.3),[Math.min((b.width-.8)/10,.75),.6+(i%3)*.18,(b.depth-.6)/2],radialFrame(b.angle),cylinder);
+    // Two small ornamental trees per planter, with low pots and branching crowns.
+    for(const offset of [-2.7,2.7]){
+      const x=b.x+offset;
+      part('terracotta',at(b.deck,x,b.angle,.65),[1.05,1.3,1.05],radialFrame(b.angle),pot);
+      part('soil',at(b.deck,x,b.angle,1.31),[.93,.04,.93],radialFrame(b.angle),cylinder);
+      part('bark',at(b.deck,x,b.angle,2.3),[.13,2.5,.13],radialFrame(b.angle),cylinder);
+      for(let i=0;i<5;i++){
+        const t=i*2.4;
+        part(i%2?'leaf':'foliage',at(b.deck,x+Math.cos(t)*.65,b.angle+Math.sin(t)*.65/sim.deckRadius(b.deck),3.6+(i%3)*.45),[1.15,1.2,1.05],radialFrame(b.angle),crown);
+      }
+    }
     continue;
   }
   // Facade glazing and doors use shared immutable box geometry.
