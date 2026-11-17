@@ -86,16 +86,23 @@
       state.cabinOmega=(6*u*u-6*u)*(start-ride.endPhase)/20+(3*u*u-4*u+1)*w;
       state.p=point(-270,8);
     }else if(t<57){state.mode='checking';state.cabinPhase=ride.endPhase;state.cabinOmega=0;state.p=point(-270,8);}
-    else{state.mode='hub';state.ride=null;state.cabinPhase=0;state.cabinOmega=0;state.p=[-292,0,-8];state.v=[0,0,0];state.grounded=true;}
+    else{state.mode='hub';state.ride=null;state.cabinPhase=0;state.cabinOmega=0;state.p=[-292,0,-8];state.v=[0,0,0];state.grounded=false;}
   }
   /** @param {import('./hab-city-types').CityState} state @param {number} dt @param {import('./hab-city-types').CityInput} [input] */
   function step(state,dt,input={}){
     state.time+=dt;state.phase+=config.omega*dt;
     if(state.ride){rideStep(state,dt);return;}
     if(state.mode==='hub'){
-      // Explicit handhold/mag-boot architecture inspection, not simulated 0-g walking.
-      state.p[0]=Math.max(-350,Math.min(-285,state.p[0]+(input.axial||0)*dt));
-      state.p[1]=Math.max(-18,Math.min(18,state.p[1]+(input.around||0)*dt));state.p[2]=-8;return;
+      // Zero-g translation: camera-relative suit assist, inertial coasting, explicit brake.
+      const desired=input.move||[input.axial||0,input.around||0,0],moving=Math.hypot(...desired)>.001;
+      state.grounded=false;
+      for(let i=0;i<3;i++){
+        if(moving)state.v[i]+=Math.max(-2.5*dt,Math.min(2.5*dt,desired[i]-state.v[i]));
+        if(input.brake)state.v[i]*=Math.exp(-4*dt);
+        state.p[i]+=state.v[i]*dt;
+        const lo=[-350,-18,-8],hi=[-285,18,9];
+        if(state.p[i]<lo[i]||state.p[i]>hi[i]){state.p[i]=Math.max(lo[i],Math.min(hi[i],state.p[i]));state.v[i]=0;}
+      }return;
     }
     const old=state.p.slice(),p=state.p,v=state.v,r=Math.hypot(p[1],p[2]),ny=p[1]/r,nz=p[2]/r,w=config.omega;
     if(state.grounded){

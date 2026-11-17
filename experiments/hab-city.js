@@ -175,21 +175,21 @@ window.addEventListener('keydown',e=>{
   if(!active)return;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();keys.add(e.code);
   if(e.code==='Space'&&!e.repeat)jump=true;
   if(e.code==='KeyE'&&!e.repeat)liftMenu();
-  if(e.code==='KeyR'&&!flight)bookmark(4);
-  if(e.code==='KeyF'&&!e.repeat&&!flight){flight=true;state.grounded=false;clear();$('prompt').textContent='Inspection flight / collisions disabled. WASD + R/F vertical. Escape pauses; Court restores walking.';}
+  if(e.code==='KeyR'&&!flight&&state.mode!=='hub')bookmark(4);
+  if(e.code==='KeyF'&&!e.repeat&&!flight&&state.mode!=='hub'){flight=true;state.grounded=false;clear();$('prompt').textContent='Inspection flight / collisions disabled. WASD + R/F vertical. Escape pauses; Court restores walking.';}
 });window.addEventListener('keyup',e=>keys.delete(e.code));
 for(let deck=0;deck<10;deck++){const button=document.createElement('button');button.textContent=deck<4?'B'+(4-deck):deck===4?'G':'+'+(deck-4);button.onclick=()=>ride(deck);$('decks').append(button);}
 /** @param {number|'hub'} target */
 function ride(target){if(sim.startRide(state,target)){$('lift-panel').classList.remove('open');renderer.domElement.requestPointerLock();}}
 $('ride-hub').onclick=()=>ride('hub');$('cancel-lift').onclick=()=>{$('lift-panel').classList.remove('open');renderer.domElement.requestPointerLock();};
-$('court').onclick=()=>bookmark(4);$('upper').onclick=()=>bookmark(8,-120);$('basement').onclick=()=>bookmark(1);$('hub').onclick=()=>{state.ride=null;state.mode='hub';state.p=[-300,0,-8];state.grounded=true;flight=false;Object.assign(cameraState,DW.habCamera.create());};
+$('court').onclick=()=>bookmark(4);$('upper').onclick=()=>bookmark(8,-120);$('basement').onclick=()=>bookmark(1);$('hub').onclick=()=>{state.ride=null;state.mode='hub';state.p=[-300,0,-8];state.v=[0,0,0];state.grounded=false;flight=false;Object.assign(cameraState,DW.habCamera.create());};
 window.addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();document.body.classList.toggle('diagnostics');}});
-function input(){const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),n=Math.max(1,Math.hypot(f,s)),speed=keys.has('ShiftLeft')?6:2.8,y=cameraState.yaw;return {axial:(f*Math.cos(y)+s*Math.sin(y))*speed/n,around:(f*Math.sin(y)-s*Math.cos(y))*speed/n,jump};}
+function input(){const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),speed=keys.has('ShiftLeft')?6:2.8,a=sim.angle(state.p),localUp=state.mode==='hub'?[0,0,1]:[0,-Math.sin(a),Math.cos(a)],vertical=Number(keys.has('KeyR'))-Number(keys.has('KeyF')),move=DW.habCamera.movement(cameraState,state,f,s,speed*(flight?keys.has('ShiftLeft')?12:3:1),flight||state.mode==='hub',localUp,vertical);return {axial:move[0],around:state.mode==='hub'?move[1]:move[1]*Math.cos(a)+move[2]*Math.sin(a),jump,move,brake:keys.has('KeyX')};}
 const clockScale=()=>$('clock').value==='4'?4:1;
 /** @param {number} now */
 function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-last)/1000);last=now;const start=performance.now();
   if(active){accumulator+=wallDt;while(accumulator>=1/240){const h=1/240,control=input();
-    if(flight){const a=sim.angle(state.p),speed=keys.has('ShiftLeft')?12:3;state.p[0]+=control.axial*h*speed;state.p[1]+=Math.cos(a)*control.around*h*speed;state.p[2]+=Math.sin(a)*control.around*h*speed;const vertical=(Number(keys.has('KeyR'))-Number(keys.has('KeyF')))*speed*4*h;state.p[1]-=Math.sin(a)*vertical;state.p[2]+=Math.cos(a)*vertical;state.phase+=C.omega*h;state.time+=h;}
+    if(flight){state.p=state.p.map((v,i)=>v+control.move[i]*h);state.phase+=C.omega*h;state.time+=h;}
     else sim.step(state,h*(state.ride?clockScale():1),control);
     jump=false;accumulator-=h;}
   }
@@ -201,7 +201,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   cabin.children.filter(c=>c.name==='pressure-door').forEach(c=>c.visible=['sealing','transfer','checking'].includes(state.mode));
   if(state.mode==='lift')liftCar.position.fromArray(state.p);else liftCar.position.fromArray(sim.point(C.liftX,sim.deckRadius(state.deck)));
   liftCar.visible=state.mode!=='axis'&&!inLock;
-  if(stationary){cameraState.angle=-Math.PI/2;}else if(state.ride){cameraState.angle=Math.atan2(state.p[2],state.p[1]);}else if(active)DW.habCamera.update(cameraState,state,wallDt);
+  if(active&&!flight&&!stationary)DW.habCamera.update(cameraState,{p:state.p,grounded:state.grounded&&!state.ride},wallDt);
   const pose=DW.habCamera.pose(cameraState,state),rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),viewPhase),matrix=new THREE.Matrix4().makeBasis(new THREE.Vector3(...pose.right),new THREE.Vector3(...pose.up),new THREE.Vector3(...pose.back));
   camera.position.fromArray(pose.eye).applyQuaternion(rotation);
   for(const sign of signs){const facing=camera.position.x>sign.position.x?1:-1;sign.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,facing,0),new THREE.Vector3(0,0,1),new THREE.Vector3(facing,0,0)));}
@@ -214,7 +214,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   $('location').textContent=stationary?'CENTRAL HUB / STATIONARY INTERCHANGE':state.ride?'RADIAL LIFT / '+state.mode.toUpperCase():`DISTRICT 01 / ${state.deck===4?'GROUND COURT':state.deck<4?'BASEMENT '+(4-state.deck):'GALLERY +'+(state.deck-4)}`;
   $('readout').textContent=`${flight?'INSPECTION FLIGHT':active?'LIVE':'PAUSED'} · ${g.toFixed(2)} g\nRadius ${r.toFixed(1)} m · axial ${state.p[0].toFixed(0)} m\nDistrict spin ${(C.omega*30/Math.PI).toFixed(2)} rpm`;
   if(state.ride){$('prompt').textContent=/** @type {Record<string,string>} */({tram:'Local tram / travelling east along the court.',lift:'Lift travelling through the decks toward the axis.',axis:'Axial access. The rotating district is behind you.',sealing:'Transfer cabin closed. Checking both pressure doors.',transfer:'Cabin changing rotation to match the stationary hub.',checking:'Stationary docking alignment and seal verification.'})[state.mode];$('route').textContent=`Continuous route · ${state.ride.elapsed.toFixed(1)} s · ${clockScale()}× preview clock. Boarding and return cycle omitted.`;}
-  else if(stationary){$('prompt').textContent='Stationary hub / guided handhold and magnetic-footwear movement. E returns to the court for this prototype.';$('route').textContent='Neighboring districts are full-scale exterior context. Express spine and further districts are not yet traversable.';}
+  else if(stationary){$('prompt').textContent='ZERO-G / WASD camera-relative thrust · R/F screen up/down · X brake. Coast freely; no upright correction. E returns to the court.';$('route').textContent='Neighboring districts are full-scale exterior context. Express spine and further districts are not yet traversable.';}
   else if(!flight){const distance=Math.hypot(state.p[0]-C.liftX,sim.angle(state.p)*r);$('prompt').textContent=distance<7?'PRESS E / ROTO-ELEVATOR. Choose “Zero-g hub / rotary transfer” to continue to the hub.':`ROTO-ELEVATOR / ${Math.round(distance)} m ${state.p[0]>C.liftX?'toward the west end':'toward the east'}. Follow the gold floor arrows.`;$('route').textContent='From the starting view: turn around, follow the gold line to the illuminated entrance, then press E. Lift → axis → rotary transfer → hub.';}
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }

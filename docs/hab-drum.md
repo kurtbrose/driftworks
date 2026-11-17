@@ -16,10 +16,11 @@ velocity, never rebase airborne crew velocity.
 
 WASD walks, Shift runs, Space jumps, mouse looks, E calls nearby crew, R resets.
 Escape releases the mouse and pauses. `src/hab-camera.js` retains the camera's
-support frame while airborne, including across the axis, and eases toward radial
-up at at most 3 radians/second on grounded contact. Mouse pitch is unrestricted;
-an explicit orthonormal basis keeps look direction and roll continuous through
-vertical, without `lookAt` up-vector flips. This is a camera convention rather
+quaternion attitude while airborne, including across the axis. Mouse axes are
+local to that quaternion, including when inverted. Ground contact transports the
+support frame at at most 1.2 radians/second and encourages upright roll at at
+most 0.8 radians/second. Movement projects camera axes onto the deck, so strafe
+never reverses relative to screen right. Mouse pitch remains unrestricted. This is a camera convention rather
 than full suit attitude physics. Eight crew
 patrol axially and contact the deck, buildings and end walls. They face their
 actual velocity relative to the drum, retaining their last heading at rest.

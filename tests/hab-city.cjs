@@ -16,4 +16,8 @@ for(let deck=0;deck<10;deck++){
 }
 sim.resetAt(state,4,-150);sim.step(state,h,{jump:true});for(let i=0;i<500;i++)sim.step(state,h);assert(state.grounded&&state.deck===4,'Jump lands on lift hatch');
 state.p=sim.point(-150,255);state.v=[0,0,-10];state.grounded=false;sim.step(state,h);assert(Math.hypot(state.p[1],state.p[2])<=250.000001,'Outer hull contains a body even after missed deck contact');
+state.mode='hub';state.p=[-320,0,0];state.v=[0,0,0];state.ride=null;
+for(let i=0;i<240;i++)sim.step(state,h,{move:[0,0,2]});assert(state.p[2]>.5&&!state.grounded,'Hub permits vertical zero-g translation');
+const coast=state.v.slice(),height=state.p[2];for(let i=0;i<120;i++)sim.step(state,h);assert.deepEqual(state.v,coast,'No automatic hub velocity damping');assert(state.p[2]>height);
+for(let i=0;i<240;i++)sim.step(state,h,{brake:true});assert(Math.hypot(...state.v)<.05,'Explicit suit brake arrests drift');
 console.log('Hab city: grounded walking, jump/landing, lift access, deck ride, closed-transfer sequence and hub arrival passed');

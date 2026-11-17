@@ -42,8 +42,11 @@ the previously discussed 140-second passenger boarding/return cycle or a
 validated motion/pressure-control design. A Hermite attitude curve matches
 initial spin and stationary final docking; it is not acceleration-limited.
 
-Hub movement is explicitly guided handhold / magnetic-footwear inspection,
-not natural walking under fictitious gravity. Neighboring full-scale cylinders
+Hub movement is free three-dimensional zero-g suit-assist translation: WASD
+follows the camera forward/right axes, R/F follows screen up/down, and X brakes.
+Input accelerates toward the requested velocity; releasing it coasts inertially.
+There is no automatic upright correction in the hub. Hull contacts stop motion
+into the boundary rather than modeling a full suit capsule. Neighboring full-scale cylinders
 are exterior context; their interiors and the express network are not traversable.
 The large-scale arrangement is one district and one hub, not a simulated city
 population or a million-resident settlement.
@@ -69,8 +72,10 @@ even if a deck contact is missed. Regression coverage includes walking across,
 standing inside and jumping on the shaft landing, plus post-ride support.
 
 `experiments/hab-city.js` renders the same authored dimensions through local
-vendored Three.js. It reuses `hab-camera.js` for unrestricted pitch and stable
-airborne support attitude. Transit carries the camera with its prescribed frame.
+vendored Three.js. It reuses `hab-camera.js` for quaternion-local mouse look and movement,
+unrestricted pitch and stable airborne attitude. Grounded movement projects
+camera forward/right onto the deck; a slow roll-only correction encourages
+local up without remapping the controls. Airborne and zero-g views do not level. Transit carries the camera with its prescribed frame.
 `src/hab-city-types.d.ts` declares the simulation and bounded renderer interfaces.
 The `habCity` script profile owns page dependency order.
 
@@ -117,3 +122,10 @@ refreshed. The script-list check passes. The standalone script-manifest regressi
 has an existing flight module-count mismatch, and the grouped runner inventory
 reports an unrelated ungrouped `capital-torpedoes.cjs`. No full-suite or CI pass
 is claimed.
+
+Quaternion-control browser regression: an inverted hub view retained its attitude
+at idle, mouse-right turned toward screen-right, D translated screen-right and R
+translated screen-up without resetting the location. Captures and numeric results
+are retained in `output/hab-city/quaternion-zero-g.png` and
+`quaternion-input.json`. Unit coverage additionally checks grounded screen-relative
+strafe during slow roll alignment, unrestricted poles and airborne axis crossing.

@@ -71,7 +71,7 @@ const up=new THREE.Vector3(), tangent=new THREE.Vector3();
 function basis(body){const a=Math.atan2(body.p[2],body.p[1]);up.set(0,-Math.cos(a),-Math.sin(a));tangent.set(0,-Math.sin(a),Math.cos(a));}
 let last=performance.now(), frames=0, frameMs=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(active){accumulator+=dt;while(accumulator>=1/240){const h=1/240;phase+=omega*h;const speed=keys.has('ShiftLeft')?5:2.4, f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')), s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')), norm=Math.max(1,Math.hypot(f,s));physics.step(player,h,omega,(f*Math.cos(cameraState.yaw)+s*Math.sin(cameraState.yaw))*speed/norm,(f*Math.sin(cameraState.yaw)-s*Math.cos(cameraState.yaw))*speed/norm,jump,phase,structures);jump=false;
+  if(active){accumulator+=dt;while(accumulator>=1/240){const h=1/240;phase+=omega*h;const speed=keys.has('ShiftLeft')?5:2.4, f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')), s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')), a=Math.atan2(player.p[2],player.p[1]),move=cameraControl.movement(cameraState,player,f,s,speed,false,[0,-Math.cos(a),-Math.sin(a)]);physics.step(player,h,omega,move[0],-Math.sin(a)*move[1]+Math.cos(a)*move[2],jump,phase,structures);jump=false;
     crew.forEach(c=>{if(Math.abs(c.body.p[0])>26)c.direction=-Math.sign(c.body.p[0]);physics.step(c.body,h,omega,c.direction*1.2,0,false,phase,structures);});accumulator-=h;}
     crew.forEach(c=>c.mixer.update(dt));}
   drum.rotation.x=phase;
