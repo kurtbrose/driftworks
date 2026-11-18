@@ -328,3 +328,31 @@ performance guarantee for populated whole cities. Raw values are in
 `interchange-performance.json` and `interchange-browser.json`. Focused city,
 social, hub and camera checks and the scoped strict type/unchecked-any audit
 passed. The known global audio-helper refresh issue remains unrelated.
+
+
+## Enclosed passenger cabins
+
+The two trams, radial lift and zero-g shuttle now use an enclosed cabin kit:
+solid floors/roofs, opaque sill/header panels, clear framed side/end glazing,
+interior light strips, benches and handholds. Door leaves slide into their side
+pockets; tram boarding choreography uses the central openings. Lift walkers use
+the front entry. `doorsOpen(state, vehicle)` derives presentation from the ride
+state, with a short initial lift boarding interval. The existing scripted rides,
+character collision and transport capacities are unchanged: these visual shells
+do not add dynamic cabin-wall collision or an interlocked elevator safety model.
+The shuttle stays parked at the selected dock while idle and visible during
+entry/access rather than disappearing immediately. Its doors close during travel.
+The rotary transfer has structural hoops and opaque pressure-door rings around
+large central windows. The lift shaft is widened around its cabin to avoid
+coincident glass surfaces.
+
+Actual browser input checked closed doors while riding the lift and hub shuttle;
+walking-height interior/exterior captures also cover the tram and lift. Captures
+are `output/hab-city/cabins-*`. The hub regression checks door-state decisions.
+A fixed default-court before/after/after/before comparison at 1440 × 1000 DPR 1,
+0.9 s warmup and approximately 154 samples over 2.3 s, changed draws from 182 to
+262 and triangles from 2,392,468 to 2,393,468. Median CPU submission changed from
+1.4 to 2.0 ms, p95 from 1.6–1.7 to 2.2–2.3 ms; frame median/p95 remained
+15.0/15.1 ms. GPU execution and transparent fill cost were not measured. Raw
+results are `cabins-performance.json`; this is a desktop prototype readiness
+observation, not a whole-city performance claim.

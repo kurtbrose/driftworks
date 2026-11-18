@@ -39,3 +39,14 @@ for(const hab of [1,2]){
 }
 assert.equal(sim.districtBoxes[1][0].kind,'market');assert.equal(sim.districtBoxes[2][0].kind,'laboratory');
 console.log('Hab hub: three destinations, shuttle, both rotation transfers, continuous world frames, landing and zero-g passed');
+
+const boarding=sim.create();assert(sim.doorsOpen(boarding,'lift'));
+sim.resetAt(boarding,4,-146);sim.startRide(boarding,'hub');
+boarding.ride.elapsed=.5;assert(sim.doorsOpen(boarding,'lift'),'Lift admits boarding passengers');
+boarding.ride.elapsed=5;assert(!sim.doorsOpen(boarding,'lift'),'Lift doors close after boarding');
+boarding.mode='arrival-exit';assert(sim.doorsOpen(boarding,'lift'),'Destination doors open for disembarking');
+boarding.mode='tram';assert(!sim.doorsOpen(boarding,'tram'));
+boarding.mode='hub-shuttle';assert(!sim.doorsOpen(boarding,'shuttle'));
+boarding.mode='hub';assert(sim.doorsOpen(boarding,'shuttle'));
+boarding.time=0;assert(sim.doorsOpen(boarding,'commuter'));
+boarding.time=16;assert(!sim.doorsOpen(boarding,'commuter'));

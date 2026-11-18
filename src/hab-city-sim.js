@@ -194,6 +194,15 @@
     const u=cycle<8?0:cycle<30?smooth((cycle-8)/22):cycle<38?1:1-smooth((cycle-38)/26);
     return {trainX:-100+200*u,trainDirection:cycle<38?1:-1,stopped:cycle<8||cycle>=30&&cycle<38,cycle};
   }
-  const api={framePhase,worldPoint,districts,dock,isHub,isLock,startShuttle,enterDistrict,districtBoxes,boxesFor,traffic,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
+  /** Cabin presentation follows ride state; door leaves are animated by the renderer.
+   * @param {import('./hab-city-types').CityState} state
+   * @param {'lift'|'tram'|'commuter'|'shuttle'} vehicle */
+  function doorsOpen(state,vehicle){
+    if(vehicle==='shuttle')return state.mode!=='hub-shuttle';
+    if(vehicle==='tram')return state.mode!=='tram';
+    if(vehicle==='commuter')return traffic(state.time).stopped;
+    return !state.ride||state.mode==='arrival-exit'||state.mode==='lift'&&(state.ride.elapsed<2);
+  }
+  const api={doorsOpen,framePhase,worldPoint,districts,dock,isHub,isLock,startShuttle,enterDistrict,districtBoxes,boxesFor,traffic,config,boxes,deckRadius,point,angle,hole,liftOpening,create,resetAt,startRide,startTram,step,local,world};
   if(typeof module!=='undefined')module.exports=api;else{if(!root.Driftworks)root.Driftworks={};root.Driftworks.habCitySim=api;}
 })(/** @type {{Driftworks?:{habCitySim?:unknown}}} */(typeof window==='undefined'?globalThis:window));

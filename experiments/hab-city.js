@@ -160,18 +160,76 @@ for(const a of [-.055,.055]){
 }
 const shaftMaterial=new THREE.MeshStandardMaterial({color:0x7aafa9,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});
 for(const x of [-250,250]){const cap=new THREE.Mesh(new THREE.RingGeometry(200,250,256),shaftMaterial);cap.rotation.y=Math.PI/2;cap.position.x=x;city.add(cap);}
-const shaft=new THREE.Mesh(new THREE.BoxGeometry(5,5,244),shaftMaterial);shaft.position.set(-150,0,-126);city.add(shaft);
-for(const y of [-2.5,2.5])for(const x of [-152.5,-147.5])tube([x,y,-250],[x,y,-8],.08,'ivory');
+const shaft=new THREE.Mesh(new THREE.BoxGeometry(5.8,5.8,244),shaftMaterial);shaft.position.set(-150,0,-126);city.add(shaft);
+for(const y of [-2.9,2.9])for(const x of [-152.9,-147.1])tube([x,y,-250],[x,y,-8],.08,'ivory');
 // Axial covered walkway leads from the lift to the coaxial rotary transfer.
 const axial=new THREE.Mesh(new THREE.CylinderGeometry(10,10,130,32,1,true),shaftMaterial);axial.rotation.z=Math.PI/2;axial.position.x=-210;city.add(axial);
 boxOn(4,-150,0,[5,.2,5],'gold',.1);
 const liftCar=new THREE.Group();city.add(liftCar);
-for(const x of [-2.5,2.5])for(const y of [-2.5,2.5])tube([x,y,0],[x,y,3],.05,'ivory',liftCar);
-const carFloor=new THREE.Mesh(new THREE.BoxGeometry(5,5,.2),materials.blue);liftCar.add(carFloor);
+// Cabin kits use Z-up locally, real window apertures, and separate sliding door leaves.
+const transportGlass=new THREE.MeshStandardMaterial({color:0x92cad7,roughness:.18,metalness:.1,transparent:true,opacity:.23,side:THREE.DoubleSide,depthWrite:false});
+/** @param {import('../src/hab-city-types').Node} parent @param {number[]} size @param {number[]} p @param {import('../src/hab-city-types').Material} material */
+function cabinPanel(parent,size,p,material){const mesh=new THREE.Mesh(unitBox,material);mesh.scale.fromArray(size);mesh.position.fromArray(p);parent.add(mesh);return mesh;}
+/** @param {import('../src/hab-city-types').Node} parent @param {number} length @param {number} width @param {number} height @param {boolean} sideDoors */
+function encloseCabin(parent,length,width,height,sideDoors){
+  cabinPanel(parent,[length,width,.2],[0,0,0],materials.blue);
+  cabinPanel(parent,[length+.12,width+.12,.2],[0,0,height],materials.ivory);
+  cabinPanel(parent,[length-.5,.12,.05],[0,0,height-.17],materials.warm);
+  // Both side walls: opaque sill/header, framed clear windows, and a central entry.
+  for(const sign of [-1,1]){
+    const y=sign*width/2,door=sideDoors?2.4:0;
+    for(const xsign of [-1,1]){
+      const span=(length-door)/2,centre=xsign*(door/2+span/2);
+      cabinPanel(parent,[span,.12,.65],[centre,y,.42],materials.blue);
+      cabinPanel(parent,[span,.12,.28],[centre,y,height-.24],materials.ivory);
+      const bays=Math.max(1,Math.ceil(span/2.5));
+      for(let i=0;i<bays;i++){
+        const x=centre-span/2+(i+.5)*span/bays;
+        cabinPanel(parent,[span/bays-.1,.035,height-1.1],[x,y,(height+.5)/2],transportGlass);
+        cabinPanel(parent,[.08,.15,height-.8],[x-span/bays/2,y,(height+.6)/2],materials.edge);
+      }
+      cabinPanel(parent,[.1,.18,height],[xsign*length/2,y,height/2],materials.ivory);
+    }
+    if(sideDoors)for(const leaf of [-1,1]){
+      const slider=new THREE.Group();slider.name='slide-x:'+leaf;parent.add(slider);
+      cabinPanel(slider,[1.17,.14,height-.12],[leaf*.6,y,height/2],materials.blue);
+      cabinPanel(slider,[.94,.16,height-1.05],[leaf*.6,y,(height+.45)/2],transportGlass);
+      // The aperture is transparent glazing rather than a painted window on an opaque slab.
+      slider.children[0].scale.z=.55;slider.children[0].position.z=.35;
+      cabinPanel(slider,[1.17,.14,.25],[leaf*.6,y,height-.2],materials.ivory);
+      cabinPanel(slider,[.07,.17,height-.1],[leaf*1.17,y,height/2],materials.edge);
+    }
+  }
+  for(const sign of [-1,1]){
+    const x=sign*length/2,endDoor=!sideDoors&&sign===1,opening=endDoor?Math.min(2.4,width-.4):0;
+    if(!endDoor){
+      cabinPanel(parent,[.14,width,.65],[x,0,.42],materials.blue);
+      cabinPanel(parent,[.035,width-.25,height-1.1],[x,0,(height+.5)/2],transportGlass);
+    }else{
+      for(const leaf of [-1,1]){
+        const slider=new THREE.Group();slider.name='slide-y:'+leaf;parent.add(slider);
+        cabinPanel(slider,[.14,opening/2-.02,.65],[x,leaf*opening/4,.42],materials.blue);
+        cabinPanel(slider,[.035,opening/2-.1,height-1.1],[x,leaf*opening/4,(height+.5)/2],transportGlass);
+        cabinPanel(slider,[.15,.08,height],[x,leaf*opening/2,height/2],materials.edge);
+      }
+      for(const leaf of [-1,1])cabinPanel(parent,[.14,(width-opening)/2,height],[x,leaf*(opening/2+(width-opening)/4),height/2],materials.ivory);
+    }
+    cabinPanel(parent,[.15,width,.28],[x,0,height-.24],materials.ivory);
+  }
+  // Interior hardware stays within the shell and leaves the central aisle clear.
+  for(const sign of [-1,1]){
+    cabinPanel(parent,[Math.min(length-1,3),.35,.25],[sideDoors?length/2-2:0,sign*(width/2-.35),.55],materials.ivory);
+    tube([-length/2+.5,sign*(width/2-.25),1],[-length/2+.5,sign*(width/2-.25),height-.35],.035,'gold',parent);
+  }
+}
+/** @param {import('../src/hab-city-types').Node} node @param {boolean} open @param {number} [dt] */
+function cabinDoors(node,open,dt=.05){
+  if(node.name.startsWith('slide-')){const [axis,sign]=node.name.slice(6).split(':');const target=open?Number(sign)*1.2:0;if(axis==='x')node.position.x+=(target-node.position.x)*Math.min(1,dt*8);else node.position.y+=(target-node.position.y)*Math.min(1,dt*8);}
+  for(const child of node.children)cabinDoors(child,open,dt);
+}
+encloseCabin(liftCar,5,5,3.2,false);
 const tram=new THREE.Group();city.add(tram);tram.quaternion.copy(radialFrame(-.075));
-/** @type {[number[],number[],keyof typeof materials][]} */
-const tramParts=[[[14,.3,3],[0,.15,0],'blue'],[[14,.3,3],[0,2.8,0],'ivory'],[[14,.25,.1],[0,.65,-1.5],'blue'],[[14,.25,.1],[0,.65,1.5],'blue']];
-for(const [size,pos,color] of tramParts){const mesh=new THREE.Mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),materials[color]);mesh.position.fromArray(pos);tram.add(mesh);}
+const tramShell=new THREE.Group();tramShell.rotation.x=-Math.PI/2;tram.add(tramShell);encloseCabin(tramShell,14,3,2.9,true);
 
 // A stationary hub with viewports and clearly separated express / residential routes.
 /** @param {number[]} size @param {number[]} pos @param {keyof typeof materials} material */
@@ -197,7 +255,14 @@ for(const d of sim.districts){
   label('ZERO-G TRANSIT / THREE HABITATS',[-347,d.y,5],25,2.4,hub);
 }
 const transferWall=new THREE.Mesh(new THREE.CylinderGeometry(10,10,20,48,1,true),shaftMaterial);transferWall.rotation.z=Math.PI/2;transferWall.position.x=-270;cabin.add(transferWall);
-for(const x of [-280,-260]){const door=new THREE.Mesh(new THREE.CircleGeometry(10,48),mat(0x263f48,{side:THREE.DoubleSide}));door.rotation.y=Math.PI/2;door.position.x=x;door.name='pressure-door';cabin.add(door);}
+for(const x of [-280,-260]){
+  const door=new THREE.Group();door.position.x=x;door.name='pressure-door';
+  for(const [geometry,material] of /** @type {[import('../src/hab-city-types').Geometry,import('../src/hab-city-types').Material][]} */([[new THREE.RingGeometry(3,10,48),mat(0x263f48,{side:THREE.DoubleSide})],[new THREE.CircleGeometry(3,32),transportGlass]])){
+    const panel=new THREE.Mesh(geometry,material);panel.rotation.y=Math.PI/2;door.add(panel);
+  }cabin.add(door);
+}
+for(const x of [-279.8,-274,-266,-260.2]){const rib=new THREE.Mesh(new THREE.TorusGeometry(10,.16,6,48),materials.ivory);rib.rotation.y=Math.PI/2;rib.position.x=x;cabin.add(rib);}
+
 for(let i=0;i<8;i++){const a=i*Math.PI/4;tube(sim.point(-279,9,a),sim.point(-261,9,a),.06,'gold',cabin);}
 const cabinFloor=new THREE.Mesh(new THREE.BoxGeometry(18,10,.18),materials.blue);cabinFloor.position.set(-270,0,-8.2);cabin.add(cabinFloor);
 
@@ -241,14 +306,14 @@ function updateResidents(t){
   // Eight passengers ride with each car; at a dwell, four walk through the open side.
   for(const [x,a,stopped] of /** @type {[number,number,boolean][]} */([[traffic.trainX,.1,traffic.stopped],[tram.position.x,-.075,state.mode!=='tram']])){
     for(let i=0;i<8;i++){
-      const crossing=stopped&&i<4,step=crossing?Math.sin(t*.7+i)*1.8:0;
-      resident(at(4,x+(i%4-1.5)*2.5,a+(i<4?step:.55)/230,.35),[crossing?0:1,crossing?Math.cos(a)*Math.sign(Math.cos(t*.7+i)):0,crossing?Math.sin(a)*Math.sign(Math.cos(t*.7+i)):0],[0,-Math.sin(a),Math.cos(a)],crossing?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+      const crossing=stopped&&i<4,side=i%4<2?1:-1,step=crossing?side*(.6+(1+Math.sin(t*.7+i))*.85):side*.55;
+      resident(at(4,x+(i<4?(i%2?-.6:.6):(i%2?-4.5:4.5)),a+step/230,.12),[crossing?0:1,crossing?side*Math.cos(a)*Math.sign(Math.cos(t*.7+i)):0,crossing?side*Math.sin(a)*Math.sign(Math.cos(t*.7+i)):0],[0,-Math.sin(a),Math.cos(a)],crossing?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
     }
   }
   // Fellow lift riders stay attached to the actual player-operated car.
   if(liftCar.visible)for(let i=0;i<4;i++){
     const walking=!state.ride&&i<2,offset=walking?1.4+Math.max(0,Math.sin(t*.45+i))*4:(i%2?1.4:-1.4);
-    resident([liftCar.position.x+offset,i<2?-1.3:1.3,liftCar.position.z+.15],[walking?Math.sign(Math.cos(t*.45+i))||1:1,0,0],[0,0,1],walking?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+    resident([liftCar.position.x+offset,i<2?(i%2?-.6:.6):1.3,liftCar.position.z+.15],[walking?Math.sign(Math.cos(t*.45+i))||1:1,0,0],[0,0,1],walking?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
   }
   for(let i=0;i<4;i++)resident(at(4,-144+i*.8,.015),[-1,0,0],[0,-Math.sin(.015),Math.cos(.015)],0);
   for(const batch of crowdBatches)for(const mesh of batch.meshes){mesh.count=batch.count;mesh.instanceMatrix.needsUpdate=true;}
@@ -287,8 +352,7 @@ const districtDetails=sim.districts.map(d=>{
 });
 const transferCabins=sim.districts.map(d=>{const group=cabin.clone();group.position.y=d.y;scene.add(group);return group;});
 const hubShuttle=new THREE.Group();hub.add(hubShuttle);
-for(const z of [-.2,2.8]){const mesh=new THREE.Mesh(unitBox,materials.blue);mesh.scale.set(8,10,.2);mesh.position.z=z;hubShuttle.add(mesh);}
-for(const x of [-4,4])for(const y of [-5,5])tube([x,y,0],[x,y,2.8],.055,'ivory',hubShuttle);
+encloseCabin(hubShuttle,8,10,3.2,false);
 if(crowdBatches[0])for(const source of crowdBatches[0].meshes){
   const mesh=source.clone();mesh.count=6;
   for(let i=0;i<6;i++){dummy.position.set(i%2?-2:2,(Math.floor(i/2)-1)*2.8,.1);dummy.scale.setScalar(1.8);dummy.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;hubShuttle.add(mesh);
@@ -358,7 +422,11 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   if(renderedHab!==state.hab){materials.blue.color.setHex(sim.districts[state.hab].color);renderedHab=state.hab;}
   districtInteriors.forEach((group,i)=>{group.rotation.x=state.phase;group.visible=i!==state.hab;});
   districtDetails.forEach((group,i)=>{group.rotation.x=state.phase;group.visible=i===state.hab||sim.isHub(state);});
-  hubShuttle.visible=state.mode==='hub-shuttle';hubShuttle.position.fromArray(state.p);
+  hubShuttle.visible=sim.isHub(state)||state.mode==='boarding'||state.mode==='hub-access';hubShuttle.position.fromArray(state.mode==='hub-shuttle'?state.p:sim.dock(state.hab));
+  cabinDoors(hubShuttle,sim.doorsOpen(state,'shuttle'),wallDt);
+  cabinDoors(liftCar,sim.doorsOpen(state,'lift'),wallDt);
+  cabinDoors(tram,sim.doorsOpen(state,'tram'),wallDt);
+  cabinDoors(commuterTram,sim.doorsOpen(state,'commuter'),wallDt);
   city.rotation.x=state.phase;
   landingHatches.forEach((hatch,deck)=>{hatch.visible=!state.ride||!['lift','arrival-lift'].includes(state.mode)||Math.abs(Math.hypot(state.p[1],state.p[2])-sim.deckRadius(deck))>3;});
   tram.position.fromArray(state.mode==='tram'?state.p:sim.point(-40,sim.deckRadius(4),-.075));
@@ -398,6 +466,6 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   $('perf').textContent=`${renderer.info.render.calls} draws / ${renderer.info.render.triangles.toLocaleString()} triangles\n${(performance.now()-start).toFixed(2)} ms submission\n${batched?'INSTANCED':'UNBATCHED'} / ${batches.size} architecture batches`;
 }
 $('loading').hidden=true;requestAnimationFrame(frame);
-window.habCity={nation,socialByHab,get social(){return social;},districtInteriors,districtDetails,hubShuttle,crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
+window.habCity={nation,socialByHab,get social(){return social;},districtInteriors,districtDetails,hubShuttle,liftCar,tram,cabinDoors,crowdBatches,commuterTram,updateResidents,state,sim,camera,scene,renderer,city,hub,cabin,sky,bookmark,setBatched,samples,ready:true};
 
 })().catch(/** @param {unknown} error */ error=>{const element=document.getElementById('loading');if(element)element.textContent='City load failed: '+String(error);console.error(error);});
