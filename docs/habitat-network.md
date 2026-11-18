@@ -1,5 +1,8 @@
 # Mixed transit network and builder planning scenarios
 
+The [food-flow experiment](habitat-food.md) now uses this same graph and resident
+commitments for conserved freight/production and bidirectional meal provenance.
+
 The default [habitat nation viewer](../studies/habitat-nation.html) now uses
 `HabitatNation.createNation({mode: 'network'})`. The original four-link,
 adjacent-work-only model remains available through `createNation()` or

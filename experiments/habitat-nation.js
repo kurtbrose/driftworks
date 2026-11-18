@@ -298,7 +298,54 @@
       }
       return totals;
     }
-    return {count: 50000000, resident, query, itinerary, visits, remember, override, network, economy,
+    const activityIndexes = new Map();
+    function activityIndex(activity) {
+      if (activityIndexes.has(activity)) return activityIndexes.get(activity);
+      const table = new Map();
+      records.forEach((r, i) => {
+        if (r.activity !== activity) return;
+        const loc = locations[r.location], k = loc.dx + ',' + loc.dy;
+        if (!table.has(k)) table.set(k, {dx: loc.dx, dy: loc.dy, bins: Array.from({length: 144}, () => []), counts: Array.from({length: profileCount}, () => new Uint32Array(144))});
+        const row = table.get(k), b = Math.floor(mod(r.start + r.duration / 2, DAY) / 600);
+        row.bins[b].push(i);
+        for (let p = 0; p < profileCount; p++) if (r.profileMask & 1 << p) row.counts[p][b]++;
+      });
+      if (!table.size) throw Error('Unknown activity');
+      activityIndexes.set(activity, table); return table;
+    }
+    // Mid-activity commitments can be counted in bulk, then expanded into the
+    // exact same identities only when a service/provenance query needs them.
+    function activityCounts(activity) {
+      const rows = activityIndex(activity), result = Array.from({length: 250}, () => new Uint32Array(144));
+      for (let hab = 0; hab < 250; hab++) for (let group = 0; group < GROUPS; group++) {
+        const delta = phase(hab, group) / 600, profile = profileOf(hab);
+        for (const row of rows.values()) {
+          const target = result[shiftHab(hab, row.dx, row.dy)], counts = row.counts[profile];
+          for (let b = 0; b < 144; b++) target[(b + delta) % 144] += counts[b];
+        }
+      }
+      return result;
+    }
+    function activityEvents(habitat, activity, start, end) {
+      validateLocation({hab: habitat, kind: 'hub'});
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > DAY) throw Error('Invalid activity interval');
+      const result = [], seen = new Set();
+      for (const row of activityIndex(activity).values()) {
+        const hab = shiftHab(habitat, -row.dx, -row.dy), profile = profileOf(hab);
+        for (let group = 0; group < GROUPS; group++) {
+          const p = phase(hab, group);
+          for (let b = Math.floor((start - p) / 600); b <= Math.floor((end - p) / 600); b++) for (const i of row.bins[mod(b, 144)]) {
+            const r = records[i]; if (!(r.profileMask & 1 << profile)) continue;
+            const middle = mod(r.start + r.duration / 2, DAY), day = Math.ceil((start - p - middle) / DAY), time = day * DAY + p + middle;
+            if (time < start || time >= end) continue;
+            const id = idFor(hab, group, r.slot), k = id + ':' + time;
+            if (!seen.has(k)) { seen.add(k); result.push({id, time, location: place(r.location, hab, group)}); }
+          }
+        }
+      }
+      return result.sort((a, b) => a.time - b.time || a.id - b.id);
+    }
+    return {count: 50000000, resident, query, itinerary, visits, remember, override, network, economy, activityCounts, activityEvents,
       facts: id => { decode(id); return JSON.parse(JSON.stringify(remembered.get(id) || [])); },
       observations: () => JSON.parse(JSON.stringify([...remembered].map(([id, facts]) => ({id, facts})))),
       stats: () => ({residents: 50000000, habitats: 250, residentsPerHab: 200000, decks: 10,

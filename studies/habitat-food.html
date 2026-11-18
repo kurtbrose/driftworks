@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Driftworks · Follow the food</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#091117;color:#dfebe9}*{box-sizing:border-box}body{margin:0}header{padding:28px 32px;border-bottom:1px solid #294047}h1{font-size:32px;margin:6px 0}h2{font-size:19px;margin:0 0 16px}p{color:#a8bfbd;line-height:1.6}.eyebrow{font-size:11px;letter-spacing:.16em;color:#8ce9cb;text-transform:uppercase}.metrics,.controls{display:flex;gap:20px;flex-wrap:wrap;align-items:center}.metrics{margin-top:24px}.metric{min-width:130px}.metric strong{display:block;font-size:27px;font-variant-numeric:tabular-nums}.metric small{color:#9fb7b7}.panel{background:#0d1a22;border:1px solid #294047;border-radius:9px;padding:20px;min-width:0}main{padding:24px 32px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(350px,1fr);gap:20px}.wide{grid-column:1/-1}button,input,select{font:inherit;background:#132b34;color:inherit;border:1px solid #3b626a;border-radius:5px;padding:8px}button{cursor:pointer}button:hover{background:#244850}button:disabled{opacity:.4;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffcd83}a{color:#8ce9cb}#clock{font:23px ui-monospace,monospace}#flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.stage{border:1px solid #34535b;border-radius:5px;padding:16px 10px}.stage strong{display:block;font-size:22px;margin:8px 0;color:#95e5cf}.stage small{color:#a1baba;font-size:11px}.formula,.mono{font:13px/1.7 ui-monospace,monospace;color:#a3c8c5}.formula{padding:15px;background:#08161b;border-radius:5px;overflow-wrap:anywhere}#batches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:310px;overflow:auto}.batch{text-align:left;font-size:13px}.batch small{display:block;color:#9eb9b9;margin-top:5px}.selected{border-color:#8ce9cb!important}#trace{max-height:430px;overflow:auto}.step{border-left:2px solid #34535b;display:grid;grid-template-columns:90px 1fr;gap:12px;padding:10px;font-size:12px}.step:last-child{border-left-color:#8ce9cb;background:#183537}.step small{display:block;color:#9bb7b5;margin-top:4px}#scrub{width:100%;accent-color:#8ce9cb}.status{color:#8ce9cb}#error{color:#ffc795;white-space:pre-wrap}.fine{font-size:12px;color:#96adaa;line-height:1.6}label{font-size:13px}input[type=number]{width:140px}.warning{color:#ffc795}footer{padding:0 32px 30px;font-size:12px;color:#96adaa}@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}header{padding:20px}.wide{grid-column:auto}#flow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:500px){.controls{gap:9px}.metrics{gap:18px}.stage strong{font-size:18px}#batches{grid-template-columns:1fr}}
+</style></head>
+<body><header><div class="eyebrow">Driftworks / conserved flow laboratory</div><h1>Follow the food</h1><p>One shared world: follow a portion from the farm to a resident’s restaurant meal—or trace that meal back to its source. Quantities move in batches; individual portions and customers are reconstructed only when inspected.</p><a href="habitat-nation.html">← Population and transit laboratory</a><div class="metrics"><div class="metric"><strong id="meals">—</strong><small>meals served since Day 1</small></div><div class="metric"><strong id="missed">—</strong><small>unserved requests since Day 1</small></div><div class="metric"><strong id="lots">—</strong><small>retained production lots</small></div><div class="metric"><strong id="individual">0</strong><small>retained individual meal objects</small></div></div></header>
+<main>
+<section class="panel wide"><div class="controls"><span id="clock">Day 1 · 10:00</span><button id="hour">+ 1 hour</button><button id="day">+ 1 day</button><button id="pause">Pause farm 0 for 2 hours</button><button id="block">Close two freight links for 2 hours</button><button id="month">Run 30 disrupted days</button><label>Scope <select id="scope"><option value="5">5 habs / 1M daily meals</option><option value="250">250 habs / 50M daily meals</option></select></label><button id="reset">Reset flow model</button></div><p id="status" class="status">Building shared population and demand curves…</p><p class="fine">The clock moves forward. One warmup day precedes Day 1. This is a 2D planning experiment using the existing population itineraries, not a flight visual review.</p></section>
+<section class="panel wide"><div class="eyebrow">Amounts are authoritative</div><h2>Conserved food, shared tasks</h2><div id="flow"></div><p id="balance" class="formula"></p><p class="fine">The six boxes combine raw/cooked stores, processing and local delivery as labeled. Farm output is an explicit external source measured in portion equivalents. Cooking reserves ingredients and one kitchen worker slot. Freight links have departure capacity; finite pipelines apply backpressure. Food older than one day expires before use.</p></section>
+<section class="panel"><div class="eyebrow">Only expand what you inspect</div><h2>Choose a completed serving batch</h2><div id="batches"></div><p class="fine">Each button represents many portions and multiple restaurant destinations in one habitat. The first portion is selected for inspection. Reservations map portion ranges to the exact same ordered customer commitments used by person lookup.</p><h2>Follow a resident’s meal</h2><div class="controls"><label>Resident ID <input id="resident" type="number" min="0" max="49999999" value="0"></label><label>Intent day <input id="intent-day" type="number" value="0" style="width:75px"></label><button id="find">Find meal</button></div><p id="meal-result" class="mono">Choose a portion to fill in its eater, or enter a resident ID. Intent day 0 is Day 1.</p><p class="fine">A restaurant meal is committed at the end of the 10-minute interval containing the resident’s social-visit midpoint. Their real itinerary places them in that venue at serving time. Unserved requests produce no meal and no fictional food.</p></section>
+<section class="panel"><div class="eyebrow">A portion’s provenance</div><h2 id="portion-title">Select a batch</h2><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Trace time within retained portion history"><p id="portion-state" class="mono"></p><p id="customer" class="mono"></p><div class="controls"><button id="remember">Remember this trace</button><span id="observed" class="fine">0 observed portions</span></div><div id="trace"></div></section>
+<section class="panel wide"><div class="eyebrow">Proof boundaries</div><p class="fine">Counts and food balance are exact for this model. Customer IDs are not enumerated during bulk simulation. Farm pauses and simultaneous cargo closures affect supply, queues, spoilage and unmet demand. This prototype does not yet make hungry residents reroute, model wages or crop inputs, or share freight capacity with passenger services. Recent batch provenance is retained for one day; completed older history is compacted. Explicit observations grow separately.</p><div class="controls"><button id="measure">Measure checkpoint</button><span id="memory" class="mono"></span></div><p id="engine" class="mono"></p><pre id="error"></pre></section>
+</main><footer><a href="../docs/habitat-food.md">Model, research and verification notes</a> · ordinary local JavaScript · no network dependencies</footer>
+<script src="../src/asset-versions.js?v=f362a987106f"></script>
+<script src="../experiments/habitat-nation.js?v=beb89ab4f51e"></script><script src="../experiments/habitat-food.js?v=9ddf08ab46e8"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), DAY = 86400;
+let nation, food, base, selected = null, selectedCreated = 0, traceTime = null, busy = false;
+const format = n => n.toLocaleString();
+const clock = t => { const s = ((Math.floor(t) % DAY) + DAY) % DAY; return `Day ${Math.floor(t / DAY) + 1} · ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
+const where = p => `Hab ${p.hab} · ${p.kind} · deck ${p.deck} · stop ${p.stop} · sector ${p.sector}`;
+function tracePortion(id) { selected = id; traceTime = null; $('scrub').value = 1000; render(); }
+function renderTrace() {
+  if (selected === null) return;
+  try {
+    const snap = food.snapshot(); let p, remembered = false;
+    try { p = food.portion(selected, traceTime ?? snap.time); }
+    catch(e) { p = food.observations().find(p => p.id === selected); if (!p) throw e; remembered = true; }
+    selectedCreated = Math.max(p.created, snap.checkpoint); $('scrub').disabled = remembered; $('remember').disabled = remembered;
+    $('portion-title').textContent = `Portion #${format(p.id)} · lot ${p.lot}`;
+    $('portion-state').textContent = `${remembered ? 'Remembered observation; live history compacted · ' : ''}${clock(p.asOf)} · ${p.state} · farm in Hab ${p.farm}`;
+    $('customer').textContent = p.customer ? `${p.state === 'eaten' ? 'Eaten by' : 'Reserved for'} resident #${format(p.customer.id)} · ${clock(p.customer.time)} · ${where(p.customer.location)}` : 'Not yet assigned to a restaurant customer at this trace time.';
+    if (p.customer) { $('resident').value = p.customer.id; $('intent-day').value = Math.floor((p.customer.time - 1) / DAY); }
+    $('trace').replaceChildren();
+    for (const e of p.history) {
+      const row = document.createElement('div'); row.className = 'step';
+      const time = document.createElement('span'); time.textContent = clock(e.start ?? e.time);
+      const detail = document.createElement('span'); detail.textContent = e.type;
+      const small = document.createElement('small'); small.textContent = e.from === undefined ? (e.hab === undefined ? `Farm ${e.farm}` : `Hab ${e.hab}`) : `Hub ${e.from} → ${e.to}`;
+      if (e.end !== undefined) small.textContent += ` · ${e.end - e.start} s`;
+      detail.append(small); row.append(time, detail); $('trace').append(row);
+    }
+  } catch(e) { $('portion-state').textContent = 'This unobserved history was compacted. Select a recent serving batch.'; $('customer').textContent = ''; $('trace').replaceChildren(); $('scrub').disabled = true; $('remember').disabled = true; }
+}
+function render() {
+  if (!food) return;
+  const s = food.snapshot(), q = s.inventory;
+  $('clock').textContent = clock(s.time); $('meals').textContent = format(s.totals.consumed - base.totals.consumed); $('missed').textContent = format(s.totals.unserved - base.totals.unserved);
+  $('lots').textContent = format(s.lots); $('individual').textContent = s.retainedMealObjects;
+  $('flow').replaceChildren();
+  const stages = [['Freight', q.freightQueue + q.freightTransit, 'queued + traveling'], ['Warehouse', q.raw, 'raw ingredients'], ['Kitchen', q.cooking, 'reserved / processing'], ['Prepared', q.prepared, 'available cooked stock'], ['Restaurants', q.localTransit + q.restaurant, 'delivery + venue stock'], ['Consumed', s.totals.consumed, 'all time, incl. warmup']];
+  for (const [label, count, note] of stages) { const d = document.createElement('div'); d.className = 'stage'; d.textContent = label; const v = document.createElement('strong'); v.textContent = format(count); const n = document.createElement('small'); n.textContent = note; d.append(v, n); $('flow').append(d); }
+  const live = Object.values(q).reduce((n, v) => n + v, 0);
+  $('balance').textContent = `Produced ${format(s.totals.produced)} = in system ${format(live)} + consumed ${format(s.totals.consumed)} + waste ${format(s.totals.waste)} · residual ${s.balance}`;
+  $('engine').textContent = `${format(s.provenanceRecords)} provenance range records · ${format(s.serviceBatches)} retained service batches · ${format(s.pendingEvents)} pending task events · ${format(s.processedEvents)} events processed · checkpoint ${clock(s.checkpoint)}`;
+  $('observed').textContent = s.observedPortions + ' observed portions'; $('batches').replaceChildren();
+  for (const b of food.sampleServices(12)) {
+    const button = document.createElement('button'); button.className = 'batch' + (selected === b.firstPortion ? ' selected' : ''); button.textContent = `Hab ${b.hab} · ${format(b.served)} portions`;
+    const note = document.createElement('small'); note.textContent = `${clock(b.time)} · ${format(b.requested - b.served)} unserved`; button.append(note); button.onclick = () => tracePortion(b.firstPortion); $('batches').append(button);
+  }
+  renderTrace();
+}
+function act(fn) { if (busy || !food) return; try { fn(); $('error').textContent = ''; render(); } catch(e) { $('error').textContent = e.stack; } }
+$('hour').onclick = () => act(() => { food.advance(food.snapshot().time + 3600); $('status').textContent = 'Advanced one hour. Shared quantities and task events updated.'; });
+$('day').onclick = () => act(() => { food.advance(food.snapshot().time + DAY); food.audit(); $('status').textContent = 'Advanced one day; resource reservations and conservation audited.'; });
+$('pause').onclick = () => act(() => { const t = food.snapshot().time; food.pauseFarm(0, t, t + 7200); $('status').textContent = 'Farm 0 paused for two hours. Existing stock and shipments remain real; shortages emerge as they run down.'; });
+$('block').onclick = () => act(() => { const t = food.snapshot().time; food.closeLink(0, 1, t, t + 7200); food.closeLink(1, 2, t + 600, t + 7800); $('status').textContent = 'Two overlapping directed cargo closures scheduled. Advance time to see queueing and unmet demand.'; });
+$('find').onclick = () => act(() => {
+  const m = food.meal(Number($('resident').value), Number($('intent-day').value));
+  $('meal-result').textContent = `Resident #${format(m.id)} · ${m.status} · ${clock(m.time)} · ${where(m.location)}${m.portion === null || m.portion === undefined ? '' : ' · portion #' + format(m.portion)}`;
+  if (m.portion !== null && m.portion !== undefined) tracePortion(m.portion);
+});
+$('scrub').oninput = () => { if (selected === null) return; traceTime = selectedCreated + Number($('scrub').value) / 1000 * (food.snapshot().time - selectedCreated); renderTrace(); };
+$('remember').onclick = () => act(() => { if (selected !== null) food.remember(selected, traceTime ?? food.snapshot().time); });
+$('measure').onclick = () => act(() => { const t = performance.now(), bytes = food.checkpointBytes(); $('memory').textContent = `${(bytes / 1048576).toFixed(2)} MiB serialized food state · ${(performance.now() - t).toFixed(1)} ms to measure. Excludes population and JS overhead.`; });
+async function reset() {
+  if (busy) return; busy = true; $('status').textContent = 'Building flow model and warming up one day…';
+  await new Promise(r => setTimeout(r, 20));
+  try {
+    if (!nation) nation = HabitatNation.createNation({mode: 'network'});
+    const habs = Array.from({length: Number($('scope').value)}, (_, i) => i), t = performance.now();
+    food = HabitatFood.createFoodLoop(nation, {habs}); base = food.advance(0); food.advance(36000); selected = null; traceTime = null;
+    $('status').textContent = `Ready: ${habs.length} habs · ${(performance.now() - t).toFixed(1)} ms flow initialization/warmup. Population construction measured separately.`;
+    $('memory').textContent = ''; $('error').textContent = ''; render();
+    const sample = food.sampleServices(1)[0]; if (sample) tracePortion(sample.firstPortion);
+    window.foodLab = {get food() { return food; }, nation, tracePortion, render, reset};
+  } catch(e) { $('error').textContent = e.stack; } finally { busy = false; }
+}
+$('reset').onclick = reset;
+$('month').onclick = async () => {
+  if (busy || !food) return; busy = true; const started = performance.now();
+  for (const b of document.querySelectorAll('button')) b.disabled = true;
+  try {
+    for (let day = 0; day < 30; day++) {
+      const t = food.snapshot().time; food.pauseFarm(0, t, t + 1800 + day % 4 * 600);
+      food.closeLink(0, 1, t + 2400, t + 7200); food.closeLink(1, 2, t + 3600, t + 8400);
+      food.advance(t + DAY); food.audit(); $('status').textContent = `Disrupted day ${day + 1} / 30 · conservation holds`; render();
+      await new Promise(r => setTimeout(r, 0));
+    }
+    $('status').textContent = `30 disrupted days completed in ${(performance.now() - started).toFixed(0)} ms; resource and reservation audits passed. Old provenance compacted.`;
+  } catch(e) { $('error').textContent = e.stack; } finally { busy = false; for (const b of document.querySelectorAll('button')) b.disabled = false; renderTrace(); }
+};
+setTimeout(reset, 30);
+</script></body></html>
