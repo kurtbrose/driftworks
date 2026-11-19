@@ -1,0 +1,20 @@
+'use strict';
+// Development-only rig integration; serve the repository on localhost:8000.
+const assert=require('node:assert/strict');
+const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTWORKS_BROWSER_MODULES||process.cwd()]}));
+(async()=>{
+ const browser=await chromium.launch({channel:process.platform==='win32'?'chrome':undefined,headless:true});
+ try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://localhost:8000/studies/mecha-blockouts.html');await page.waitForFunction(()=>window.mechaMotion);
+ assert.equal(await page.locator('#motion option').count(),7);
+ for(const design of ['0','1','2']){await page.selectOption('#design',design);
+ for(const yaw of [-40,0,40]){await page.locator('#gun-yaw').fill(String(yaw));await page.waitForTimeout(50);
+ const result=await page.evaluate(()=>({error:mechaMotion.error,reachable:mechaMotion.reachable}));assert.ok(result.reachable);assert.ok(result.error<.001);}}
+ await page.uncheck('#arm-ik');await page.selectOption('#motion','CharacterArmature|Walk');await page.waitForTimeout(150);
+ const pose=()=>page.evaluate(()=>mechaBlockouts.models[0].userData.limbs[0].thigh.quaternion.toArray());
+ const before=await pose();await page.waitForTimeout(200);assert.notDeepEqual(await pose(),before);
+ await page.click('#motion-pause');await page.waitForTimeout(50);const paused=await pose();await page.waitForTimeout(100);assert.deepEqual(await pose(),paused);
+ await page.selectOption('#motion','');await page.check('#arm-ik');await page.waitForTimeout(50);assert.ok(await page.evaluate(()=>mechaMotion.error<.001));
+ assert.deepEqual(errors,[]);console.log('Mecha borrowed motion, pause, and three-design arm IK passed.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

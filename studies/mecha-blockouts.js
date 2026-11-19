@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
+import {createMechaMotion} from './mecha-motion.js?v=0';
 const $=id=>document.getElementById(id),stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#101820');
@@ -57,19 +58,19 @@ function build(index){
   shell.rotation.z=s*(index===0?-.3:index===1?-.55:-.75);shell.rotation.x=index===0?-.15:.3;shoulder.add(shell);
   const actuator=part(shoulder,[s*.15,-.65,-.2],[.35,1.25,.4],'metal');actuator.rotation.z=s*.2;
   const arm=group(shoulder,[s*.2,-.7,0]);part(arm,[0,-1.1,0],[.85,2.0,.9],'dark');
-  const elbow=group(arm,[0,-2.2,0]);joint(elbow,[0,0,0],.45,.9);part(elbow,[0,-1.1,0],[1.15,2.0,1.25]);part(elbow,[0,-2.25,0],[.8,.65,.85],'dark');
+  const elbow=group(arm,[0,-2.2,0]);joint(elbow,[0,0,0],.45,.9);part(elbow,[0,-1.1,0],[1.15,2.0,1.25]);const wrist=group(elbow,[0,-2.25,0]);part(wrist,[0,0,0],[.8,.65,.85],'dark');let weapon;
   const thigh=group(root,[s*1.15*w,7.9,0]);joint(thigh,[0,0,0],.6,1);
   part(thigh,[0,-1.45,0],[slim?.85:1.45,2.6,slim?1.0:1.65]);part(thigh,[s*.65,-.6,.1],[.45,1.6,1.6],'red');
   const knee=group(thigh,[0,-3.1,0]);joint(knee,[0,0,0],.48,1);part(knee,[0,-.1,.6],[1.25,.9,.7]);
   part(knee,[0,-1.65,-.15],[slim?.95:1.7,3.0,slim?1.05:2.15]);
   nozzle(knee,[0,-1.6,-(slim?.9:1.4)],[slim?.65:1.1,1.8,.65]);
   part(knee,[0,-3.3,.5],[slim?.8:1.4,.6,slim?1.65:2.3]);
-  if(s===1){const gun=group(elbow,[0,-2.1,.65]);gun.rotation.x=Math.PI/2;part(gun,[0,0,1.3],[.6,.8,slim?5.8:3.8],'dark');part(gun,[0,.15,.7],[.8,.5,1.8]);part(gun,[0,0,slim?4.3:3.35],[.3,.35,.3],'metal',false);if(slim){gun.rotation.x=.9;gun.position.y=-1.6;}}
-  limbs.push({s,thigh,knee,arm,elbow});
+  if(s===1){const gun=group(elbow,[0,-2.1,.65]);weapon=gun;gun.rotation.x=Math.PI/2;part(gun,[0,0,1.3],[.6,.8,slim?5.8:3.8],'dark');part(gun,[0,.15,.7],[.8,.5,1.8]);part(gun,[0,0,slim?4.3:3.35],[.3,.35,.3],'metal',false);if(slim){gun.rotation.x=.9;gun.position.y=-1.6;}}
+  limbs.push({s,thigh,knee,arm,elbow,wrist,weapon});
  }
  root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root);const neutralHeight=bounds.max.y-bounds.min.y;
  if($('pose').value==='float')for(const {s,thigh,knee,arm,elbow} of limbs){thigh.rotation.x=s===1?-.3:.2;thigh.rotation.z=s*.1;knee.rotation.x=.4;arm.rotation.x=s===1?-1.05:-.2;elbow.rotation.x=-.35;}
- upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value));root.userData={upper,pilot,index,neutralHeight,baseY:bounds.min.y};
+ upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value));root.userData={upper,pilot,index,neutralHeight,baseY:bounds.min.y,limbs};
  // Normalize the neutral source envelope to the selected height. Pose never changes scale.
  return root;
 }
@@ -99,4 +100,5 @@ for(const id of ['design','height','cockpit','pose','fighter','context','sizing'
 $('aim').oninput=()=>{models.forEach(m=>m.userData.upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value)));$('aimValue').value=$('aim').value+'°';};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;fit();});$('fit').onclick=fit;
 try{for(const name of ['Challenger','Spitfire','Zenith']){const source=window.Driftworks.shipPacks[0].models.find(m=>m.name===name),v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/quaternius-ultimate-spaceships/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;const ship=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));ship.name=source.name;ships.push(ship);content.add(ship);}fighter=ships[0];rebuild();fit();}catch(e){$('status').textContent='Ship references failed: '+e.message;console.error(e);}
-renderer.setAnimationLoop(()=>{if(!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{navigation.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});
+const motion=await createMechaMotion(document);let lastFrame=performance.now();
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;motion.update(models,dt);if(!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{navigation.dispose();motion.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});

@@ -20,6 +20,20 @@ of the three Quaternius fighters. It sums enclosed component volumes (including
 overlaps), excludes canopy/pilot overlays, and does not count empty silhouette
 space. Manual height remains available; this is an art comparison, not mass data.
 
+The blockout page also loads the local CC0 Quaternius astronaut animation source.
+`studies/mecha-motion.js` retargets upper/lower arm and leg bone directions onto
+the rigid pivots, preserving mecha segment lengths and suppressing root travel.
+The source rig's sanitized names are mapped explicitly; this is a limited limb
+retargeter, not a general humanoid import system. Select gun idle, shooting, hit,
+interact, wave or diagnostic walk; pause and half speed help inspection.
+Two-bone arm IK overrides borrowed arm motion when enabled. Gun yaw/elevation
+drive a primary grip and support grip; elbow poles select the outward bend and
+unreachable targets clamp to arm reach. The readout reports residual grip error.
+There is no armor collision avoidance, detailed wrist rig or gameplay targeting
+integration. Disable IK to inspect the borrowed arm clips themselves.
+Focused integration check: `node tests/mecha-motion-browser.cjs` with the static
+server running and Playwright available through `DRIFTWORKS_BROWSER_MODULES`.
+
 Open `experiments/object-viewer.html` from **Object viewer** in the homepage quick
 launch. This is the only general ship/object viewer exposed in Experiments.
 Earlier import and capital kit tools are archived as `studies/legacy-*.html`; old viewer
