@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
-import {createMechaMotion} from './mecha-motion.js?v=0';
+import {createMechaMotion} from './mecha-motion.js?v=34ca1f4fcb9d';
 const $=id=>document.getElementById(id),stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#101820');
