@@ -12,8 +12,11 @@ Height, head/torso cockpit, a fixed-size seated pilot envelope, floating pose an
 are adjustable. These are proposed proportions under inspection lighting,
 not flight handling, cockpit-fit certification or runtime asset acceptance.
 The pilot envelope is a cutaway overlay; detailed interiors are not modeled.
-Default scaling matches each mecha's estimated solid mesh volume to the mean
-of the three Quaternius fighters. This sums enclosed component volumes (including
+Default scaling uses authored fighter-peer silhouettes: 8.2 m Bastion, 8.5 m
+Kestrel and 9 m Needle, with a torso cockpit. Single-design views place the
+ships at the same depth; use Front for a perspective-neutral scale comparison.
+The optional volume mode matches estimated solid mesh volume to the mean
+of the three Quaternius fighters. It sums enclosed component volumes (including
 overlaps), excludes canopy/pilot overlays, and does not count empty silhouette
 space. Manual height remains available; this is an art comparison, not mass data.
 
