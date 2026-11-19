@@ -7,10 +7,11 @@ const camera=new THREE.PerspectiveCamera(36,1,.1,2000),controls=new OrbitControl
 scene.add(new THREE.HemisphereLight(0xd4e8ff,0x544c40,2));const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(20,40,30);scene.add(sun);
 const rim=new THREE.DirectionalLight(0x80baff,1.5);rim.position.set(-30,10,-20);scene.add(rim);
 scene.add(new THREE.GridHelper(160,160,0x47616d,0x22323c));const content=new THREE.Group();scene.add(content);
-const mats={armor:new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.65,metalness:.3}),dark:new THREE.MeshStandardMaterial({color:0x28343e,roughness:.6,metalness:.55}),metal:new THREE.MeshStandardMaterial({color:0x6d7b85,roughness:.4,metalness:.7}),red:new THREE.MeshStandardMaterial({color:0xb23b32,roughness:.6}),glass:new THREE.MeshStandardMaterial({color:0x123b4c,metalness:.5,roughness:.23,transparent:true,opacity:.38,depthWrite:false}),glow:new THREE.MeshStandardMaterial({color:0x8be6ff,emissive:0x279ac0,emissiveIntensity:1.2}),pilot:new THREE.MeshStandardMaterial({color:0xf3ae43,roughness:.8,transparent:true,opacity:.8,depthTest:false,transparent:true,opacity:.8,depthTest:false})};
+const mats={armor:new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.65,metalness:.3}),dark:new THREE.MeshStandardMaterial({color:0x28343e,roughness:.6,metalness:.55}),metal:new THREE.MeshStandardMaterial({color:0x6d7b85,roughness:.4,metalness:.7}),red:new THREE.MeshStandardMaterial({color:0xb23b32,roughness:.6}),glass:new THREE.MeshStandardMaterial({color:0x123b4c,metalness:.5,roughness:.23,transparent:true,opacity:.38,depthWrite:false}),glow:new THREE.MeshStandardMaterial({color:0x8be6ff,emissive:0x279ac0,emissiveIntensity:1.2}),pilot:new THREE.MeshStandardMaterial({color:0xf3ae43,roughness:.8,transparent:true,opacity:.8,depthTest:false})};
 // Shared chamfered housing: broad planes and clipped corners, not detail greebles.
 const housingGeometry=(()=>{const shape=new THREE.Shape(),p=[[-.36,-.5],[.36,-.5],[.5,-.36],[.5,.36],[.36,.5],[-.36,.5],[-.5,.36],[-.5,-.36]];p.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.1});g.translate(0,0,-.4);return g;})();
 const boxGeometry=new THREE.BoxGeometry(1,1,1),jointGeometry=new THREE.CylinderGeometry(.5,.5,1,12),pilotGeometry=new THREE.CapsuleGeometry(.325,.6,4,8);
+const shoulderGeometries=[new THREE.SphereGeometry(1,8,5,0,Math.PI*2,0,Math.PI*.66),new THREE.CylinderGeometry(.28,.65,1,5),new THREE.ConeGeometry(.65,1,4)];
 function part(parent,pos,size,material='armor',chamfer=true){const m=new THREE.Mesh(chamfer?housingGeometry:boxGeometry,mats[material]);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
 function group(parent,pos){const g=new THREE.Group();g.position.set(...pos);parent.add(g);return g;}
 function joint(parent,pos,radius,width,axis='x'){const m=new THREE.Mesh(jointGeometry,mats.metal);m.position.set(...pos);m.scale.set(radius*2,width,radius*2);if(axis==='x')m.rotation.z=Math.PI/2;parent.add(m);return m;}
@@ -30,14 +31,20 @@ function build(index){
  part(head,[0,headCockpit?.35:.15,0],headCockpit?[1.95,2.05,2.05]:[1.05,.95,1.15]);
  part(head,[0,headCockpit?.5:.23,headCockpit?1.05:.6],headCockpit?[1.48,1.1,.12]:[.8,.17,.1],headCockpit?'glass':'glow',false);
  part(head,[0,headCockpit?1.05:.65,0],[.18,.4,1.3],'red',false);
- const pilot=new THREE.Mesh(pilotGeometry,mats.pilot);pilot.position.set(0,headCockpit?3.55:1.45,headCockpit?.05:.25);pilot.renderOrder=3;pilot.renderOrder=3;upper.add(pilot);pilot.visible=$('pilot').checked;
+ const pilot=new THREE.Mesh(pilotGeometry,mats.pilot);pilot.position.set(0,headCockpit?3.55:1.45,headCockpit?.05:.25);pilot.renderOrder=3;upper.add(pilot);pilot.visible=$('pilot').checked;
  if(!headCockpit)part(upper,[0,1.5,1.25],[1.55,1.3,.15],'glass',false);
  // Twin main engines and shoulder maneuvering pods.
  for(const s of [-1,1]){
   part(upper,[s*1.3*w,1.4,-1.65],[1.3,3.2,1.55],'dark');nozzle(upper,[s*1.3*w,.8,-2.2],[1.05,1.4,.6]);
   if(index>0){const spar=part(upper,[s*(slim?2.15:2.55),slim?4.0:2.1,-1.2],[slim?.8:.9,slim?5.8:2.5,.85]);spar.rotation.z=s*(slim?-.12:.15);part(upper,[s*2.2,3.1,-1.15],[.7,.25,.9],'red',false);}
   const shoulder=group(upper,[s*(2.5*w),2,0]);joint(shoulder,[0,0,0],.65,.9);
-  part(shoulder,[s*.3,.1,0],[slim?1.25:2.05,slim?1.4:1.8,2.2]);
+  // A rounded armor cowl, B swept engine fairing, C narrow blade plate.
+  // Leave the shoulder bearing and upper-arm actuator visible below the shell.
+  const shell=new THREE.Mesh(shoulderGeometries[index],mats.armor);
+  shell.position.set(s*.4,.25,-.2);
+  shell.scale.set(...(index===0?[1.25,.9,1.3]:index===1?[1.7,2.1,1.9]:[1.0,2.1,.85]));
+  shell.rotation.z=s*(index===0?-.3:index===1?-.55:-.75);shell.rotation.x=index===0?-.15:.3;shoulder.add(shell);
+  const actuator=part(shoulder,[s*.15,-.65,-.2],[.35,1.25,.4],'metal');actuator.rotation.z=s*.2;
   const arm=group(shoulder,[s*.2,-.7,0]);part(arm,[0,-1.1,0],[.85,2.0,.9],'dark');
   const elbow=group(arm,[0,-2.2,0]);joint(elbow,[0,0,0],.45,.9);part(elbow,[0,-1.1,0],[1.15,2.0,1.25]);part(elbow,[0,-2.25,0],[.8,.65,.85],'dark');
   const thigh=group(root,[s*1.15*w,7.9,0]);joint(thigh,[0,0,0],.6,1);
@@ -55,13 +62,14 @@ function build(index){
  // Normalize the neutral source envelope to the selected height. Pose never changes scale.
  return root;
 }
-let models=[],fighter;
+let models=[],fighter;const ships=[];
 function rebuild(){for(const m of models)content.remove(m);models=[];const selection=$('design').value,indices=selection==='all'?[0,1,2]:[Number(selection)],height=Number($('height').value);
  indices.forEach((i,j)=>{const m=build(i);const scale=height/m.userData.neutralHeight;m.scale.setScalar(scale);m.userData.pilot.scale.setScalar(1/scale);m.position.x=selection==='all'?(j-1)*19:0;m.position.y=-m.userData.baseY*scale+1.2;content.add(m);models.push(m);});
- if(fighter){fighter.visible=$('fighter').checked;fighter.position.set(selection==='all'?43:19,8,0);}
+ const context=$('context').value;
+ ships.forEach((ship,i)=>{ship.visible=$('fighter').checked&&(context==='group'||i===0);const positions=selection==='all'?[[0,9,-23],[-23,7,18],[24,11,19]]:[[15,9,-9],[-17,6,-4],[5,13,-23]];ship.position.set(...positions[i]);ship.rotation.y=[-.25,.55,-.6][i];});
  $('heightValue').value=height+' m';$('aimValue').value=$('aim').value+'°';$('notes').textContent=selection==='all'?descriptions.join('\n\n'):descriptions[Number(selection)];
  $('status').textContent='Original blockouts · '+(selection==='all'?'A / B / C':String.fromCharCode(65+Number(selection)))+' · '+$('cockpit').selectedOptions[0].text;
- window.mechaBlockouts={models,fighter,renderer,scene,camera};
+ window.mechaBlockouts={models,fighter,ships,renderer,scene,camera};
 }
 let view='perspective';function fit(){navigation.reset();content.updateMatrixWorld(true);const b=new THREE.Box3();for(const o of content.children)if(o.visible)b.expandByObject(o);const center=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),radius=Math.max(size.x,size.y,size.z)*.5,distance=radius/Math.sin(camera.fov*Math.PI/360)*1.18;const dir={perspective:[.7,.35,1],front:[0,.04,1],side:[1,.04,0],rear:[0,.08,-1]}[view];camera.position.copy(center).add(new THREE.Vector3(...dir).normalize().multiplyScalar(distance));controls.target.copy(center);controls.update();}
 const navigation=window.Driftworks.modelViewer.create(stage,{
@@ -72,8 +80,8 @@ const navigation=window.Driftworks.modelViewer.create(stage,{
 });
 renderer.domElement.addEventListener('pointerdown',e=>{controls.mouseButtons.LEFT=navigation.gesture(e,false)==='pan'?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;},true);
 new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();}).observe(stage);
-for(const id of ['design','height','cockpit','pose','fighter'])$(id).onchange=()=>{rebuild();fit();};$('pilot').onchange=()=>models.forEach(m=>m.userData.pilot.visible=$('pilot').checked);
+for(const id of ['design','height','cockpit','pose','fighter','context'])$(id).onchange=()=>{rebuild();fit();};$('pilot').onchange=()=>models.forEach(m=>m.userData.pilot.visible=$('pilot').checked);
 $('aim').oninput=()=>{models.forEach(m=>m.userData.upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value)));$('aimValue').value=$('aim').value+'°';};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;fit();});$('fit').onclick=fit;
-try{const source=window.Driftworks.shipPacks[0].models[0],v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/concept-trio/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;fighter=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));content.add(fighter);rebuild();fit();}catch(e){$('status').textContent='Fighter reference failed: '+e.message;console.error(e);}
+try{for(const source of window.Driftworks.shipPacks[0].models){const v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/concept-trio/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;const ship=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));ship.name=source.name;ships.push(ship);content.add(ship);}fighter=ships[0];rebuild();fit();}catch(e){$('status').textContent='Ship references failed: '+e.message;console.error(e);}
 renderer.setAnimationLoop(()=>{if(!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{navigation.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});

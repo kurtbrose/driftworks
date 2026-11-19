@@ -2,7 +2,10 @@
 
 For original space-mecha silhouette experiments, open
 `studies/mecha-blockouts.html`. It compares three articulated code-built
-blockouts with the deployed Raptor mesh and flight texture. Height, head/torso
+blockouts among the deployed Raptor, Bulldog and Halo meshes and flight textures.
+The formation places ships nearby at different depths; a Raptor-only option remains.
+Shoulders explore rounded cowls, swept fairings and narrow plates around exposed
+bearings rather than square armor boxes. Height, head/torso
 cockpit, a fixed-size seated pilot envelope, floating pose and upper-body yaw
 are adjustable. These are proposed proportions under inspection lighting,
 not flight handling, cockpit-fit certification or runtime asset acceptance.
