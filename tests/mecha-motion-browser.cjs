@@ -7,6 +7,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTW
  try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8000/studies/mecha-blockouts.html');await page.waitForFunction(()=>window.mechaMotion);
  assert.equal(await page.locator('#motion option').count(),7);
+ assert.deepEqual(await page.evaluate(()=>({count:mechaHangar.crewCount,height:mechaHangar.crewHeight,instances:mechaHangar.crew.children.every(m=>m.isInstancedMesh&&m.count===6)})),{count:6,height:1.8,instances:true});
+ await page.uncheck('#hangar');assert.equal(await page.evaluate(()=>mechaHangar.hangar.visible||mechaHangar.crew.visible),false);await page.check('#hangar');
  for(const design of ['0','1','2']){await page.selectOption('#design',design);
  for(const yaw of [-40,0,40]){await page.locator('#gun-yaw').fill(String(yaw));await page.waitForTimeout(50);
  const result=await page.evaluate(()=>({error:mechaMotion.error,reachable:mechaMotion.reachable}));assert.ok(result.reachable);assert.ok(result.error<.001);}}

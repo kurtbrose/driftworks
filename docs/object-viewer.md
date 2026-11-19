@@ -34,6 +34,19 @@ integration. Disable IK to inspect the borrowed arm clips themselves.
 Focused integration check: `node tests/mecha-motion-browser.cjs` with the static
 server running and Playwright available through `DRIFTWORKS_BROWSER_MODULES`.
 
+The default setting is an experimental capital-ship hangar (not the production
+Aegis bay geometry), reusing the Aegis deck texture. Six 1.8 m Quaternius suited
+crew provide a human scale reference. The source idle pose is skinned once into
+static geometry and repeated with instancing, preserving the original material
+and texture. Hangar and crew toggle together; Crew scale view frames the central
+mecha and nearby crew. Orbit remains available inside the bay.
+A frozen headless Chrome comparison at 1210 x 1050, DPR 1, 15 warm-up renders
+and 40 samples per ABBA block measured 58/98 draws and 6,168/69,840 triangles
+without/with hangar and crew. Median CPU submission was 0.3/0.4 ms; p95
+0.4/0.5 ms. Cadence stayed about 13.3 ms. These are study-only measurements,
+not foreground-browser GPU timings or production combat acceptance. Captures
+and raw measurements are under ignored `output/mecha-motion/`.
+
 Open `experiments/object-viewer.html` from **Object viewer** in the homepage quick
 launch. This is the only general ship/object viewer exposed in Experiments.
 Earlier import and capital kit tools are archived as `studies/legacy-*.html`; old viewer
