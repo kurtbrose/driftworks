@@ -1,5 +1,13 @@
 # Flight object viewer
 
+For original space-mecha silhouette experiments, open
+`studies/mecha-blockouts.html`. It compares three articulated code-built
+blockouts with the deployed Raptor mesh and flight texture. Height, head/torso
+cockpit, a fixed-size seated pilot envelope, floating pose and upper-body yaw
+are adjustable. These are proposed proportions under inspection lighting,
+not flight handling, cockpit-fit certification or runtime asset acceptance.
+The pilot envelope is a cutaway overlay; detailed interiors are not modeled.
+
 Open `experiments/object-viewer.html` from **Object viewer** in the homepage quick
 launch. This is the only general ship/object viewer exposed in Experiments.
 Earlier import and capital kit tools are archived as `studies/legacy-*.html`; old viewer
