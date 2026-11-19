@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
-import {createMechaMotion} from './mecha-motion.js?v=34ca1f4fcb9d';
+import {createMechaMotion} from './mecha-motion.js?v=546c569ff16f';
 import {createMechaHangar} from './mecha-hangar.js?v=1c357ee14227';
+import {createMechaPilot} from './mecha-pilot.js?v=2f6ed5a0ffe4';
 const $=id=>document.getElementById(id),stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#101820');
@@ -65,9 +66,9 @@ function build(index){
   const knee=group(thigh,[0,-3.1,0]);joint(knee,[0,0,0],.48,1);part(knee,[0,-.1,.6],[1.25,.9,.7]);
   part(knee,[0,-1.65,-.15],[slim?.95:1.7,3.0,slim?1.05:2.15]);
   nozzle(knee,[0,-1.6,-(slim?.9:1.4)],[slim?.65:1.1,1.8,.65]);
-  part(knee,[0,-3.3,.5],[slim?.8:1.4,.6,slim?1.65:2.3]);
+  const ankle=group(knee,[0,-3.3,.5]);joint(ankle,[0,.2,-.2],.25,.65);const foot=part(ankle,[0,0,0],[slim?.8:1.4,.6,slim?1.65:2.3]);
   if(s===1){const gun=group(elbow,[0,-2.1,.65]);weapon=gun;gun.rotation.x=Math.PI/2;part(gun,[0,0,1.3],[.6,.8,slim?5.8:3.8],'dark');part(gun,[0,.15,.7],[.8,.5,1.8]);part(gun,[0,0,slim?4.3:3.35],[.3,.35,.3],'metal',false);if(slim){gun.rotation.x=.9;gun.position.y=-1.6;}}
-  limbs.push({s,thigh,knee,arm,elbow,wrist,weapon});
+  limbs.push({s,thigh,knee,ankle,foot,arm,elbow,wrist,weapon});
  }
  root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root);const neutralHeight=bounds.max.y-bounds.min.y;
  if($('pose').value==='float')for(const {s,thigh,knee,arm,elbow} of limbs){thigh.rotation.x=s===1?-.3:.2;thigh.rotation.z=s*.1;knee.rotation.x=.4;arm.rotation.x=s===1?-1.05:-.2;elbow.rotation.x=-.35;}
@@ -108,4 +109,6 @@ const hangarScene=await createMechaHangar(scene);grid.visible=false;window.mecha
 $('hangar').onchange=()=>{hangarScene.setVisible($('hangar').checked);grid.visible=!$('hangar').checked;};
 $('crew-view').onclick=()=>{navigation.reset();camera.position.set(5,6,26);controls.target.set(0,4,0);controls.update();};
 const motion=await createMechaMotion(document);let lastFrame=performance.now();
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;motion.update(models,dt);if(!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{navigation.dispose();motion.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});
+const pilot=createMechaPilot({stage,camera,controls,getModels:()=>models,navigation,doc:document});window.mechaPilot=pilot;
+$('walk-review').onclick=()=>{$('motion').value='CharacterArmature|Walk';$('motion-speed').value='0.5';$('arm-ik').checked=false;view='side';fit();};
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;motion.update(models,dt);pilot.update(dt);if(!pilot.active&&!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{pilot.dispose();navigation.dispose();motion.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});

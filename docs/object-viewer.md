@@ -34,6 +34,15 @@ drive a primary grip and support grip; elbow poles select the outward bend and
 unreachable targets clamp to arm reach. The readout reports residual grip error.
 There is no armor collision avoidance, detailed wrist rig or gameplay targeting
 integration. Disable IK to inspect the borrowed arm clips themselves.
+Independent ankle pivots now follow the source foot orientation. Review walk
+selects half-speed walk, disables arm IK and opens a side view. Root height
+keeps the lowest foot at the deck, but there is no planted-foot stride solver;
+sliding, human gait exaggeration and armor intersection remain review issues.
+Pilot mecha starts an isolated chest-view arcade probe: pointer-locked mouse
+aim, WASD movement, Q/E vertical movement, 10 m/s combined movement cap and
+immediate stop on release. Torso heading follows the view while gun IK handles
+off-axis aim. Escape restores inspection. Movement is bounded to the study bay;
+it has no craft collisions, firing, damage or production flight-session wiring.
 Focused integration check: `node tests/mecha-motion-browser.cjs` with the static
 server running and Playwright available through `DRIFTWORKS_BROWSER_MODULES`.
 

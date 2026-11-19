@@ -21,6 +21,10 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTW
  const before=await pose();await page.waitForTimeout(200);assert.notDeepEqual(await pose(),before);
  await page.click('#motion-pause');await page.waitForTimeout(50);const paused=await pose();await page.waitForTimeout(100);assert.deepEqual(await pose(),paused);
  await page.selectOption('#motion','');await page.check('#arm-ik');await page.waitForTimeout(50);assert.ok(await page.evaluate(()=>mechaMotion.error<.001));
+ await page.click('#walk-review');await page.waitForTimeout(80);assert.equal(await page.locator('#motion-speed').inputValue(),'0.5');assert.equal(await page.locator('#arm-ik').isChecked(),false);
+ await page.click('#pilot-mode');await page.waitForTimeout(80);assert.equal(await page.evaluate(()=>mechaPilot.active),true);
+ const origin=await page.evaluate(()=>mechaPilotState.position);await page.keyboard.down('w');await page.waitForTimeout(150);await page.keyboard.up('w');await page.waitForTimeout(50);const moved=await page.evaluate(()=>mechaPilotState.position);assert.ok(Math.abs(moved[2]-origin[2])>0.1);await page.waitForTimeout(80);assert.deepEqual(await page.evaluate(()=>mechaPilotState.position),moved);
+ await page.keyboard.press('Escape');await page.waitForTimeout(50);assert.equal(await page.evaluate(()=>mechaPilot.active),false);
  assert.deepEqual(errors,[]);console.log('Mecha borrowed motion, pause, and three-design arm IK passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
