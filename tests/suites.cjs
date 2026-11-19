@@ -12,6 +12,7 @@ const suites = {
     {"file":"scenarios.cjs","args":["--all"]}
   ],
   flight: [
+    "mecha-flight.cjs",
     "hab-city.cjs",
     "hab-city-social.cjs",
     "hab-city-hub.cjs",
@@ -204,6 +205,8 @@ const suites = {
 // Non-entry modules are explicit so adding a new root-level check cannot quietly
 // leave it out of npm test. Fixtures and setup live in their own subdirectories.
 const helpers = {
+  'mecha-flight-browser.cjs': 'development-only production mecha browser integration',
+  'mecha-motion-browser.cjs': 'development-only articulated mecha browser integration',
   'run.cjs': 'test orchestrator',
   'suites.cjs': 'group registry',
   'check-types.cjs': 'separate development-only type gate in npm run check',

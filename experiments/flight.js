@@ -3,6 +3,7 @@
     /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
     var get = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks).experimentDom(document);
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), model = DW.arcade, host = get('viewer');
+    var mechaMode=new URLSearchParams(location.search).get('craft')==='mecha';
     if(DW.flightMissions.current().sky.hyperbolic&&new URLSearchParams(location.search).get('flyby')==='1'){
         await DW.hyperbolicFlyby.mount(host);return;
     }
@@ -134,6 +135,9 @@
     }, function (w) {
         session.setWorld(w);
     });
+    var mechaModuleUrl='../studies/mecha-flight.js?v=8be55ad7a20d';
+    var mechaModule=mechaMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{batches:(view:import('./types').Snapshot)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
+    var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
     var wormholeRendering=document.getElementById('wormhole-rendering'),shipStretching=/** @type {HTMLInputElement|null} */(document.getElementById('wormhole-stretching'));
     if(wormholeRendering&&shipStretching){
         wormholeRendering.hidden=!activeMission.sky.wormhole;
@@ -237,6 +241,7 @@
         option.textContent = p.name;
         select.appendChild(option);
     });
+    if(mechaMode){var mechaFooter=document.querySelector('footer');if(mechaFooter)mechaFooter.textContent='MECHA / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Q/E roll · Space fire · release to stop';select.disabled=true;select.options[0].textContent='Kestrel mecha prototype';get('watch-panel').hidden=true;var mechaHint=document.querySelector('#launch > p');if(mechaHint)mechaHint.textContent='Mecha / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Space fire · release to stop · no boost';}
     var gunSelect = get('gun');
     var diagnostics = DW.flightDiagnostics.mount();
     get('dialogue-size').oninput = function (e) {
@@ -275,6 +280,7 @@
         if(aegis)aegis.reset(session.snapshot().combat);
     };
     function profile() {
+        if(mechaMode)return model.mechaProfile;
         if (watch) return model.profiles[watch.replay.options.profile];
         return model.profiles[Number(select.value)];
     }
@@ -327,7 +333,7 @@
         diagnostics.resetSimulationClock();
         comms.reset();
         var pilot = get('watch-pilot').value, observing = pilot !== 'manual';
-        session.reset({ mode: get('combat-mode').value, enabled: !observing && get('combat-toggle').checked, profile: model.profiles[Number(select.value) || 0] });
+        session.reset({ mode: get('combat-mode').value, enabled: !observing && get('combat-toggle').checked, profile: mechaMode?model.mechaProfile:model.profiles[Number(select.value) || 0] });
         if(multiplayerMode)session.prepareMultiplayer(multiplayer?multiplayer.isGuest():false);
         if(aegis&&!aegisMode)aegis.reset(activeMission.id==='fleet-evacuation'||battleMode||cinematic||activeMission.sky.hyperbolic?session.snapshot().combat:undefined);
         if(aegis&&aegis.spawnPlayer)session.respawn(aegis.spawnPlayer(session.snapshot().state));
@@ -350,6 +356,7 @@
         document.body.classList.toggle('watching-ai', observing);
         get('watch-panel').classList.toggle('watch-running', observing);
         [select, gunSelect, get('combat-mode'), get('diameter'), get('combat-toggle'),get('ally-art'),get('enemy-art')].forEach(function (control) { control.disabled = observing; });
+        if(mechaMode)select.disabled=true;
         if(multiplayerMode){get('combat-mode').disabled=get('diameter').disabled=get('combat-toggle').disabled=true;}
         get('fly').textContent = observing ? 'Watch duel' : 'Start flight';
         status.textContent = observing ? 'AI duel paused · Play to watch' : 'Ready · Start flight when ready';
@@ -527,7 +534,9 @@
         var appearance = presentation.appearance();
         if(watch){appearance.allyArt=watch.replay.options.allyHull==='blockout'?'':watch.replay.options.allyHull;appearance.enemyArt=watch.replay.options.enemyHull==='blockout'?'':watch.replay.options.enemyHull;}
         if (!watch) session.configureHulls(appearance.allyArt, appearance.enemyArt);
+        if(mechaMode)session.snapshot().combat.player.collision={kind:'sphere',radiusM:6.4};
         var pilotDemand=controls.sample(view().state.throttle);
+        if(mechaMode){pilotDemand.boost=false;}
         var demand = cinematic||overviewMode?{throttle:0,throttleRate:0,fire:false,boost:false,pitch:0,yaw:0,roll:0}:pilotDemand;
         if(multiplayer)demand=multiplayer.pilotDemand(demand,elapsed);
         if(multiplayer)multiplayer.update(demand,paused);
@@ -583,6 +592,7 @@
         var comparison = diagnostics.settings();
         phaseStart=performance.now();
         studies.beforeRender(t);
+        if(mechaArt)presentation.setCalibration(mechaArt.batches(currentView));
         presentation.render(currentView, appearance, comparison, elapsed);
         studies.afterRender();
         var presentationMs=performance.now()-phaseStart;phaseStart=performance.now();

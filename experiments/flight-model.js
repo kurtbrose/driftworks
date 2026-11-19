@@ -7,6 +7,7 @@
     /** @typedef {import('./types').FlightInput} FlightInput */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks);
     var profiles = DW.retailFlightProfiles, units = DW.sim.METERS_PER_UNIT;
+    var mechaProfile=Object.assign({},profiles[0],{name:'Kestrel mecha prototype',role:'Slow defensive mecha',species:'Prototype',mecha:true,maxVelocity:[15,15,25],afterburnerVelocity:[15,15,25],rearVelocity:15,forwardAccel:.06,forwardDecel:.06,rotationTime:[4,4,5],rotdamp:.1,gunMounts:1,primaryBankMounts:[1]});
     /** @param {Vector} a @param {Vector} b */
     function cross(a, b) {
         return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -90,12 +91,14 @@
         var length = Math.max(1, Math.hypot(side, vertical));
         var target = [side / length * 5, vertical / length * 5,
             input.boost ? max[2] : state.throttle < 0 ? 5 * Math.max(-1, state.throttle) : max[2] * state.throttle];
+        if(p.mecha){var forwardDemand=Math.max(-1,Math.min(1,state.throttle)),norm=Math.max(1,Math.hypot(side,vertical));target=[side/norm*15,vertical/norm*15,forwardDemand*(forwardDemand<0?15:25)];}
         var maneuverTau = .06, previousRamp = state.ramp.slice();
         var maneuvering = Math.hypot(side, vertical) > 0 || Math.hypot(previousRamp[0], previousRamp[1]) > .001;
         var lateralTau = maneuvering ? maneuverTau : p.damp;
         var taus = [maneuverTau, maneuverTau, state.throttle < 0 && !input.boost ? 2 :
             target[2] > 0 && target[2] >= state.ramp[2] ? (input.boost ? p.afterburnerAccel : p.forwardAccel) : p.forwardDecel];
         state.ramp = state.ramp.map(function (v, i) {
+            if(p.mecha)return target[i];
             return i < 2 ? target[i] + (v - target[i]) * Math.exp(-dt / maneuverTau) : ramp(v, target[i], taus[i], dt);
         });
         // Active maneuvering controls total sideways motion, including turn drift.
@@ -104,9 +107,11 @@
             return dot(state.velocity, axis);
         });
         var next = local.map(function (v, i) {
+            if(p.mecha)return target[i];
             return i === 2 ? state.ramp[i] : lateralTau < .0001 ? target[i] : target[i] + (v - target[i]) * Math.exp(-dt / lateralTau);
         });
         var displacement = local.map(function (v, i) {
+            if(p.mecha)return target[i]*dt;
             if (i === 2) return state.ramp[i] * dt;
             return lateralTau < .0001 ? target[i] * dt : target[i] * dt + (v - target[i]) * lateralTau * (1 - Math.exp(-dt / lateralTau));
         });
@@ -127,7 +132,7 @@
             return v * 2 * Math.PI / p.rotationTime[i];
         });
         // Retail's default automatic bank is half the requested yaw rate, opposite in engine coordinates.
-        goals[2] -= goals[1] * .5;
+        if(!p.mecha)goals[2] -= goals[1] * .5;
         var axes = [state.right, state.up, state.back];
         goals.forEach(function (goal, i) {
             state.rates[i] = goal + (state.rates[i] - goal) * Math.exp(-dt / p.rotdamp);
@@ -165,5 +170,5 @@
         state.throttle = 0;
         return true;
     }
-    DW.arcade = { profiles: profiles, create: create, createSortie: createSortie, step: step, contact: contact };
+    DW.arcade = { profiles: profiles, mechaProfile:mechaProfile, create: create, createSortie: createSortie, step: step, contact: contact };
 }());

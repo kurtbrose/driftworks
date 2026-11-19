@@ -98,6 +98,8 @@ export type FlightState = Pose & {
     throttle: number;
 };
 export type Profile = {
+    mecha?: boolean;
+    mechaMuzzle?: Vector;
     name: string;
     role: string;
     damp: number;
@@ -833,6 +835,7 @@ export type ExperimentModules = {
     experimentDom: (document: Document) => ElementsGetter;
     arcade: {
         profiles: Profile[];
+        mechaProfile: Profile;
         create: (radius: number) => FlightState;
         createSortie: (radius: number, profile: Profile, missionId?:string) => FlightState;
         step: (state: FlightState, profile: Profile, input: FlightInput, dt: number) => FlightState;

@@ -103,6 +103,7 @@
         if (controls.throttle !== null) state.throttle = controls.throttle;
         state.throttle = Math.max(-1, Math.min(1, state.throttle + controls.throttleRate * dt * .5));
         if (controls.stop) state.throttle = 0;
+        if(craft.profile.mecha)state.throttle=controls.stop?0:Math.max(-1,Math.min(1,controls.throttle===null?controls.throttleRate:controls.throttle));
         craft.fire = controls.fire;
         if(DW.flightMissiles)DW.flightMissiles.input(craft,controls);
         DW.arcade.step(state, craft.profile, controls, dt);
@@ -156,6 +157,7 @@
     }
     /** @param {Craft} craft @returns {Vector[] | undefined} */
     function gunAnchors(craft) {
+        if(craft.profile.mecha&&craft.profile.mechaMuzzle)return [craft.profile.mechaMuzzle];
         if (craft.collision.kind !== 'model') return undefined;
         var entry = DW.shipPackModels.find(craft.collision.modelId);
         return DW.shipPackModels.gunAnchors(entry ? entry.model : DW.shipPackModels.craftModel(craft, '', 1));

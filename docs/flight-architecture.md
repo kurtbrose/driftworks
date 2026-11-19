@@ -1,5 +1,24 @@
 # Flight architecture
 
+## Experimental mecha player
+
+Open `experiments/flight.html?craft=mecha&mission=battle` for the opt-in Kestrel
+prototype in the production flight session. `arcade.mechaProfile` is separate
+from the retail fighter catalog. Its direct arcade movement caps forward at
+25 m/s and reverse/lateral/vertical at 15 m/s, normalizes lateral/vertical diagonals while retaining full forward demand,
+stops on release and has no boost. W/S are held movement inputs in this mode;
+normal fighters retain their throttle and damping behavior. Existing gamepad
+absolute throttle remains an absolute demand. Rotation still uses flight input.
+
+`studies/mecha-model.js` shares the articulated blockout with the hangar study;
+`studies/mecha-flight.js` exports a fixed gun-ready arm pose through the normal
+production actor batches. The visible muzzle supplies the simulation gun
+anchor. This first integration has body-relative aim, fighter-derived defenses
+and a provisional 6.4 m collision sphere, rather than articulated hull collision
+or NPC mecha behavior. It does not establish the proposed class balance loop.
+Focused checks: `node tests/mecha-flight.cjs` and, with the static server and
+Playwright available, `node tests/mecha-flight-browser.cjs`.
+
 This is the primary gameplay architecture for Driftworks, a 3D space flight
 and combat simulator. The main browser entry point is `experiments/flight.html`.
 The older `src/sim.js` mining/construction world at `rts.html` is a separate
