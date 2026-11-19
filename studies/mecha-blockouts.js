@@ -73,12 +73,16 @@ function build(index){
  // Normalize the neutral source envelope to the selected height. Pose never changes scale.
  return root;
 }
+// Enclosed triangle volume per component. Summing components is an approximation:
+// overlapping armor contributes twice, but empty silhouette space contributes nothing.
+function solidVolume(object){let volume=0;object.updateMatrixWorld(true);object.traverse(mesh=>{if(!mesh.isMesh||mesh.material===mats.pilot||mesh.material===mats.glass)return;const p=mesh.geometry.attributes.position,idx=mesh.geometry.index;let sum=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let i=0;i<(idx?idx.count:p.count);i+=3){a.fromBufferAttribute(p,idx?idx.getX(i):i);b.fromBufferAttribute(p,idx?idx.getX(i+1):i+1);c.fromBufferAttribute(p,idx?idx.getX(i+2):i+2);sum+=a.dot(b.cross(c))/6;}volume+=Math.abs(sum*mesh.matrixWorld.determinant());});return volume;}
 let models=[],fighter;const ships=[];
 function rebuild(){for(const m of models)content.remove(m);models=[];const selection=$('design').value,indices=selection==='all'?[0,1,2]:[Number(selection)],height=Number($('height').value);
- indices.forEach((i,j)=>{const m=build(i);const scale=height/m.userData.neutralHeight;m.scale.setScalar(scale);m.userData.pilot.scale.setScalar(1/scale);m.position.x=selection==='all'?(j-1)*19:0;m.position.y=-m.userData.baseY*scale+1.2;content.add(m);models.push(m);});
+ const referenceVolume=ships.reduce((sum,s)=>sum+solidVolume(s),0)/Math.max(1,ships.length);
+ indices.forEach((i,j)=>{const m=build(i);const scale=$('sizing').value==='volume'?Math.cbrt(referenceVolume/solidVolume(m)):height/m.userData.neutralHeight;m.scale.setScalar(scale);m.userData.pilot.scale.setScalar(1/scale);m.userData.estimatedVolume=referenceVolume;m.position.x=selection==='all'?(j-1)*19:0;m.position.y=-m.userData.baseY*scale+1.2;content.add(m);models.push(m);});
  const context=$('context').value;
  ships.forEach((ship,i)=>{ship.visible=$('fighter').checked&&(context==='group'||i===0);const positions=selection==='all'?[[0,9,-23],[-23,7,18],[24,11,19]]:[[15,9,-9],[-17,6,-4],[5,13,-23]];ship.position.set(...positions[i]);ship.rotation.y=[-.25,.55,-.6][i];});
- $('heightValue').value=height+' m';$('aimValue').value=$('aim').value+'°';$('notes').textContent=selection==='all'?descriptions.join('\n\n'):descriptions[Number(selection)];
+ $('height').disabled=$('sizing').value==='volume';$('heightValue').value=$('sizing').value==='volume'?models.map(m=>(m.userData.neutralHeight*m.scale.y).toFixed(1)).join(' / ')+' m':height+' m';$('aimValue').value=$('aim').value+'°';$('notes').textContent=(selection==='all'?descriptions.join('\n\n'):descriptions[Number(selection)])+($('sizing').value==='volume'?' Approximate solid volume matched to the mean of the three fighters; component overlaps are counted.':'');
  $('status').textContent='Original blockouts · '+(selection==='all'?'A / B / C':String.fromCharCode(65+Number(selection)))+' · '+$('cockpit').selectedOptions[0].text;
  window.mechaBlockouts={models,fighter,ships,renderer,scene,camera};
 }
@@ -91,7 +95,7 @@ const navigation=window.Driftworks.modelViewer.create(stage,{
 });
 renderer.domElement.addEventListener('pointerdown',e=>{controls.mouseButtons.LEFT=navigation.gesture(e,false)==='pan'?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;},true);
 new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();}).observe(stage);
-for(const id of ['design','height','cockpit','pose','fighter','context'])$(id).onchange=()=>{rebuild();fit();};$('pilot').onchange=()=>models.forEach(m=>m.userData.pilot.visible=$('pilot').checked);
+for(const id of ['design','height','cockpit','pose','fighter','context','sizing'])$(id).onchange=()=>{rebuild();fit();};$('pilot').onchange=()=>models.forEach(m=>m.userData.pilot.visible=$('pilot').checked);
 $('aim').oninput=()=>{models.forEach(m=>m.userData.upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value)));$('aimValue').value=$('aim').value+'°';};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;fit();});$('fit').onclick=fit;
 try{for(const name of ['Challenger','Spitfire','Zenith']){const source=window.Driftworks.shipPacks[0].models.find(m=>m.name===name),v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/quaternius-ultimate-spaceships/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;const ship=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));ship.name=source.name;ships.push(ship);content.add(ship);}fighter=ships[0];rebuild();fit();}catch(e){$('status').textContent='Ship references failed: '+e.message;console.error(e);}

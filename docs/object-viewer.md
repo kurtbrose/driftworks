@@ -12,6 +12,10 @@ Height, head/torso cockpit, a fixed-size seated pilot envelope, floating pose an
 are adjustable. These are proposed proportions under inspection lighting,
 not flight handling, cockpit-fit certification or runtime asset acceptance.
 The pilot envelope is a cutaway overlay; detailed interiors are not modeled.
+Default scaling matches each mecha's estimated solid mesh volume to the mean
+of the three Quaternius fighters. This sums enclosed component volumes (including
+overlaps), excludes canopy/pilot overlays, and does not count empty silhouette
+space. Manual height remains available; this is an art comparison, not mass data.
 
 Open `experiments/object-viewer.html` from **Object viewer** in the homepage quick
 launch. This is the only general ship/object viewer exposed in Experiments.
