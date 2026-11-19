@@ -12,6 +12,14 @@ const mats={armor:new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.65,m
 const housingGeometry=(()=>{const shape=new THREE.Shape(),p=[[-.36,-.5],[.36,-.5],[.5,-.36],[.5,.36],[.36,.5],[-.36,.5],[-.5,.36],[-.5,-.36]];p.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.1});g.translate(0,0,-.4);return g;})();
 const boxGeometry=new THREE.BoxGeometry(1,1,1),jointGeometry=new THREE.CylinderGeometry(.5,.5,1,12),pilotGeometry=new THREE.CapsuleGeometry(.325,.6,4,8);
 const shoulderGeometries=[new THREE.SphereGeometry(1,8,5,0,Math.PI*2,0,Math.PI*.66),new THREE.CylinderGeometry(.28,.65,1,5),new THREE.ConeGeometry(.65,1,4)];
+// Octagonal cross-sections form a tapered aerospace hull, with no rectangular chest face.
+function torsoHull(rings){const positions=[],outline=[[-1,-.55],[-.55,-1],[.55,-1],[1,-.55],[1,.55],[.55,1],[-.55,1],[-1,.55]];
+ const ring=([y,width,depth,z])=>outline.map(([x,d])=>[x*width,y,d*depth+z]);const rows=rings.map(ring);
+ const tri=(a,b,c)=>positions.push(...a,...b,...c);
+ for(let r=0;r<rows.length-1;r++)for(let i=0;i<8;i++){const j=(i+1)%8;tri(rows[r][i],rows[r+1][i],rows[r+1][j]);tri(rows[r][i],rows[r+1][j],rows[r][j]);}
+ for(let i=1;i<7;i++){tri(rows[0][0],rows[0][i+1],rows[0][i]);const last=rows.at(-1);tri(last[0],last[i],last[i+1]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();return g;}
+const torsoGeometries=[torsoHull([[-.65,.8,.65,0],[.4,1.7,1.15,.1],[1.65,1.8,1.05,.05],[2.65,1.0,.65,-.1]]),torsoHull([[-.7,.6,.6,0],[.6,1.35,1.15,.35],[1.7,1.65,.9,.1],[2.6,.75,.6,-.2]]),torsoHull([[-.6,.45,.45,0],[.6,.65,.65,-.15],[1.7,.85,.6,-.2],[2.5,.55,.45,-.3]])];
 function part(parent,pos,size,material='armor',chamfer=true){const m=new THREE.Mesh(chamfer?housingGeometry:boxGeometry,mats[material]);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
 function group(parent,pos){const g=new THREE.Group();g.position.set(...pos);parent.add(g);return g;}
 function joint(parent,pos,radius,width,axis='x'){const m=new THREE.Mesh(jointGeometry,mats.metal);m.position.set(...pos);m.scale.set(radius*2,width,radius*2);if(axis==='x')m.rotation.z=Math.PI/2;parent.add(m);return m;}
@@ -24,8 +32,11 @@ const descriptions=[
 function build(index){
  const root=new THREE.Group(),upper=group(root,[0,10,0]),slim=index===2,w=index===0?1.18:slim?.76:1,limbs=[];
  part(root,[0,8.2,0],[2.7*w,1.5,2.0],'dark');joint(root,[0,9.1,0],.8,.8,'y');
- part(upper,[0,1.2,0],[4.0*w,3.0,2.35]);part(upper,[0,1.3,1.25],[2.9*w,.48,.18],'red');
- part(upper,[0,-.5,0],[2.2*w,.8,1.6],'dark');part(upper,[0,.3,1.25],[1.45,1.0,.5]);
+ const core=new THREE.Mesh(torsoGeometries[index],mats[slim?'dark':'armor']);upper.add(core);
+ // Separate swept breast plates leave the central hull and waist visible.
+ for(const s of [-1,1]){const plate=part(upper,[s*(slim?.95:1.2),1.45,slim?.35:.75],[slim?.55:.75,slim?2.0:1.65,.55]);plate.rotation.z=s*-.45;plate.rotation.y=s*.32;
+ const marking=part(upper,[s*(slim?.98:1.28),1.65,slim?.67:1.08],[.15,.65,.07],'red',false);marking.rotation.z=s*-.45;}
+ const spine=part(upper,[0,-.45,-.2],[.7,1.4,.8],'metal');spine.rotation.x=.12;
  const head=group(upper,[0,3.25,0]);
  const headCockpit=$('cockpit').value==='head';
  part(head,[0,headCockpit?.35:.15,0],headCockpit?[1.95,2.05,2.05]:[1.05,.95,1.15]);
@@ -83,5 +94,5 @@ new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);c
 for(const id of ['design','height','cockpit','pose','fighter','context'])$(id).onchange=()=>{rebuild();fit();};$('pilot').onchange=()=>models.forEach(m=>m.userData.pilot.visible=$('pilot').checked);
 $('aim').oninput=()=>{models.forEach(m=>m.userData.upper.rotation.y=THREE.MathUtils.degToRad(Number($('aim').value)));$('aimValue').value=$('aim').value+'°';};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;fit();});$('fit').onclick=fit;
-try{for(const source of window.Driftworks.shipPacks[0].models){const v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/concept-trio/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;const ship=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));ship.name=source.name;ships.push(ship);content.add(ship);}fighter=ships[0];rebuild();fit();}catch(e){$('status').textContent='Ship references failed: '+e.message;console.error(e);}
+try{for(const name of ['Challenger','Spitfire','Zenith']){const source=window.Driftworks.shipPacks[0].models.find(m=>m.name===name),v=source.texturedVertices,p=[],n=[],uv=[];for(let i=0;i<v.length;i+=8){p.push(v[i],v[i+2],-v[i+1]);n.push(v[i+3],v[i+5],-v[i+4]);uv.push(v[i+6],v[i+7]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const t=await new THREE.TextureLoader().loadAsync('../assets/ships/quaternius-ultimate-spaceships/'+source.texture);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;const ship=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.7}));ship.name=source.name;ships.push(ship);content.add(ship);}fighter=ships[0];rebuild();fit();}catch(e){$('status').textContent='Ship references failed: '+e.message;console.error(e);}
 renderer.setAnimationLoop(()=>{if(!navigation.isFlying())controls.update();renderer.render(scene,camera);});window.addEventListener('pagehide',()=>{navigation.dispose();renderer.setAnimationLoop(null);renderer.dispose();},{once:true});

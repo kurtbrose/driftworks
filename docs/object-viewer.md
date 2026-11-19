@@ -2,11 +2,13 @@
 
 For original space-mecha silhouette experiments, open
 `studies/mecha-blockouts.html`. It compares three articulated code-built
-blockouts among the deployed Raptor, Bulldog and Halo meshes and flight textures.
-The formation places ships nearby at different depths; a Raptor-only option remains.
+blockouts among the deployed Quaternius Challenger, Spitfire and Zenith meshes and flight textures.
+The formation places ships nearby at different depths; a Challenger-only option remains.
 Shoulders explore rounded cowls, swept fairings and narrow plates around exposed
-bearings rather than square armor boxes. Height, head/torso
-cockpit, a fixed-size seated pilot envelope, floating pose and upper-body yaw
+bearings rather than square armor boxes.
+Torso studies use tapered octagonal hull sections, swept separate breast plates
+and exposed waist structure; Needle keeps a narrow dark mechanical core.
+Height, head/torso cockpit, a fixed-size seated pilot envelope, floating pose and upper-body yaw
 are adjustable. These are proposed proportions under inspection lighting,
 not flight handling, cockpit-fit certification or runtime asset acceptance.
 The pilot envelope is a cutaway overlay; detailed interiors are not modeled.
