@@ -7,6 +7,9 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTW
  try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8000/studies/mecha-blockouts.html');await page.waitForFunction(()=>window.mechaMotion);
  assert.equal(await page.locator('#motion option').count(),7);
+ assert.equal(await page.locator('#context').inputValue(),'vertical');
+ const vertical=await page.evaluate(()=>({angle:mechaBlockouts.ships[0].rotation.x,depth:mechaBlockouts.ships[0].position.z,visible:mechaBlockouts.ships.filter(s=>s.visible).length}));assert.ok(Math.abs(vertical.angle-Math.PI/2)<1e-6);assert.equal(vertical.depth,0);assert.equal(vertical.visible,1);
+ await page.selectOption('#context','group');assert.equal(await page.evaluate(()=>mechaBlockouts.ships[0].rotation.x),0);await page.selectOption('#context','vertical');
  assert.deepEqual(await page.evaluate(()=>({count:mechaHangar.crewCount,height:mechaHangar.crewHeight,instances:mechaHangar.crew.children.every(m=>m.isInstancedMesh&&m.count===6)})),{count:6,height:1.8,instances:true});
  await page.uncheck('#hangar');assert.equal(await page.evaluate(()=>mechaHangar.hangar.visible||mechaHangar.crew.visible),false);await page.check('#hangar');
  for(const design of ['0','1','2']){await page.selectOption('#design',design);
