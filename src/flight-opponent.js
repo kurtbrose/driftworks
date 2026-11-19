@@ -287,6 +287,30 @@
         var speed=Math.min.apply(null,members.map(function(c){return c.profile.maxVelocity[2];}))*.85-along*.12;
         return {goal:goal,speed:Math.max(20,speed)};
     }
-    DW.flightOpponent={/** @param {Craft} craft */forget:function(craft){tracks.delete(craft);},wingTravel:wingTravel,intercept:intercept,steer:steer,trackAim:trackAim,decide:decide,progressFreeSpace:progressFreeSpace,
+    /** Defensive movement is independent of weapon heading.
+     * @param {Combat} t @param {Craft} e @param {number} dt @param {import('../experiments/types').TerrainHit} [sight] */
+    function stepMecha(t,e,dt,sight){
+        const defense=e.mechaDefender;if(!defense)return;
+        var own=e.pose,roster=DW.flightSim.participants(t),homeDistance=length(sub(own.eye,defense.home))*U;
+        defense.targetTimer-=dt;
+        var target=roster.find(function(c){return c.id===e.targetId&&c.hp>0&&c.team!==e.team&&(c.pose.region||0)===(own.region||0)&&length(sub(c.pose.eye,defense.home))*U<850;});
+        if(!target||defense.targetTimer<=0){target=roster.filter(function(c){return c.hp>0&&c.team!==e.team&&(c.pose.region||0)===(own.region||0)&&length(sub(c.pose.eye,defense.home))*U<750;}).sort(function(a,b){return length(sub(a.pose.eye,own.eye))-length(sub(b.pose.eye,own.eye));})[0];e.targetId=target?target.id:null;defense.targetTimer=.4;}
+        if(e.hp<e.maxHp*.4&&t.time-e.damagedAt<2)defense.retreatUntil=t.time+4;
+        var retreat=t.time<defense.retreatUntil,phase=t.time*.22+defense.phase;
+        var goal=retreat||homeDistance>150?defense.home:add(defense.home,[Math.cos(phase)*35/U,Math.sin(phase)*35/U,Math.sin(phase*.7)*12/U]);
+        e.mode=retreat?'mecha-retreat':homeDistance>150?'mecha-return':target?'mecha-strafe':'mecha-hold';e.goal=goal;
+        var desired=sub(goal,own.eye),distance=length(desired)*U,speed=Math.min(15,distance*1.3),velocity=distance>1?scale(unit(desired),speed):[0,0,0];
+        roster.forEach(function(other){if(other===e||other.hp<=0)return;var away=sub(own.eye,other.pose.eye),d=length(away)*U;if(d>0&&d<24)velocity=add(velocity,scale(unit(away),(24-d)*1.2));});
+        if(length(velocity)>15)velocity=scale(unit(velocity),15);var next=add(own.eye,scale(velocity,dt/U));if(sight&&sight(own.eye,next)){velocity=[0,0,0];e.mode='mecha-blocked';}else own.eye=next;own.velocity=velocity;own.throttle=0;own.ramp=[0,0,0];
+        var aim=e.mechaAim||(e.mechaAim=Object.assign(DW.arcade.create(0),{right:own.right.slice(),up:own.up.slice(),back:own.back.slice()}));aim.eye=own.eye.slice();aim.region=own.region||0;
+        var weapon=DW.retailWeapons[e.weaponIndex||0],solution=target?DW.flightGuns.lead(aim,target.pose,weapon,false,0):null;
+        var direction=solution?solution.direction:scale(own.back,-1),current=scale(aim.back,-1),angle=Math.acos(Math.max(-1,Math.min(1,dot(current,direction)))),axis=cross(current,direction);if(length(axis)<1e-6)axis=own.up;axis=unit(axis);var turn=Math.min(dt*1.4,angle),forward=unit(add(add(scale(current,Math.cos(turn)),scale(cross(axis,current),Math.sin(turn))),scale(axis,dot(axis,current)*(1-Math.cos(turn))))),right=unit(cross(forward,own.up));if(length(right)<.01)right=own.right.slice();aim.right=right;aim.back=scale(forward,-1);aim.up=unit(cross(aim.back,right));aim.velocity=own.velocity.slice();
+        if(dot(scale(own.back,-1),forward)<.5){var body=unit(add(scale(own.back,-1),scale(forward,dt*.7)));own.right=unit(cross(body,own.up));own.back=scale(body,-1);own.up=unit(cross(own.back,own.right));}
+        var mount=e.profile.mechaMuzzle||[0,4,-1],barrel=e.profile.mechaGunLength||3;aim.eye=own.eye.map(function(v,i){return v+(own.right[i]*mount[0]+own.up[i]*mount[2]-own.back[i]*(mount[1]-barrel)+forward[i]*barrel)/U;});
+        var range=target?length(sub(target.pose.eye,own.eye))*U:Infinity,clear=!!target&&!(sight&&sight(aim.eye,target.pose.eye));
+        if(clear&&target)roster.forEach(function(friend){if(friend===e||friend.hp<=0||friend.team!==e.team)return;var delta=sub(friend.pose.eye,aim.eye),along=dot(delta,forward)*U;if(along>0&&along<range&&length(sub(delta,scale(forward,along/U)))*U<14)clear=false;});
+        e.fire=!!solution&&clear&&range>35&&range<Math.min(650,weapon.speed*weapon.lifetime)&&dot(forward,solution.direction)>Math.cos(.045)&&Math.sin((t.time+defense.phase)*2.2)>.05;
+    }
+    DW.flightOpponent={stepMecha:stepMecha,/** @param {Craft} craft */forget:function(craft){tracks.delete(craft);},wingTravel:wingTravel,intercept:intercept,steer:steer,trackAim:trackAim,decide:decide,progressFreeSpace:progressFreeSpace,
         /** @param {Craft} craft */trackFor:function(craft){return tracks.get(craft);}};
 }());

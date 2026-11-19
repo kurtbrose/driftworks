@@ -19,6 +19,43 @@ or NPC mecha behavior. It does not establish the proposed class balance loop.
 Focused checks: `node tests/mecha-flight.cjs` and, with the static server and
 Playwright available, `node tests/mecha-flight-browser.cjs`.
 
+### Defensive mecha AI trial
+
+`experiments/flight.html?mission=battle&mechaAI=1` starts the player in a fighter
+about 280 m from two enemy defenders, with another pair at the allied capital.
+Add `craft=mecha` to fly Kestrel instead. This is opt-in; ordinary battles keep
+their existing roster. Defender home points follow named engine components at
+110 m above the mount, with lateral spacing. They are authored test positions,
+not automatically discovered cover or certified capital blind spots.
+
+`flightOpponent.stepMecha` owns defensive state and tactics. It strafes around
+the anchor at up to 15 m/s, returns outside 150 m, acquires targets within 750 m
+of home and drops them beyond 850 m. Low hull after recent damage causes a
+temporary retreat toward the anchor. Gun tracking is independent of travel,
+rate-limited, uses projectile lead and fires bursts only when aligned and clear.
+Scenery blocks travel/fire; friendly craft crossing the firing line suppress
+shots. It does not hunt across open space, search for cover, attack capital
+subsystems, use missiles or receive a class damage advantage yet.
+
+The production renderer excludes the fighter substitute for these IDs and draws
+the shared full Kestrel model with arm IK, using separate gun orientation.
+Static body buffers are cached; articulated buffers update at 10 Hz and are
+merged by material. The existing per-object GPU basis/origin path handles movement
+without copying posed vertices every frame. Mecha wreck artwork and a mecha target-camera portrait remain
+unfinished; the fighter portrait is suppressed. Collision remains the prototype
+sphere. Focused checks: `node tests/mecha-ai.cjs` and
+`node tests/mecha-ai-browser.cjs` (local server and Playwright required).
+
+A frozen headless Chrome ABBA comparison at 1500 x 1000, DPR 1, with 15 warm-up
+and 40 measured renders per block added 12 draws and 5,504 submitted triangles
+for the two visible defenders (four are active). The GPU placement path also
+restores per-object culling for the offscreen pair. Render submission medians were
+1.9–2.0 ms without and 2.1 ms with their models. Static-body caching and GPU
+placement reduced four-model pose preparation median from 4.6 to 1.0 ms, p95
+from 6.3 to 1.7 ms; this preparation runs at 10 Hz.
+These are CPU measurements in the production scene, not GPU timing or a full
+combat budget. Raw captures and measurements are ignored under `output/mecha-ai/`.
+
 This is the primary gameplay architecture for Driftworks, a 3D space flight
 and combat simulator. The main browser entry point is `experiments/flight.html`.
 The older `src/sim.js` mining/construction world at `rts.html` is a separate

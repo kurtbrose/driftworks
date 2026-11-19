@@ -147,6 +147,7 @@
         t.useHullModels = true;
         t.hullModels = { ally: ally, enemy: enemy };
         participants(t).forEach(function (craft) {
+            if(craft.mechaDefender||craft.profile.mecha){craft.collision={kind:'sphere',radiusM:6.4};return;}
             var selection = (craft.team || 'enemy') === 'ally' ? ally : enemy;
             var id = DW.shipPackModels.craftModel(craft, selection, t.wave).id;
             if (craft.collision.kind === 'model' && craft.collision.modelId === id) return;
@@ -522,9 +523,9 @@
                 trigger=!!solution&&dot(scale(e.pose.back,-1),solution.direction)>Math.cos(.12);
                 if(trigger&&solution&&intended){var actual=DW.wormholes.advanceRay(t.wormholes,e.pose.eye,scale(e.pose.back,-1),solution.distance,e.pose.region||0,t.time,U);if(actual.region!==(intended.pose.region||0))trigger=false;}
             }
-            DW.flightGuns.step(e.guns, e.pose, primary, trigger, dt, function (start, end, bolt) {
+            DW.flightGuns.step(e.guns, e.mechaAim||e.pose, primary, trigger, dt, function (start, end, bolt) {
                 return trace(t, start, end, bolt, e, terrainHit, player);
-            }, function () { return convergencePoint(t, e, DW.retailWeapons[e.weaponIndex || 0], terrainHit); }, e.profile.gunMounts, gunAnchors(e), shotSpace(t));
+            }, function () { return e.mechaDefender?null:convergencePoint(t, e, DW.retailWeapons[e.weaponIndex || 0], terrainHit); }, e.profile.gunMounts, e.mechaDefender?[[0,0,0]]:gunAnchors(e), shotSpace(t));
         }
         /** @param {Craft} craft @param {Craft} other */function linkedNeighbors(craft,other){return !!t.wormholes&&t.wormholes.some(function(link){return DW.wormholes.phase(t.time,link.lifecycle).traversable&&link.mouths.some(function(m){return m.space===(craft.pose.region||0);})&&link.mouths.some(function(m){return m.space===(other.pose.region||0);});});}
         var neighbors=separationGrid(living), roster=participants(t).concat(t.convoy?DW.convoyMission.targets(t):[]), byId=new Map(((t.mode==='battle'||mission(t).combatSandbox)||t.convoy?roster:living).map(function(craft){return [craft.id,craft];}));
@@ -535,7 +536,7 @@
         if(mission(t).encounter.kind==='furball'&&(mission(t).emptySpace||!!t.convoy||(t.mode==='battle'||mission(t).combatSandbox))&&!t.scramble&&!player.curvature&&!mission(t).sky.wormhole){
             /** @type {Map<string,Craft[]>} */var wings=new Map();
             t.enemies.forEach(function(c){
-                if(c.controller==='input'||c.convoyRaider||t.convoy&&!c.convoyBattle||c.hangarLaunch)return;
+                if(c.controller==='input'||c.mechaDefender||c.convoyRaider||t.convoy&&!c.convoyBattle||c.hangarLaunch)return;
                 var key=c.team+':'+(c.pose.region||0)+':'+(c.battleZone?c.battleZone.id:'open');
                 var list=wings.get(key)||[];list.push(c);wings.set(key,list);
             });
@@ -569,6 +570,7 @@
                 e.hangarLaunch.remaining-=dt;e.fire=false;
                 if(e.hangarLaunch.remaining<=0){delete e.hangarLaunch;if(t.scramble&&e.team==='enemy')delete e.plotArmor;e.mode='approach';e.goal=player.eye.slice();e.decision=0;}
             } else if (e.hp > 0 && e.controller !== 'input') {
+                if(e.mechaDefender){opponentPolicy.stepMecha(t,e,dt,sightHit||terrainHit);neighbors.moved(e);collision.moved(t,e);fireGuns(e);return;}
                 var coverage=t.convoy&&t.convoy.coverage&&t.convoy.coverage[e.id];
                 var coveragePoint=coverage?coverage.map(function(v){return v/U;}):null;
                 var escortThreat=coveragePoint&&living.some(function(c){return c.team==='enemy'&&coveragePoint&&length(sub(c.pose.eye,coveragePoint))*U<1800;});

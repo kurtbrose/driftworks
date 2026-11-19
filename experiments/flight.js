@@ -4,6 +4,7 @@
     var get = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks).experimentDom(document);
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), model = DW.arcade, host = get('viewer');
     var mechaMode=new URLSearchParams(location.search).get('craft')==='mecha';
+    var mechaAiMode=new URLSearchParams(location.search).get('mechaAI')==='1';
     if(DW.flightMissions.current().sky.hyperbolic&&new URLSearchParams(location.search).get('flyby')==='1'){
         await DW.hyperbolicFlyby.mount(host);return;
     }
@@ -135,8 +136,8 @@
     }, function (w) {
         session.setWorld(w);
     });
-    var mechaModuleUrl='../studies/mecha-flight.js?v=8be55ad7a20d';
-    var mechaModule=mechaMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{batches:(view:import('./types').Snapshot)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
+    var mechaModuleUrl='../studies/mecha-flight.js?v=6621a069c0f4';
+    var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{batches:(view:import('./types').Snapshot)=>import('./types').Batch[];npcBatches:(view:import('./types').Snapshot)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
     var wormholeRendering=document.getElementById('wormhole-rendering'),shipStretching=/** @type {HTMLInputElement|null} */(document.getElementById('wormhole-stretching'));
     if(wormholeRendering&&shipStretching){
@@ -337,6 +338,12 @@
         if(multiplayerMode)session.prepareMultiplayer(multiplayer?multiplayer.isGuest():false);
         if(aegis&&!aegisMode)aegis.reset(activeMission.id==='fleet-evacuation'||battleMode||cinematic||activeMission.sky.hyperbolic?session.snapshot().combat:undefined);
         if(aegis&&aegis.spawnPlayer)session.respawn(aegis.spawnPlayer(session.snapshot().state));
+        if(mechaAiMode&&aegis&&aegis.components){var mechaCombat=session.snapshot().combat,mechaPose=mechaCombat.player.pose,mechaCapitalParts=aegis.components();
+            ['ally','enemy'].forEach(function(team){var anchor=mechaCapitalParts.find(function(p){return p.hp>0&&p.kind==='engine'&&p.id.startsWith('capital-'+team+'-');});if(!anchor)return;
+                for(var slot=0;slot<2;slot++){var offset=mechaPose.up.map(function(v,i){return v*110+mechaPose.right[i]*(slot?45:-45);}),home=anchor.position.map(function(v,i){return v+offset[i]/units;}),pose=model.create(0);pose.eye=home.slice();pose.right=mechaPose.right.map(function(v){return team==='enemy'?-v:v;});pose.up=mechaPose.up.slice();pose.back=mechaPose.back.map(function(v){return team==='enemy'?-v:v;});var defender=DW.flightSim.createCraft('mecha-defender-'+team+'-'+slot,pose,team);defender.index=100+slot;defender.callsign=(team==='ally'?'Bastion ':'Bulwark ')+(slot+1);defender.controller='ai';defender.profile=Object.assign({},model.mechaProfile);defender.mechaDefender={home:home,anchorId:anchor.id,homeOffset:offset,phase:slot*Math.PI,targetTimer:0,retreatUntil:0};defender.collision={kind:'sphere',radiusM:6.4};DW.flightSim.equip(defender,defender.profile,DW.flightSim.defaultWeapon(defender.profile));mechaCombat.enemies.push(defender);}
+            });
+            var firstDefender=mechaCombat.enemies.find(function(c){return c.mechaDefender&&c.team==='enemy';});if(firstDefender){mechaPose.eye=firstDefender.pose.eye.map(function(v,i){return v+mechaPose.back[i]*280/units;});mechaPose.velocity=[0,0,0];mechaPose.ramp=[0,0,0];mechaPose.throttle=0;}DW.flightSim.collisionChanged(mechaCombat);
+        }
         if(overviewMode&&aegis){overviewCamera=DW.flightWatch.battleOverview(aegis);session.setStartPosition(overviewCamera.eye);}
         if(cinematic){session.prepareCinematicObserver();get('watch-panel').hidden=true;}
         if(aegis&&aegisMode){aegis.reset(session.snapshot().combat);session.prepareAegisStudy();}
@@ -559,6 +566,7 @@
             else if(bridgeCue.exited)DW.audio.playWormhole('exit');
             simMs=performance.now()-phaseStart;phaseStart=performance.now();
             if(aegis&&!watch)aegis.step(elapsed,after);
+            if(mechaAiMode&&aegis&&aegis.components){var anchors=aegis.components();after.combat.enemies.forEach(function(c){const defense=c.mechaDefender;if(!defense||!defense.anchorId||!defense.homeOffset)return;const homeOffset=defense.homeOffset;var anchor=anchors.find(function(p){return p.id===defense.anchorId;});if(anchor)defense.home=anchor.position.map(function(v,i){return v+homeOffset[i]/units;});});}
             capitalMs=performance.now()-phaseStart;
             if (!watch && after.contact && !contact) DW.audio.playImpact(2);
             DW.audio.setFlightEngine(elapsed, after.state.throttle, !!demand.boost, !paused && !watch && !after.contact && !after.combat.dead, {acceleration: elapsed > 0 ? Math.max(0, Math.hypot.apply(null, after.state.velocity) - beforeSpeed) / elapsed / Math.max(1, profile().maxVelocity[2] / profile().forwardAccel) : 0, damage: 1 - after.combat.hull / (after.combat.maxHull || after.combat.hull || 1), maneuver: Math.min(1, Math.abs(demand.pitch || 0) + Math.abs(demand.yaw || 0) + Math.abs(demand.roll || 0))});
@@ -592,7 +600,7 @@
         var comparison = diagnostics.settings();
         phaseStart=performance.now();
         studies.beforeRender(t);
-        if(mechaArt)presentation.setCalibration(mechaArt.batches(currentView));
+        if(mechaArt)presentation.setCalibration((mechaMode?mechaArt.batches(currentView):[]).concat(mechaAiMode?mechaArt.npcBatches(currentView):[]));
         presentation.render(currentView, appearance, comparison, elapsed);
         studies.afterRender();
         var presentationMs=performance.now()-phaseStart;phaseStart=performance.now();

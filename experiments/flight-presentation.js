@@ -300,6 +300,7 @@
             var regions=DW.flightMissions.resolve(combat.mode).sky.wormhole?[0,1]:linked?[...new Set((combat.wormholes||[]).flatMap(function(link){return link.mouths.map(function(m){return m.space;});}))]:[state.region||0],objectWarp=linked||regions.length>1&&(DW.flightMissions.resolve(combat.mode).sky.thinShell||liveShipImages||!shipStretching||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects');
             var livingArt = /** @type {ArtCraft[]} */ (DW.flightSim.alive(combat)).concat(combat.wrecks), actorBatches = /** @type {Batch[]} */ ([]);
             if (view.observerCraft) livingArt.push(view.observerCraft);
+            livingArt=livingArt.filter(function(c){return !('id' in c&&typeof c.id==='string'&&c.id.startsWith('mecha-defender-'));});
             var groups=/** @type {{team:string;region:number;craft:ArtCraft[]}[]} */([]);
             ['ally','enemy'].forEach(function(team){regions.forEach(function(region){var list=livingArt.filter(function(c){return (c.team||'enemy')===team&&(c.pose.region||0)===region;});if(objectWarp)list.forEach(function(c){groups.push({team:team,region:region,craft:[c]});});else groups.push({team:team,region:region,craft:list});});});
             groups.forEach(function (group) {

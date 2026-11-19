@@ -489,13 +489,13 @@
             if (selected) {
                 var selection = selected.team === 'ally' ? view.allyArt : view.enemyArt, art = DW.flightPresentation.model(selected, combat.wave, view);
                 get('target-label').textContent = (combat.targetLocked ? 'LOCKED / ' : 'AUTO / ') + (selected.convoyModel?'CARGO':selected.team === 'ally' ? mission.teams.ally.target : mission.teams.enemy.target)+' / ' + DW.flightSim.callsign(selected);
-                get('target-detail').textContent = (art.name || 'Training fighter') + ' / ' + rangeText(selected)+' / ' + Math.ceil(selected.hp / selected.maxHp * 100) + '% HULL / ' + Math.ceil(selected.shield || 0) + ' SHIELD';
+                get('target-detail').textContent = (selected.mechaDefender?'Kestrel defensive mecha':art.name || 'Training fighter') + ' / ' + rangeText(selected)+' / ' + Math.ceil(selected.hp / selected.maxHp * 100) + '% HULL / ' + Math.ceil(selected.shield || 0) + ' SHIELD';
                 get('target-hull').max = selected.maxHp;
                 get('target-hull').value = selected.hp;
                 get('target-hull').dataset.condition = selected.hp / selected.maxHp <= .25 ? 'critical' : selected.hp / selected.maxHp <= .5 ? 'damaged' : 'healthy';
                 get('target-shield').max = Math.max(1, selected.maxShield || 1);
                 get('target-shield').value = selected.shield || 0;
-                targetRendered = targetCamera.update(selected, selection, combat.wave, units, shipImages, view.paint[selected.team === 'ally' ? 'ally' : 'enemy'], state, performance.now() / 1000);
+                targetRendered = !selected.mechaDefender&&targetCamera.update(selected, selection, combat.wave, units, shipImages, view.paint[selected.team === 'ally' ? 'ally' : 'enemy'], state, performance.now() / 1000);
             }
             if (combat.hitFlash > 0 && !immersive) {
                 combatHud.fillStyle = 'rgba(255,55,25,' + (combat.hitFlash * .28) + ')';
@@ -786,7 +786,8 @@
             if(selected){
                 label(DW.flightSim.callsign(selected).slice(0,22),rightX+14,rightY+44,16,gold);
                 var source=get('target-camera').querySelector('canvas:not(.scene3d-overlay)');
-                if(source instanceof HTMLCanvasElement){var fit=Math.min((pw-24)/source.width,76/source.height);ctx.image(source,rightX+(pw-source.width*fit)/2,rightY+51,source.width*fit,source.height*fit,0,targetRendered);}
+                if(source instanceof HTMLCanvasElement&&!selected.mechaDefender){var fit=Math.min((pw-24)/source.width,76/source.height);ctx.image(source,rightX+(pw-source.width*fit)/2,rightY+51,source.width*fit,source.height*fit,0,targetRendered);}
+                if(selected.mechaDefender)label('MECHA',rightX+pw/2-20,rightY+92,12,muted);
                 var path=DW.flightGuns.ballisticPath(view.state.eye,selected.pose.eye,view.state.region||0,selected.pose.region||0,view.state.curvature||(mission.sky.thinShell?'thin-shell':!!mission.sky.wormhole));
                 var distance=path?path.distance*view.units*mission.units.distanceScale*(view.distanceScale||1):null;
                 label(distance===null?'—':Math.round(distance)+' '+mission.units.distanceLabel,rightX+14,rightY+139,11);

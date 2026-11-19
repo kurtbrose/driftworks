@@ -100,6 +100,7 @@ export type FlightState = Pose & {
 export type Profile = {
     mecha?: boolean;
     mechaMuzzle?: Vector;
+    mechaGunLength?: number;
     name: string;
     role: string;
     damp: number;
@@ -281,6 +282,8 @@ export type Craft = ArtCraft & {
     callsign: string;
     pose: FlightState;
     profile: Profile;
+    mechaDefender?: {home:Vector;anchorId?:string;homeOffset?:Vector;phase:number;targetTimer:number;retreatUntil:number};
+    mechaAim?: FlightState;
     hp: number;
     maxHp: number;
     shield?: number;
@@ -870,6 +873,7 @@ export type ExperimentModules = {
     flightStudies:{mount:(host:FlightStudiesHost)=>{readonly benchmarking:boolean;readonly enabled:boolean;beforeRender:(time:number)=>void;afterRender:()=>void}};
     flightBlockout:Pick<ExperimentModules['flightSim'],'geometry'>;
     flightOpponent:Pick<ExperimentModules['flightSim'],'intercept'|'steer'> & {
+        stepMecha:(combat:Combat,craft:Craft,dt:number,sight?:TerrainHit)=>void;
         wingTravel:(craft:Craft,members:Craft[],destination:Vector)=>{goal:Vector;speed:number};
         trackAim:(combat:Combat,craft:Craft,target:FlightState)=>{point:Vector;time:number};
         decide:(combat:Combat,craft:Craft,target:FlightState)=>void;
