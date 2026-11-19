@@ -12,8 +12,8 @@ Height, head/torso cockpit, a fixed-size seated pilot envelope, floating pose an
 are adjustable. These are proposed proportions under inspection lighting,
 not flight handling, cockpit-fit certification or runtime asset acceptance.
 The pilot envelope is a cutaway overlay; detailed interiors are not modeled.
-Default scaling uses authored fighter-peer silhouettes: 8.2 m Bastion, 8.5 m
-Kestrel and 9 m Needle, with a torso cockpit. Single-design views place the
+Default scaling uses authored fighter-peer silhouettes: 10.25 m Bastion, 10.625 m
+Kestrel and 11.25 m Needle, with a torso cockpit. Single-design views place the
 ships at the same depth; use Front for a perspective-neutral scale comparison.
 The optional volume mode matches estimated solid mesh volume to the mean
 of the three Quaternius fighters. It sums enclosed component volumes (including
