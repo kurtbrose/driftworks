@@ -56,7 +56,7 @@ export type AegisFlightRig = {
     hit:(a:Vector,b:Vector,bolt?:Bolt)=>Vector|null;
     damage?:(point:Vector,amount:number,combat:Combat,region?:number)=>boolean;
     components?:()=>{id:string;kind:string;hp:number;maxHp:number;position:Vector}[];
-    telemetry:()=>{seconds:number;contacts:number;launches:number;shots:number;hits:number;mounts:{yaw:number;elevation:number;side:number;kind:string;targetId:string;shots?:number;aimPoint?:Vector}[];capitals?:{team:string;position:Vector;heading:number;integrity:number;shots:number;hits:number}[]};
+    telemetry:()=>{seconds:number;contacts:number;launches:number;shots:number;hits:number;mounts:{yaw:number;elevation:number;side:number;kind:string;targetId:string;shots?:number;aimPoint?:Vector}[];capitals?:{team:string;position:Vector;heading:number;velocity?:Vector;angularVelocity?:number;integrity:number;shots:number;hits:number}[]};
 };
 export type AegisVisualPart=Readonly<{id:string;kind:string;position:Vector;hp:number;maxHp:number}>;
 export type AegisSimulation=Required<Pick<AegisFlightRig,'setMountAim'|'reset'|'step'|'readout'|'hit'|'damage'|'components'|'telemetry'>> & {
@@ -91,7 +91,11 @@ export type Pose = {
     up: Vector;
     back: Vector;
 };
+export type MechaHullFrame={id:string;position:Vector;heading:number;velocity:Vector;angularVelocity?:number;integrity:number};
+export type MechaHullSurface={owner:string;point:Vector;normal:Vector;localPoint:Vector;localNormal:Vector};
+export type MechaHullEnvironment={frames:()=>MechaHullFrame[];query:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null;footQuery?:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null};
 export type FlightState = Pose & {
+    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;phase:'attached'|'launching';launchTime:number;distance:number;height:number;speed:number;footHeights?:number[]};
     velocity: Vector;
     rates: Vector;
     ramp: Vector;
@@ -565,6 +569,7 @@ export type ControlEnvironment = {
     navigator: Navigator;
 };
 export type SessionEnvironment = {
+    preparePlayerStep?:(state:FlightState,controls:Demand,dt:number)=>void;
     /** Optional seed for a reproducible mission asteroid. */
     seed?: number;
     terrainHit: TerrainHit;
@@ -844,6 +849,7 @@ export type ExperimentModules = {
         step: (state: FlightState, profile: Profile, input: FlightInput, dt: number) => FlightState;
         contact: (state: FlightState, point: Vector, radius: number) => boolean;
     };
+    flightMechaHull:{createDeck:(asset:AegisFlightAsset)=>{query:MechaHullEnvironment['query'];armorQuery:MechaHullEnvironment['query'];triangles:number};world:(frame:MechaHullFrame,point:Vector)=>Vector;local:(frame:MechaHullFrame,point:Vector)=>Vector;attach:(state:FlightState,surface:MechaHullSurface,frame:MechaHullFrame,height:number)=>void;tryAttach:(state:FlightState,environment:MechaHullEnvironment,height:number)=>boolean;launch:(state:FlightState)=>void;step:(state:FlightState,controls:Demand,dt:number,environment:MechaHullEnvironment)=>void};
     flightGuns: {
         setVisualOptions:(value:GunVisualOptions)=>void;
         muzzlePulse:(guns:Guns)=>{age:number;heat:number};

@@ -230,6 +230,7 @@
                 var previous=travelers.map(function(p){return p.eye.slice();});
                 var previousFrames=travelingCraft.map(function(c){return DW.flightCollision.radius(c)>300/units?{right:c.pose.right.slice(),up:c.pose.up.slice(),back:c.pose.back.slice()}:null;});
                 var primaryShotsBefore=combat.player.guns.fired,missileShotsBefore=DW.flightMissiles.rack(combat.player).fired;
+                if(environment.preparePlayerStep)environment.preparePlayerStep(state,controls,dt);
                 var feedback = DW.flightSim.stepControlled(combat, controls, config.weapon, dt, asteroid.radius, emptySpace?undefined:environment.terrainHit,undefined,bridge?function(){
                     var changed=false;
                     travelers.forEach(function(pose,index){

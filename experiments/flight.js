@@ -3,7 +3,9 @@
     /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
     var get = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks).experimentDom(document);
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), model = DW.arcade, host = get('viewer');
-    var mechaMode=new URLSearchParams(location.search).get('craft')==='mecha';
+    var hullTrial=new URLSearchParams(location.search).get('hullWalk')==='1',hullChase=hullTrial,hullNoticeUntil=0;
+    var mechaMode=new URLSearchParams(location.search).get('craft')==='mecha'||hullTrial;
+    /** @type {import('./types').MechaHullEnvironment|null} */var hullEnvironment=null;
     var mechaAiMode=new URLSearchParams(location.search).get('mechaAI')==='1';
     if(DW.flightMissions.current().sky.hyperbolic&&new URLSearchParams(location.search).get('flyby')==='1'){
         await DW.hyperbolicFlyby.mount(host);return;
@@ -12,11 +14,13 @@
     get('fly').disabled=true;get('fly').textContent='Loading ship textures...';
     get('status').textContent='Loading ship textures and preparing graphics...';
     var activeMission=DW.flightMissions.current();
+    if(hullTrial&&activeMission.id!=='battle'){hullTrial=false;hullChase=false;}
     var multiplayerMode=new URLSearchParams(location.search).get('multiplayer')==='1';
     /** @type {ReturnType<typeof import('./multiplayer-flight').mount>|null} */var multiplayer=null;
     if(multiplayerMode&&!DW.multiplayerFlight)await new Promise(/** @param {(value:void)=>void} resolve */function(resolve){window.addEventListener('multiplayer-flight-ready',function(){resolve();},{once:true});});
     if(['convoy','fleet-evacuation'].includes(activeMission.id))host.setAttribute('aria-label','Convoy escort / intercept raiders and protect thirty freighters');
     var battleMode=activeMission.id==='battle'||!!activeMission.combatSandbox;
+    if(hullTrial)get('combat-toggle').checked=false;
     var cinematic=activeMission.id==='cinematic';
     var overviewMode=battleMode&&new URLSearchParams(location.search).get('view')==='overhead';
     var impactWatch=!!activeMission.emptySpace&&!activeMission.combatSandbox&&!cinematic&&!activeMission.sky.hyperbolic;
@@ -80,7 +84,7 @@
         subsystemMarker.style.left=Math.max(90,Math.min(w-190,sx))+'px';subsystemMarker.style.top=Math.max(70,Math.min(h-90,sy))+'px';
         subsystemMarker.textContent=(forward>0&&sx>0&&sx<w&&sy>0&&sy<h?'[+]':'>>')+' '+part.kind.toUpperCase()+' '+part.id.split('-').pop()+'\n'+(part.hp>0?Math.ceil(part.hp/part.maxHp*100)+'% SYSTEM':'DISABLED')+' / '+Math.round(Math.hypot(...d)*DW.sim.METERS_PER_UNIT)+' m';
     }
-    var session = DW.flightSession.create({ seed: document.body.dataset.mission === 'asteroid-patrol' ? Math.floor(Math.random() * 4294967296) : undefined, terrainHit: environmentHit, visibilityHit:visibilityHit, surfaceFrame: function (asteroid, direction) {
+    var session = DW.flightSession.create({ preparePlayerStep:function(state,input,dt){if(hullEnvironment)DW.flightMechaHull.step(state,input,dt,hullEnvironment);},seed: document.body.dataset.mission === 'asteroid-patrol' ? Math.floor(Math.random() * 4294967296) : undefined, terrainHit: environmentHit, visibilityHit:visibilityHit, surfaceFrame: function (asteroid, direction) {
             return DW.asteroidTerrain.surfaceFrame(asteroid, /** @type {[number, number, number]} */ (direction));
         }, onGunshot: function () {
             DW.audio.playGunshot();
@@ -136,9 +140,13 @@
     }, function (w) {
         session.setWorld(w);
     });
-    var mechaModuleUrl='../studies/mecha-flight.js?v=6621a069c0f4';
-    var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{batches:(view:import('./types').Snapshot)=>import('./types').Batch[];npcBatches:(view:import('./types').Snapshot)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
+    var mechaModuleUrl='../studies/mecha-flight.js?v=00f0fca7dae3';
+    var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').Snapshot)=>import('./types').Batch[];bodyBatches:(view:import('./types').Snapshot)=>import('./types').Batch[];npcBatches:(view:import('./types').Snapshot)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
+    var hullStatus=document.createElement('div');
+    if(hullTrial&&aegis){const hullRig=aegis,deck=DW.flightMechaHull.createDeck(DW.aegisFlightAsset);hullEnvironment={frames:function(){return (hullRig.telemetry().capitals||[]).map(function(c){return {id:'capital-'+c.team,position:c.position,heading:c.heading,velocity:c.velocity||[0,0,0],angularVelocity:c.angularVelocity||0,integrity:c.integrity};});},query:deck.query,footQuery:deck.armorQuery};hullStatus.style.cssText='position:absolute;z-index:10;left:18px;top:105px;color:#a9e9ef;background:#07151ddd;padding:8px;font:12px monospace;pointer-events:none';host.appendChild(hullStatus);
+        window.addEventListener('keydown',function(e){if(paused||e.repeat)return;var state=session.snapshot().state;if(e.code==='KeyJ'&&hullEnvironment){hullNoticeUntil=state.hullGrip?0:DW.flightMechaHull.tryAttach(state,hullEnvironment,mechaArt?mechaArt.eyeHeight:9)?0:Date.now()+2200;e.preventDefault();}if(e.code==='KeyK'){DW.flightMechaHull.launch(state);e.preventDefault();}if(e.code==='KeyC'){hullChase=!hullChase;e.preventDefault();}});
+    }
     var wormholeRendering=document.getElementById('wormhole-rendering'),shipStretching=/** @type {HTMLInputElement|null} */(document.getElementById('wormhole-stretching'));
     if(wormholeRendering&&shipStretching){
         wormholeRendering.hidden=!activeMission.sky.wormhole;
@@ -243,6 +251,7 @@
         select.appendChild(option);
     });
     if(mechaMode){var mechaFooter=document.querySelector('footer');if(mechaFooter)mechaFooter.textContent='MECHA / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Q/E roll · Space fire · release to stop';select.disabled=true;select.options[0].textContent='Kestrel mecha prototype';get('watch-panel').hidden=true;var mechaHint=document.querySelector('#launch > p');if(mechaHint)mechaHint.textContent='Mecha / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Space fire · release to stop · no boost';}
+    if(hullTrial){get('combat-toggle').disabled=true;document.title='Hull walking / Driftworks';var hullHeading=document.querySelector('header h1');if(hullHeading)hullHeading.textContent='HULL WALK / FLIGHT TRANSITION';var hullHint=document.querySelector('#launch > p');if(hullHint)hullHint.textContent='W/S and A/D walk at 5 m/s · K launches · R/F ascend/descend in flight · J attaches with feet within 2 m of the test deck · release thrust before landing · C changes view';}
     var gunSelect = get('gun');
     var diagnostics = DW.flightDiagnostics.mount();
     get('dialogue-size').oninput = function (e) {
@@ -338,6 +347,7 @@
         if(multiplayerMode)session.prepareMultiplayer(multiplayer?multiplayer.isGuest():false);
         if(aegis&&!aegisMode)aegis.reset(activeMission.id==='fleet-evacuation'||battleMode||cinematic||activeMission.sky.hyperbolic?session.snapshot().combat:undefined);
         if(aegis&&aegis.spawnPlayer)session.respawn(aegis.spawnPlayer(session.snapshot().state));
+        if(hullEnvironment&&mechaArt){var hullFrame=hullEnvironment.frames().find(function(f){return f.id==='capital-ally';});if(hullFrame){var hullState=session.snapshot().state,hullRayStart=DW.flightMechaHull.world(hullFrame,[-200,0,160]),end=DW.flightMechaHull.world(hullFrame,[-200,0,0]),surface=hullEnvironment.query(hullFrame,hullRayStart,end);hullState.back=[-Math.cos(hullFrame.heading),-Math.sin(hullFrame.heading),0];hullState.right=[Math.sin(hullFrame.heading),-Math.cos(hullFrame.heading),0];hullState.up=[0,0,1];if(surface)DW.flightMechaHull.attach(hullState,surface,hullFrame,mechaArt.eyeHeight);}}
         if(mechaAiMode&&aegis&&aegis.components){var mechaCombat=session.snapshot().combat,mechaPose=mechaCombat.player.pose,mechaCapitalParts=aegis.components();
             ['ally','enemy'].forEach(function(team){var anchor=mechaCapitalParts.find(function(p){return p.hp>0&&p.kind==='engine'&&p.id.startsWith('capital-'+team+'-');});if(!anchor)return;
                 for(var slot=0;slot<2;slot++){var offset=mechaPose.up.map(function(v,i){return v*110+mechaPose.right[i]*(slot?45:-45);}),home=anchor.position.map(function(v,i){return v+offset[i]/units;}),pose=model.create(0);pose.eye=home.slice();pose.right=mechaPose.right.map(function(v){return team==='enemy'?-v:v;});pose.up=mechaPose.up.slice();pose.back=mechaPose.back.map(function(v){return team==='enemy'?-v:v;});var defender=DW.flightSim.createCraft('mecha-defender-'+team+'-'+slot,pose,team);defender.index=100+slot;defender.callsign=(team==='ally'?'Bastion ':'Bulwark ')+(slot+1);defender.controller='ai';defender.profile=Object.assign({},model.mechaProfile);defender.mechaDefender={home:home,anchorId:anchor.id,homeOffset:offset,phase:slot*Math.PI,targetTimer:0,retreatUntil:0};defender.collision={kind:'sphere',radiusM:6.4};DW.flightSim.equip(defender,defender.profile,DW.flightSim.defaultWeapon(defender.profile));mechaCombat.enemies.push(defender);}
@@ -566,6 +576,7 @@
             else if(bridgeCue.exited)DW.audio.playWormhole('exit');
             simMs=performance.now()-phaseStart;phaseStart=performance.now();
             if(aegis&&!watch)aegis.step(elapsed,after);
+            if(hullEnvironment&&after.state.hullGrip?.phase==='attached')DW.flightMechaHull.step(after.state,demand,0,hullEnvironment);
             if(mechaAiMode&&aegis&&aegis.components){var anchors=aegis.components();after.combat.enemies.forEach(function(c){const defense=c.mechaDefender;if(!defense||!defense.anchorId||!defense.homeOffset)return;const homeOffset=defense.homeOffset;var anchor=anchors.find(function(p){return p.id===defense.anchorId;});if(anchor)defense.home=anchor.position.map(function(v,i){return v+homeOffset[i]/units;});});}
             capitalMs=performance.now()-phaseStart;
             if (!watch && after.contact && !contact) DW.audio.playImpact(2);
@@ -583,6 +594,7 @@
         var currentView = view();
         if (!watch && !cinematic && !overviewMode && !(DW.flightVr&&DW.flightVr.forHost(host)?.active())) {
             tacticalCamera(currentView, controls.view().tactical, paused ? 1 : timing.elapsed);
+            if(hullTrial&&hullChase){var hs=currentView.state,eye=hs.eye.map(function(v,i){return v+(hs.back[i]*28+hs.up[i]*10)/units;}),back=eye.map(function(v,i){return v-hs.eye[i];}),bl=Math.hypot(...back);back=back.map(function(v){return v/bl;});var right=[hs.up[1]*back[2]-hs.up[2]*back[1],hs.up[2]*back[0]-hs.up[0]*back[2],hs.up[0]*back[1]-hs.up[1]*back[0]],rl=Math.hypot(...right);right=right.map(function(v){return v/rl;});currentView.camera={eye:eye,right:right,up:[back[1]*right[2]-back[2]*right[1],back[2]*right[0]-back[0]*right[2],back[0]*right[1]-back[1]*right[0]],back:back};}
             presentation.pose(currentView.camera || currentView.state);
             currentView.world = view().world;
         }
@@ -600,7 +612,9 @@
         var comparison = diagnostics.settings();
         phaseStart=performance.now();
         studies.beforeRender(t);
-        if(mechaArt)presentation.setCalibration((mechaMode?mechaArt.batches(currentView):[]).concat(mechaAiMode?mechaArt.npcBatches(currentView):[]));
+        if(hullTrial){var grip=currentView.state.hullGrip;hullStatus.textContent=(Date.now()<hullNoticeUntil?'ATTACH / feet near the test deck; release thrust':grip?grip.phase==='attached'?'ATTACHED / WALK '+grip.speed.toFixed(1)+' m/s':'LAUNCHING':'FREE FLIGHT')+' / J attach · K launch · C '+(hullChase?'chest view':'chase view');}
+        var deckFrame=hullEnvironment?hullEnvironment.frames().find(function(f){return f.id===(currentView.state.hullGrip?currentView.state.hullGrip.owner:'capital-ally');}):null;
+        if(mechaArt)presentation.setCalibration((mechaMode?hullTrial&&hullChase?mechaArt.bodyBatches(currentView):mechaArt.batches(currentView):[]).concat(mechaAiMode?mechaArt.npcBatches(currentView):[]).concat(deckFrame?mechaArt.deckBatches(deckFrame):[]));
         presentation.render(currentView, appearance, comparison, elapsed);
         studies.afterRender();
         var presentationMs=performance.now()-phaseStart;phaseStart=performance.now();

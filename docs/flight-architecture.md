@@ -56,6 +56,47 @@ from 6.3 to 1.7 ms; this preparation runs at 10 Hz.
 These are CPU measurements in the production scene, not GPU timing or a full
 combat budget. Raw captures and measurements are ignored under `output/mecha-ai/`.
 
+### Hull walking and launch trial
+
+Open `experiments/flight.html?mission=battle&craft=mecha&hullWalk=1`. This trial
+starts attached to a dorsal section of the moving allied capital, with combat
+disabled and a chase camera. W/S and A/D walk at a combined 5 m/s; K launches,
+J attaches, C toggles chest/chase view, and normal R/F vertical thrust works
+in free flight. Land with the nominal feet within 2 m above the outlined test
+section (or at most 1 m below its support plane) and relative speed at most
+18 m/s; release thrust before attaching. Walking stops at the test-area edge.
+This first integration is limited to the ordinary battle mission.
+
+`src/flight-mecha-hull.js` owns the attachment state machine and numeric queries.
+Optional `FlightState.hullGrip` stores owner ID, contact point/normal and heading
+in capital-local metres, plus gait distance and launch phase. Frame origins use
+scene units; frame velocities use m/s and angular velocities use rad/s.
+`SessionEnvironment.preparePlayerStep` runs this controller at the session's
+fixed step before ordinary combat stepping. Arcade movement is bypassed while
+attached/launching, then resumes unchanged in free flight. A zero-time contact
+sync after capital stepping avoids one-frame visual lag on the moving hull.
+
+The continuous walking support is the production hull collider's dorsal face
+at local Z=38, restricted to local X=-220..-140 m and a notched +/-24/12 m
+width to avoid nearby turrets. Separate foot samples use 198 cached upward
+armor triangles from the real asset. Two-bone leg IK and independent ankles
+follow those sampled heights; a short procedural stride is distance-driven.
+The amber boundary is a review marker above the armor, not new ship artwork.
+There is no general hull navigation, moving-turret traversal, arbitrary wall
+attachment, full planted-foot/turning solver or whole-ship collision certification.
+
+Launch thrust acts away from the surface for 0.45 s at 15 m/s, carrying the
+capital's translational and turning-point velocity; legs blend toward the
+existing floating pose. Camera orientation is preserved on release. The existing
+arcade stop-on-release behavior returns after launch; no Newtonian coasting is
+introduced. Missing/destroyed owners release the grip, reset creates a clean
+state, and pausing stops both walking and carrier motion.
+
+Focused checks: `node tests/mecha-hull.cjs` and the development-only
+`node tests/mecha-hull-browser.cjs` with the loopback server and Playwright.
+The latter exercises actual walk/launch/descent/reattach keys in the production
+capital scene. Captures live under ignored `output/mecha-hull/`.
+
 This is the primary gameplay architecture for Driftworks, a 3D space flight
 and combat simulator. The main browser entry point is `experiments/flight.html`.
 The older `src/sim.js` mining/construction world at `rts.html` is a separate

@@ -77,6 +77,7 @@
     }
     /** @param {FlightState} state @param {Profile} p @param {FlightInput} input @param {number} dt */
     function step(state, p, input, dt) {
+        if(p.mecha&&state.hullGrip){state.throttle=0;return state;}
         dt = Math.max(0, Math.min(.05, dt));
         if (!dt)
             return state;
