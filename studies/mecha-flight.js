@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createMechaBlockout} from './mecha-model.js?v=5ef4b45062fb';
+import {createMechaBlockout} from './mecha-model.js?v=77b091a2c1b8';
 import {solveArm} from './mecha-motion.js?v=546c569ff16f';
 function asset(){const root=createMechaBlockout(1,{cockpit:'torso',pose:'float'}),data=root.userData;root.scale.setScalar(12.8/data.neutralHeight);const gun=data.limbs.find(l=>l.weapon).weapon;data.upper.add(gun);gun.position.set(.2,.65,2);gun.rotation.set(0,0,0);root.updateMatrixWorld(true);const eye=data.upper.localToWorld(new THREE.Vector3(0,1.45,-.2));return {root,data,gun,eye};}
 function pose(a,direction){a.gun.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);a.root.updateMatrixWorld(true);for(const limb of a.data.limbs){solveArm(limb,a.gun.localToWorld(new THREE.Vector3(limb.s===1?0:-.35,0,limb.s===1?0:.5)),a.data.upper.localToWorld(new THREE.Vector3(limb.s*4,-2.4,.2)));limb.wrist.quaternion.copy(limb.wrist.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(a.gun.quaternion));}a.root.updateMatrixWorld(true);}

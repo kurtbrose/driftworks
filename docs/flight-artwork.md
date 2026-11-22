@@ -6,6 +6,15 @@ retain their specialized authoring and comparison roles.
 
 [Architecture overview](architecture.md) · [Script loading](script-loading.md) · [Test groups](testing.md)
 
+## Experimental mecha liveries
+
+The [mecha study](../studies/mecha-blockouts.html) shares the Kestrel rig and
+paint with the opt-in flight prototype. Bastion uses ochre armor, Kestrel uses
+ivory and safety orange, and Needle uses blue-gray with yellow trim. The
+chamfered housings carry part-local painted panel breaks, equipment vents and
+unit numbers. The marks follow the joints and bake into ordinary color batches
+for flight. Surface marks are excluded from the study's volume estimate.
+
 ## Imported flight artwork experiment
 
 `assets/ships/` keeps each creator pack in its own directory with its untouched ZIP, provenance manifest, source OBJ/MTL subset, and derived `meshes.js`. `tools/convert-ship-packs.py` is an optional offline standard-library converter; deployment needs no build. `experiments/ship-packs.js` transforms normalized meshes into existing study actor batches, shared by the inspection page and flight enemies. Flight and inspection render original Quaternius textures imported offline from archived glTF. Artwork is normalized to an 8.5 m radius; flight and duel collision queries use those same normalized model triangles.
