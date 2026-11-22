@@ -1768,6 +1768,7 @@
   "assets/environments/quaternius-ultimate-modular-scifi/provenance.json": "b4a4d2c0f7db",
   "assets/favicon.svg": "83fbfb94936a",
   "assets/mecha/armor-skin-v1.jpg": "858a3281d9f2",
+  "assets/mecha/surface-atlas-v2.jpg": "3e327a34a755",
   "assets/portraits/civilian-shuttle/prompts.json": "8d0d3462137d",
   "assets/portraits/civilian-shuttle/roster.json": "83bcd366408c",
   "assets/portraits/civilian-shuttle/runtime/manifest.json": "3bbd73f957f1",

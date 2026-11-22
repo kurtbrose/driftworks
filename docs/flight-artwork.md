@@ -11,12 +11,13 @@ retain their specialized authoring and comparison roles.
 The [mecha study](../studies/mecha-blockouts.html) shares the Kestrel rig and
 paint with the opt-in flight prototype. Bastion uses ochre armor, Kestrel uses
 ivory and safety orange, and Needle uses blue-gray with yellow trim. The
-painted surfaces share a [generated armor albedo](../assets/mecha/armor-skin-v1.jpg)
-with recessed seams, fasteners, maintenance hatches and wear. Box-projected
-UVs are cached on the source meshes and travel with the joints in both the
-Three.js study and the flight renderer's textured batches. The fine surface
-detail adds no triangles. Glazing, bare actuators and sensor lights keep their
-separate finishes.
+painted armor and darker equipment share a [generated surface atlas](../assets/mecha/surface-atlas-v2.jpg)
+with recessed seams, fasteners, maintenance hatches, heat sinks and wear. The
+atlas packs the original armor plate and a second ImageGen graphite plate in
+separate rows. The UV projection flips across paired parts. Centerline panels
+sample a mirrored copy of the relevant plate from the right column. The UVs
+travel with the joints in both the Three.js study and flight batches. Glazing,
+bare actuators and sensor lights keep their separate finishes.
 
 ## Imported flight artwork experiment
 

@@ -1,18 +1,22 @@
 import * as THREE from 'three';
-const skinUrl = new URL('../assets/mecha/armor-skin-v1.jpg',import.meta.url).href;
-const skinImage = new Image();
-skinImage.src = window.Driftworks?.assetUrl?.(skinUrl) ?? skinUrl;
-const skin = await skinImage.decode().then(() => {
- const texture = new THREE.Texture(skinImage);
- texture.flipY = false;
- texture.colorSpace = THREE.SRGBColorSpace;
- texture.anisotropy = 4;
- texture.needsUpdate = true;
+async function loadSkin(){
+ const url=new URL('../assets/mecha/surface-atlas-v2.jpg',import.meta.url).href;
+ const image=new Image();
+ image.src=window.Driftworks?.assetUrl?.(url) ?? url;
+ try{
+  await image.decode();
+ }catch(error){
+  console.warn('Mecha skin could not load.',error);
+  return null;
+ }
+ const texture=new THREE.Texture(image);
+ texture.flipY=false;
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=4;
+ texture.needsUpdate=true;
  return texture;
-}).catch(error => {
- console.warn('Mecha armor skin could not load.',error);
- return null;
-});
+}
+const skin=await loadSkin();
 // Painted hull plates, coated equipment and bare linkages share a small
 // palette per frame. Flight's batch baker reads these same material colors.
 const liveries = [
@@ -22,10 +26,10 @@ const liveries = [
 ];
 const finishes = liveries.map(livery => {
  const painted = Object.fromEntries(Object.entries(livery).map(([name,color]) =>
-  [name,new THREE.MeshStandardMaterial({color,roughness:.64,metalness:.16,map:name==='accent'?null:skin})]));
+  [name,new THREE.MeshStandardMaterial({color,roughness:.64,metalness:.16,map:skin})]));
  return {
   ...painted,
-  dark:new THREE.MeshStandardMaterial({color:0x253139,roughness:.7,metalness:.35}),
+  dark:new THREE.MeshStandardMaterial({color:skin?0xb8c3ca:0x253139,roughness:.7,metalness:.25,map:skin}),
   metal:new THREE.MeshStandardMaterial({color:0x899797,roughness:.38,metalness:.62}),
   glass:new THREE.MeshStandardMaterial({color:0x123b4c,metalness:.5,roughness:.23,transparent:true,opacity:.38,depthWrite:false}),
   glow:new THREE.MeshStandardMaterial({color:0x8be6ff,emissive:0x279ac0,emissiveIntensity:1.2}),
@@ -49,8 +53,11 @@ function group(parent,pos){const g=new THREE.Group();g.position.set(...pos);pare
 // Project the generated skin onto the existing aircraft-style hard surfaces.
 // The three projection planes sample different parts of the same image.
 const projections=new WeakMap();
-function skinGeometry(source){
- if(projections.has(source))return projections.get(source);
+function skinGeometry(source,side,equipment){
+ let variants=projections.get(source);
+ if(!variants){variants=new Map();projections.set(source,variants);}
+ const key=(equipment?3:0)+side;
+ if(variants.has(key))return variants.get(key);
  const geometry=source.index?source.toNonIndexed():source.clone();
  geometry.computeBoundingBox();
  const {min,max}=geometry.boundingBox;
@@ -64,21 +71,22 @@ function skinGeometry(source){
   const x=Math.abs(b.x),y=Math.abs(b.y),z=Math.abs(b.z);
   const axis=x>=y&&x>=z?'x':y>=z?'y':'z';
   const u=axis==='x'?'z':'x',v=axis==='y'?'z':'y';
-  const start=axis==='z'?.045:axis==='x'?.34:.17;
+  const symmetric=side===0&&axis!=='x';
   const span=axis==='z'?.88:.58;
+  const start=symmetric?(1-span)/2:axis==='z'?.045:axis==='x'?.34:.17;
+  const reverse=side===0?false:(b[axis]<0)!==(side<0);
   for(let j=i;j<i+3;j++){
    a.fromBufferAttribute(p,j);
    const h=(a[u]-min[u])/(max[u]-min[u]||1);
-   uv[j*2]=start+span*(b[axis]<0?1-h:h);
-   uv[j*2+1]=.07+.82*(1-(a[v]-min[v])/(max[v]-min[v]||1));
+   // Upper row is paint. Lower row is graphite equipment. The
+   // right column mirrors the left half of each source for centre panels.
+   uv[j*2]=((symmetric?1:0)+start+span*(reverse?1-h:h))*.5;
+   uv[j*2+1]=((equipment?1:0)+.07+.82*(1-(a[v]-min[v])/(max[v]-min[v]||1)))*.5;
   }
  }
  geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
- projections.set(source,geometry);
+ variants.set(key,geometry);
  return geometry;
-}
-function shellMesh(geometry,material){
- return new THREE.Mesh(material.map?skinGeometry(geometry):geometry,material);
 }
 export const descriptions=[
  'A · Bastion: broad armor, compact limbs, twin backpack engines. Heavy defensive silhouette.',
@@ -87,12 +95,12 @@ export const descriptions=[
 ];
 export function createMechaBlockout(index,options={}){
  const mats=finishes[index];
- function part(parent,pos,size,material='armor',chamfer=true){const m=shellMesh(chamfer?housingGeometry:boxGeometry,mats[material]);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
+ function part(parent,pos,size,material='armor',chamfer=true){const m=new THREE.Mesh(chamfer?housingGeometry:boxGeometry,mats[material]);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
  function joint(parent,pos,radius,width,axis='x'){const m=new THREE.Mesh(jointGeometry,mats.metal);m.position.set(...pos);m.scale.set(radius*2,width,radius*2);if(axis==='x')m.rotation.z=Math.PI/2;parent.add(m);return m;}
  function nozzle(parent,pos,size){part(parent,pos,size,'dark');part(parent,[pos[0],pos[1],pos[2]+size[2]*.51],[size[0]*.65,size[1]*.65,.08],'glow',false);}
  const root=new THREE.Group(),upper=group(root,[0,10,0]),slim=index===2,w=index===0?1.18:slim?.76:1,limbs=[];
  part(root,[0,8.2,0],[2.7*w,1.5,2.0],'dark');joint(root,[0,9.1,0],.8,.8,'y');
- const core=shellMesh(torsoGeometries[index],mats[slim?'panel':'armor']);upper.add(core);
+ const core=new THREE.Mesh(torsoGeometries[index],mats[slim?'panel':'armor']);upper.add(core);
  // Separate swept breast plates leave the central hull and waist visible.
  for(const s of [-1,1]){const plate=part(upper,[s*(slim?.95:1.2),1.45,slim?.35:.75],[slim?.55:.75,slim?2.0:1.65,.55],'panel');plate.rotation.z=s*-.45;plate.rotation.y=s*.32;}
  const spine=part(upper,[0,-.45,-.2],[.7,1.4,.8],'metal');spine.rotation.x=.12;
@@ -111,7 +119,7 @@ export function createMechaBlockout(index,options={}){
   const shoulder=group(upper,[s*(2.5*w),2,0]);joint(shoulder,[0,0,0],.65,.9);
   // A rounded armor cowl, B swept engine fairing, C narrow blade plate.
   // Leave the shoulder bearing and upper-arm actuator visible below the shell.
-  const shell=shellMesh(shoulderGeometries[index],mats.shoulder);
+  const shell=new THREE.Mesh(shoulderGeometries[index],mats.shoulder);
   shell.position.set(s*.4,.25,-.2);
   shell.scale.set(...(index===0?[1.25,.9,1.3]:index===1?[1.7,2.1,1.9]:[1.0,2.1,.85]));
   shell.rotation.z=s*(index===0?-.3:index===1?-.55:-.75);shell.rotation.x=index===0?-.15:.3;shoulder.add(shell);
@@ -127,7 +135,15 @@ export function createMechaBlockout(index,options={}){
   if(s===1){const gun=group(elbow,[0,-2.1,.65]);weapon=gun;gun.rotation.x=Math.PI/2;part(gun,[0,0,1.3],[.6,.8,slim?5.8:3.8],'dark');part(gun,[0,.15,.7],[.8,.5,1.8]);part(gun,[0,0,slim?4.3:3.35],[.3,.35,.3],'metal',false);if(slim){gun.rotation.x=.9;gun.position.y=-1.6;}}
   limbs.push({s,thigh,knee,ankle,foot,arm,elbow,wrist,weapon});
  }
- root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root);const neutralHeight=bounds.max.y-bounds.min.y;
+ root.updateMatrixWorld(true);
+ // Classify the paired parts in the neutral build, before articulation can
+ // carry one across the centreline. Only the UVs change.
+ root.traverse(mesh=>{
+  if(mesh.isMesh&&mesh.material.map){
+   mesh.geometry=skinGeometry(mesh.geometry,Math.sign(mesh.matrixWorld.elements[12]),mesh.material===mats.dark);
+  }
+ });
+ const bounds=new THREE.Box3().setFromObject(root);const neutralHeight=bounds.max.y-bounds.min.y;
  if(options.pose==='float')for(const {s,thigh,knee,arm,elbow} of limbs){thigh.rotation.x=s===1?-.3:.2;thigh.rotation.z=s*.1;knee.rotation.x=.4;arm.rotation.x=s===1?-1.05:-.2;elbow.rotation.x=-.35;}
  upper.rotation.y=THREE.MathUtils.degToRad(Number(options.aim||0));root.userData={upper,pilot,index,neutralHeight,baseY:bounds.min.y,limbs};
  // Normalize the neutral source envelope to the selected height. Pose never changes scale.

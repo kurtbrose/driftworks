@@ -13,10 +13,11 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTW
   const state=mechaCraft.pose,view={state,world:{elapsedSeconds:0}};
   const defender={id:'paint-test',hp:1,mechaDefender:true,pose:state};
   return [art.bodyBatches(view),art.batches(view),art.npcBatches({combat:{time:0,enemies:[defender]}})].map(batches=>
-   batches.some(b=>b.texture?.naturalWidth>0&&b.stride===8)&&
+   [false,true].every(equipment=>batches.some(b=>b.texture?.naturalWidth===2048&&
+    b.stride===8&&(b.vertices[7]>.5)===equipment))&&
    batches.every(b=>b.vertices.length%((b.stride||6)*3)===0));
  });
- assert.deepEqual(skinBatches,[true,true,true],'player exterior, cockpit arms and defender batches carry the armor UVs');
+ assert.deepEqual(skinBatches,[true,true,true],'player exterior, cockpit arms and defender batches carry painted armor and graphite equipment UVs');
  const shots=await page.evaluate(()=>mechaCraft.guns.fired);await page.keyboard.press('Space');await page.waitForTimeout(150);
  assert.equal(await page.evaluate(()=>mechaCraft.guns.fired),shots);
  await page.mouse.down();await page.waitForFunction(shots=>mechaCraft.guns.fired>shots,shots,{timeout:15000});await page.mouse.up();

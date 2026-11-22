@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createMechaBlockout,descriptions} from './mecha-model.js?v=e573dc5d891e';
+import {createMechaBlockout,descriptions} from './mecha-model.js?v=b887050bf8c9';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {createMechaMotion} from './mecha-motion.js?v=546c569ff16f';
 import {createMechaHangar} from './mecha-hangar.js?v=1c357ee14227';
