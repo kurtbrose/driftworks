@@ -70,7 +70,20 @@
                 verticalSpeed=hopHeight*Math.PI/hopDuration*Math.cos(angle);
             }
         }
-        var yaw=(input.yaw||0)*dt*1.3+(dt?input.lookDelta?.[1]||0:0);forward=unit(add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw))));right=unit(cross(forward,n));grip.heading=rotate(forward,-frame.heading);grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt+(dt?input.lookDelta?.[0]||0:0)));
+        const yawLimit=75*Math.PI/180;
+        const yawDemand=(input.yaw||0)*dt*1.3+(dt?input.lookDelta?.[1]||0:0);
+        let aimYaw=Math.max(-yawLimit,Math.min(yawLimit,(grip.aimYaw||0)+yawDemand));
+        const previousSlew=state.mechaBody?.slew||0;
+        const goalSlew=Math.sign(aimYaw)*Math.min(.65,Math.sqrt(2*1.6*Math.abs(aimYaw)));
+        let slew=previousSlew+Math.max(-1.6*dt,Math.min(1.6*dt,goalSlew-previousSlew));
+        let yaw=slew*dt;
+        if(Math.sign(yaw)===Math.sign(aimYaw)&&Math.abs(yaw)>=Math.abs(aimYaw)){yaw=aimYaw;slew=0;}
+        forward=add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw)));
+        right=unit(cross(forward,n));
+        grip.heading=rotate(forward,-frame.heading);
+        aimYaw-=yaw;
+        grip.aimYaw=aimYaw;
+        grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt+(dt?input.lookDelta?.[0]||0:0)));
         var thrust=input.stop?0:input.throttle===null?input.throttleRate:input.throttle,side=input.stop?0:input.side||0,norm=Math.max(1,Math.hypot(thrust,side)),move=scale(add(scale(forward,thrust/norm),scale(right,side/norm)),grip.hopTime===undefined?5:9),point=world(frame,grip.point),next=add(point,scale(move,dt/U));
         var surface=environment.query(frame,add(next,scale(n,2/U)),sub(next,scale(n,3/U)));grip.speed=0;
         if(!surface&&grip.hopTime!==undefined){
@@ -82,7 +95,9 @@
         if(surface&&dot(surface.normal,n)>.96&&Math.abs(dot(sub(surface.point,point),n))*U<1.5){grip.point=surface.localPoint;grip.normal=surface.localNormal;point=surface.point;n=surface.normal;grip.speed=Math.hypot(...move);grip.distance+=grip.speed*dt;}
         state.eye=add(point,scale(n,(grip.height+lift)/U));state.velocity=add(add(velocityAt(frame,grip.point),grip.speed?move:[0,0,0]),scale(n,verticalSpeed));state.ramp=[0,0,0];state.throttle=0;
         grip.footHeights=[-1,1].map(function(side,i){var cycle=(grip.distance/4+i*.5)%1,stride=grip.speed?(cycle<.5?-1+cycle*4:3-cycle*4):0,foot=add(point,scale(add(scale(right,side*1.1),scale(forward,stride)),1/U)),hit=environment.footQuery&&environment.footQuery(frame,add(foot,scale(n,4/U)),sub(foot,scale(n,3/U)));return hit?Math.max(-.8,Math.min(2,dot(sub(hit.point,point),n)*U)):0;});
-        forward=unit(sub(forward,scale(n,dot(forward,n))));right=unit(cross(forward,n));var aim=unit(add(scale(forward,Math.cos(grip.pitch)),scale(n,Math.sin(grip.pitch))));state.right=right;state.back=scale(aim,-1);state.up=unit(cross(state.back,right));state.rates=[0,0,0];
+        forward=unit(sub(forward,scale(n,dot(forward,n))));right=unit(cross(forward,n));state.mechaBody={right,up:n,back:scale(forward,-1),slew};
+        const aimForward=add(scale(forward,Math.cos(aimYaw)),scale(right,-Math.sin(aimYaw)));
+        var aim=unit(add(scale(aimForward,Math.cos(grip.pitch)),scale(n,Math.sin(grip.pitch))));state.right=unit(cross(aimForward,n));state.back=scale(aim,-1);state.up=unit(cross(state.back,state.right));state.rates=[0,0,0];
     }
     DW.flightMechaHull={createDeck:createDeck,world:world,local:local,attach:attach,tryAttach:tryAttach,launch:launch,hop:hop,step:step};
 }());

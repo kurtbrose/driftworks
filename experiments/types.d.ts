@@ -95,8 +95,8 @@ export type MechaHullFrame={id:string;position:Vector;heading:number;velocity:Ve
 export type MechaHullSurface={owner:string;point:Vector;normal:Vector;localPoint:Vector;localNormal:Vector};
 export type MechaHullEnvironment={frames:()=>MechaHullFrame[];query:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null;footQuery?:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null};
 export type FlightState = Pose & {
-    mechaBody?:Pick<Pose,'right'|'up'|'back'>;
-    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;phase:'attached'|'launching';launchTime:number;hopTime?:number;distance:number;height:number;speed:number;footHeights?:number[]};
+    mechaBody?:Pick<Pose,'right'|'up'|'back'>&{slew?:number};
+    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;aimYaw?:number;phase:'attached'|'launching';launchTime:number;hopTime?:number;distance:number;height:number;speed:number;footHeights?:number[]};
     velocity: Vector;
     rates: Vector;
     ramp: Vector;

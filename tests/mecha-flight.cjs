@@ -21,7 +21,7 @@ assert.ok(Math.abs(split.mechaBody.back[0])<.02,'chassis turns at its own rate')
 assert.ok(Math.abs(split.velocity[0])<1e-9&&split.velocity[1]>24,'thrust follows chassis');
 const alignment=()=>split.back.reduce((sum,v,i)=>sum+v*split.mechaBody.back[i],0);
 assert.ok(alignment()<.6);
-for(let i=0;i<120;i++)DW.arcade.step(split,p,demand(),1/120);
+for(let i=0;i<300;i++)DW.arcade.step(split,p,demand(),1/120);
 assert.ok(alignment()>.999,'chassis catches stopped aim');
 assert.equal(DW.arcade.profiles.some(p=>p.mecha),false,'fighter catalog unchanged');
 const session=DW.flightSession.create({seed:1729,terrainHit:()=>null,visibilityHit:()=>null});session.reset({mode:'training',enabled:false,profile:p});

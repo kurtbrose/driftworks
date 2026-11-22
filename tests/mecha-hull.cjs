@@ -4,6 +4,10 @@ global.window={Driftworks:{}};require('../assets/ships/aegis-kit/flight-rig.js')
 const start=DW.flightMechaHull.world(frame,[-200,0,160]),end=DW.flightMechaHull.world(frame,[-200,0,0]),surface=deck.query(frame,start,end);assert.ok(surface);assert.equal(surface.localPoint[2],38);assert.ok(deck.armorQuery(frame,start,end).localPoint[2]>38);assert.ok(deck.triangles<11796);
 const state=DW.arcade.create(0);state.eye=surface.point.slice();DW.flightMechaHull.attach(state,surface,frame,9);assert.equal(state.hullGrip.phase,'attached');
 const input={throttle:null,throttleRate:1,side:0,pitch:0,yaw:0,fire:false};const before=state.eye.slice();for(let i=0;i<120;i++)DW.flightMechaHull.step(state,input,1/120,env);assert.ok(Math.abs(state.hullGrip.distance-5)<.001);
+const beforeAim=state.hullGrip.heading.slice();
+DW.flightMechaHull.step(state,{...input,throttleRate:0,lookDelta:[0,.8]},1/120,env);
+assert.ok(state.hullGrip.aimYaw>.79,'deck aim leads the chassis');
+assert.ok(Math.hypot(...state.hullGrip.heading.map((v,i)=>v-beforeAim[i]))<.001);
 const beforeHop=state.hullGrip.distance;
 DW.flightMechaHull.hop(state);
 let peak=0;

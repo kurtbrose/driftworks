@@ -71,8 +71,9 @@ Hop past the edge to release the grip and continue in free flight.
 This first integration is limited to the ordinary battle mission. Mecha mouse
 input uses direct look deltas, consumed once per fixed step. Movement uses
 independent WASD and vertical commands. In free flight the gun can aim up to
-75 degrees from the chassis, which turns to catch up at up to 66 degrees per
-second. Thrust follows the chassis bearing. The shared flight presentation selects
+75 degrees from the chassis. The chassis accelerates into turns and catches up at up to 37 degrees
+per second. The same yaw separation applies while walking. Movement follows
+the chassis bearing. The shared flight presentation selects
 the player exterior during Shift pullback and the chest view on release.
 While attached, arm IK tracks gun elevation and adds a small walking sway.
 

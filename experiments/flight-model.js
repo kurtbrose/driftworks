@@ -90,7 +90,12 @@
             state.up=rotate(state.up,axis,-excess);
             state.right=rotate(state.right,axis,-excess);
         }
-        const turn=Math.min(separation-excess,1.15*dt);
+        const remaining=separation-excess;
+        const targetSpeed=Math.min(.65,Math.sqrt(2*1.6*remaining));
+        const speed=body.slew||0;
+        body.slew=speed+Math.max(-1.6*dt,Math.min(1.6*dt,targetSpeed-speed));
+        const turn=Math.min(remaining,body.slew*dt);
+        if(turn>=remaining)body.slew=0;
         body.back=rotate(body.back,axis,turn);
         body.up=rotate(body.up,axis,turn);
         const roll=Math.atan2(dot(cross(body.up,state.up),body.back),dot(body.up,state.up));

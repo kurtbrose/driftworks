@@ -109,7 +109,7 @@
             var lift=18, retreat=75, up=own.up, back=own.back, right=own.right;
             if(own.hullGrip){
                 // Pull away along the deck normal even when the pilot aims upwards.
-                const pitch=own.hullGrip.pitch;
+                const pitch=own.mechaBody?0:own.hullGrip.pitch;
                 const normal=own.up.map((v,i)=>v*Math.cos(pitch)-own.back[i]*Math.sin(pitch));
                 const tangent=[right[1]*normal[2]-right[2]*normal[1],right[2]*normal[0]-right[0]*normal[2],right[0]*normal[1]-right[1]*normal[0]];
                 lift=32;retreat=30;
@@ -121,7 +121,14 @@
                 if(amount>.35)view.observerCraft=Object.assign({},view.combat.player,{pose:own});
                 return;
             }
-            var eye=own.eye.map(function(v,i){return v+amount*(up[i]*lift+back[i]*retreat)/units;});
+            const side=own.mechaBody?18:0;
+            if(side){
+                lift=12;retreat=35;
+                const angle=Math.atan2(side,retreat)*amount;
+                right=own.right.map((v,i)=>v*Math.cos(angle)-own.back[i]*Math.sin(angle));
+                back=own.back.map((v,i)=>v*Math.cos(angle)+own.right[i]*Math.sin(angle));
+            }
+            var eye=own.eye.map(function(v,i){return v+amount*(up[i]*lift+own.back[i]*retreat+own.right[i]*side)/units;});
             view.camera={eye:eye,right:right.slice(),up:up.slice(),back:back.slice(),region:own.region||0};
             if(Math.hypot.apply(null,eye.map(function(v,i){return v-own.eye[i];}))>25/units)view.observerCraft=Object.assign({},view.combat.player,{pose:own});
         };
