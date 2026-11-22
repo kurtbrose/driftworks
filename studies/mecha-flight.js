@@ -1,13 +1,31 @@
 import * as THREE from 'three';
-import {createMechaBlockout} from './mecha-model.js?v=77b091a2c1b8';
+import {createMechaBlockout} from './mecha-model.js?v=e573dc5d891e';
 import {solveArm} from './mecha-motion.js?v=546c569ff16f';
 function asset(){const root=createMechaBlockout(1,{cockpit:'torso',pose:'float'}),data=root.userData;root.scale.setScalar(12.8/data.neutralHeight);const gun=data.limbs.find(l=>l.weapon).weapon;data.upper.add(gun);gun.position.set(.2,.65,2);gun.rotation.set(0,0,0);root.updateMatrixWorld(true);const eye=data.upper.localToWorld(new THREE.Vector3(0,1.45,-.2));return {root,data,gun,eye};}
 function pose(a,direction){a.gun.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);a.root.updateMatrixWorld(true);for(const limb of a.data.limbs){solveArm(limb,a.gun.localToWorld(new THREE.Vector3(limb.s===1?0:-.35,0,limb.s===1?0:.5)),a.data.upper.localToWorld(new THREE.Vector3(limb.s*4,-2.4,.2)));limb.wrist.quaternion.copy(limb.wrist.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(a.gun.quaternion));}a.root.updateMatrixWorld(true);}
 function bake(a,full){const groups=new Map(),meshes=[],moving=new Set();const forearms=full==='forearms';for(const l of a.data.limbs)(forearms?l.elbow:l.arm).traverse(n=>{if(n.isMesh)moving.add(n);});a.gun.traverse(n=>{if(n.isMesh)moving.add(n);});if(full&&!forearms)a.root.traverse(n=>{if(n.isMesh&&n.visible&&(full!=='body'||!moving.has(n)))meshes.push(n);});else meshes.push(...moving);
- const seen=new Set();for(const mesh of meshes){if(seen.has(mesh))continue;seen.add(mesh);const material=mesh.material,key=material.uuid;if(!groups.has(key))groups.set(key,{key,vertices:[],color:material.color.toArray()});const out=groups.get(key).vertices,p=mesh.geometry.attributes.position,n=mesh.geometry.attributes.normal,index=mesh.geometry.index,normal=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld),v=new THREE.Vector3(),d=new THREE.Vector3();for(let i=0;i<(index?index.count:p.count);i++){const order=Math.floor(i/3)*3+[0,2,1][i%3],k=index?index.getX(order):order;v.fromBufferAttribute(p,k).applyMatrix4(mesh.matrixWorld).sub(a.eye);d.fromBufferAttribute(n,k).applyMatrix3(normal).normalize();out.push(v.x,v.z,v.y,d.x,d.z,d.y);}}
+ for(const mesh of new Set(meshes)){
+  const {material,geometry}=mesh,key=material.uuid;
+  const texture=material.map?.image;
+  if(!groups.has(key)){
+   const color=texture?material.color.clone().convertLinearToSRGB():material.color;
+   groups.set(key,{key,vertices:[],color:color.toArray(),texture,stride:texture?8:6});
+  }
+  const out=groups.get(key).vertices;
+  const {position,normal,uv}=geometry.attributes,index=geometry.index;
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  const v=new THREE.Vector3(),d=new THREE.Vector3();
+  for(let i=0;i<(index?index.count:position.count);i++){
+   const order=Math.floor(i/3)*3+[0,2,1][i%3],k=index?index.getX(order):order;
+   v.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld).sub(a.eye);
+   d.fromBufferAttribute(normal,k).applyMatrix3(normalMatrix).normalize();
+   out.push(v.x,v.z,v.y,d.x,d.z,d.y);
+   if(texture)out.push(uv.getX(k),uv.getY(k));
+  }
+ }
  return [...groups.values()].map(g=>({...g,vertices:new Float32Array(g.vertices)}));}
-function combine(parts){const groups=new Map();for(const p of parts){if(!groups.has(p.key))groups.set(p.key,{color:p.color,arrays:[],length:0});const g=groups.get(p.key);g.arrays.push(p.vertices);g.length+=p.vertices.length;}return [...groups.values()].map(g=>{const v=new Float32Array(g.length);let offset=0;for(const a of g.arrays){v.set(a,offset);offset+=a.length;}return {vertices:v,color:g.color};});}
-function place(local,p,U){const basis=new Float32Array([p.right[0],p.right[1],p.right[2],-p.back[0],-p.back[1],-p.back[2],p.up[0],p.up[1],p.up[2]]);return local.map(g=>({vertices:g.vertices,color:g.color,staticGeometry:true,origin:p.eye,scale:1/U,basis,region:p.region||0}));}
+function combine(parts){const groups=new Map();for(const p of parts){if(!groups.has(p.key))groups.set(p.key,{color:p.color,texture:p.texture,stride:p.stride,arrays:[],length:0});const g=groups.get(p.key);g.arrays.push(p.vertices);g.length+=p.vertices.length;}return [...groups.values()].map(g=>{const v=new Float32Array(g.length);let offset=0;for(const a of g.arrays){v.set(a,offset);offset+=a.length;}return {vertices:v,color:g.color,texture:g.texture,stride:g.stride};});}
+function place(local,p,U){const basis=new Float32Array([p.right[0],p.right[1],p.right[2],-p.back[0],-p.back[1],-p.back[2],p.up[0],p.up[1],p.up[2]]);return local.map(g=>({vertices:g.vertices,color:g.color,texture:g.texture,stride:g.stride,staticGeometry:true,origin:p.eye,scale:1/U,basis,region:p.region||0}));}
 function walkSetup(a){const rest=a.data.limbs.map(l=>({thigh:l.thigh.quaternion.clone(),knee:l.knee.quaternion.clone(),ankle:l.ankle.quaternion.clone()}));for(const l of a.data.limbs){l.thigh.quaternion.identity();l.knee.quaternion.identity();l.ankle.quaternion.identity();}a.root.updateMatrixWorld(true);const feet=a.data.limbs.map(l=>l.ankle.getWorldPosition(new THREE.Vector3())),ground=Math.min(...a.data.limbs.map(l=>new THREE.Box3().setFromObject(l.foot).min.y))+.22;for(let i=0;i<rest.length;i++){const l=a.data.limbs[i];l.thigh.quaternion.copy(rest[i].thigh);l.knee.quaternion.copy(rest[i].knee);l.ankle.quaternion.copy(rest[i].ankle);}a.root.updateMatrixWorld(true);return {rest,feet,ground,height:a.eye.y-ground,blend:0,key:'',local:[]};}
 function walkingBody(a,walk,state,time){const grip=state.hullGrip,attached=grip?.phase==='attached',hop=grip?.hopTime,body=state.mechaBody,aim=state.back.map(v=>-v),dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0),yaw=body?Math.atan2(dot(aim,body.right),-dot(aim,body.back)):0,pitch=body?Math.asin(Math.max(-1,Math.min(1,dot(aim,body.up)))):attached?grip.pitch:0,aimPitch=Math.round(pitch*40)/40,aimYaw=Math.round(yaw*40)/40,strafe=attached?0:Math.round(state.ramp[0]/3)*.2,key=(attached?'walk-'+Math.floor(grip.distance*4)+'-'+(grip.speed>0)+(grip.speed===0&&walk.blend>0?'-'+Math.floor(time*10):''):grip?'launch-'+Math.floor(grip.launchTime*20):'air')+'-'+aimPitch+'-'+aimYaw+'-'+strafe+'-'+(hop===undefined?'':Math.floor(hop*24));if(walk.key!==key){walk.key=key;walk.blend=attached?Math.min(1,walk.blend+(grip.speed>0?.35:-.5)):grip?walk.blend:0;walk.blend=Math.max(0,walk.blend);for(let i=0;i<a.data.limbs.length;i++){const l=a.data.limbs[i],rest=walk.rest[i];l.thigh.quaternion.copy(rest.thigh);l.knee.quaternion.copy(rest.knee);l.ankle.quaternion.copy(rest.ankle);if(attached||grip){const foot=walk.feet[i].clone(),cycle=((grip.distance/4+i*.5)%1+1)%1,swing=cycle<.5,z=swing?-1+cycle*4:3-cycle*4;foot.z+=z*walk.blend;foot.y+=.22+(grip.footHeights?.[i]||0)+(swing?Math.sin(cycle*Math.PI*2)*.55*walk.blend:0);a.root.updateMatrixWorld(true);solveArm({arm:l.thigh,elbow:l.knee,wrist:l.ankle},foot,new THREE.Vector3(l.s*2,4,8));l.ankle.quaternion.copy(l.ankle.parent.getWorldQuaternion(new THREE.Quaternion()).invert());if(grip.phase==='launching'||hop!==undefined){const blend=hop===undefined?1-Math.max(0,grip.launchTime/.45):Math.sin(Math.PI*Math.min(1,hop/.9));l.thigh.quaternion.slerp(rest.thigh,blend);l.knee.quaternion.slerp(rest.knee,blend);l.ankle.quaternion.slerp(rest.ankle,blend);}}}const stride=grip?Math.sin(grip.distance*Math.PI):0;
         a.gun.position.set(.2-.30*strafe+.8*Math.sin(aimYaw),.65+.33*stride*walk.blend+.6*Math.sin(aimPitch),2);
@@ -17,7 +35,7 @@ function walkingBody(a,walk,state,time){const grip=state.hullGrip,attached=grip?
         // the pilot eye inside the near shoulder or weapon housing.
         walk.arms=bake(a,'forearms').map(batch=>{
             const vertices=batch.vertices;
-            for(let i=0;i<vertices.length;i+=6){
+            for(let i=0;i<vertices.length;i+=batch.stride){
                 vertices[i]+=1.35;
                 vertices[i+1]+=3.8;
                 vertices[i+2]-=.5;

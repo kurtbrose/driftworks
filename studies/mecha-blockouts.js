@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createMechaBlockout,descriptions} from './mecha-model.js?v=77b091a2c1b8';
+import {createMechaBlockout,descriptions} from './mecha-model.js?v=e573dc5d891e';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {createMechaMotion} from './mecha-motion.js?v=546c569ff16f';
 import {createMechaHangar} from './mecha-hangar.js?v=1c357ee14227';
@@ -13,7 +13,7 @@ const rim=new THREE.DirectionalLight(0x80baff,1.5);rim.position.set(-30,10,-20);
 const grid=new THREE.GridHelper(160,160,0x47616d,0x22323c);scene.add(grid);const content=new THREE.Group();scene.add(content);
 // Enclosed triangle volume per component. Summing components is an approximation:
 // overlapping armor contributes twice, but empty silhouette space contributes nothing.
-function solidVolume(object){let volume=0;object.updateMatrixWorld(true);object.traverse(mesh=>{if(!mesh.isMesh||mesh.material.transparent||mesh.userData.surfaceMark)return;const p=mesh.geometry.attributes.position,idx=mesh.geometry.index;let sum=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let i=0;i<(idx?idx.count:p.count);i+=3){a.fromBufferAttribute(p,idx?idx.getX(i):i);b.fromBufferAttribute(p,idx?idx.getX(i+1):i+1);c.fromBufferAttribute(p,idx?idx.getX(i+2):i+2);sum+=a.dot(b.cross(c))/6;}volume+=Math.abs(sum*mesh.matrixWorld.determinant());});return volume;}
+function solidVolume(object){let volume=0;object.updateMatrixWorld(true);object.traverse(mesh=>{if(!mesh.isMesh||mesh.material.transparent)return;const p=mesh.geometry.attributes.position,idx=mesh.geometry.index;let sum=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let i=0;i<(idx?idx.count:p.count);i+=3){a.fromBufferAttribute(p,idx?idx.getX(i):i);b.fromBufferAttribute(p,idx?idx.getX(i+1):i+1);c.fromBufferAttribute(p,idx?idx.getX(i+2):i+2);sum+=a.dot(b.cross(c))/6;}volume+=Math.abs(sum*mesh.matrixWorld.determinant());});return volume;}
 let models=[],fighter;const ships=[];
 function rebuild(){for(const m of models)content.remove(m);models=[];const selection=$('design').value,indices=selection==='all'?[0,1,2]:[Number(selection)],height=Number($('height').value);
  const referenceVolume=ships.reduce((sum,s)=>sum+solidVolume(s),0)/Math.max(1,ships.length);

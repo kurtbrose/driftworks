@@ -146,7 +146,7 @@
     }, function (w) {
         session.setWorld(w);
     });
-    var mechaModuleUrl='../studies/mecha-flight.js?v=5bcb96e37189';
+    var mechaModuleUrl='../studies/mecha-flight.js?v=e092fcef6093';
     var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').FlightView)=>import('./types').Batch[];bodyBatches:(view:import('./types').FlightView)=>import('./types').Batch[];npcBatches:(view:import('./types').FlightView)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
     if(mechaMode&&mechaArt){
