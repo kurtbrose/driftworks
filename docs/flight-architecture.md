@@ -62,13 +62,12 @@ Open `experiments/flight.html?mission=battle&craft=mecha&hullWalk=1`. This trial
 starts attached to a dorsal section of the moving allied capital, with combat
 disabled and the chest view. W/S and A/D walk at a combined 5 m/s. Space hops. Left click fires in mecha sorties. Upward thrust (R) releases the grip and launches, and K also launches.
 Hold Shift for the shared chase camera. R/F controls vertical thrust in free flight.
-The mecha attaches automatically within 2 m above the outlined deck (or up
-to 1 m below its support plane), at up to 23 m/s relative to the contact point
-while descending or hovering. The regular upright descent works with F held. Walking stops at the test-area edge.
-Hold a movement key during the hop to clear low deck details. The hop rises
-3 m and lasts 0.9 s. It lands automatically if there is deck beneath it.
-Hop past the edge to release the grip and continue in free flight.
-This first integration is limited to the ordinary battle mission. Mecha mouse
+The mecha snaps automatically to a nearby static capital surface while moving
+at up to 23 m/s relative to the contact point. The hull is in range when the cockpit is within its standing clearance
+plus 3 m, on the exposed side of the surface. The grab aligns the feet to that surface. Both teams and the hangar
+interiors use the same rules in mecha battle sorties and in the hull trial.
+Hold a movement key to carry a Space hop over small deck features. Hop beyond
+support to enter free flight. Mecha mouse
 input uses direct look deltas, consumed once per fixed step. Movement uses
 independent WASD and vertical commands. In free flight the gun can aim up to
 75 degrees from the chassis. The chassis accelerates into turns and catches up at up to 37 degrees
@@ -86,14 +85,11 @@ fixed step before ordinary combat stepping. Arcade movement is bypassed while
 attached/launching, then resumes unchanged in free flight. A zero-time contact
 sync after capital stepping avoids one-frame visual lag on the moving hull.
 
-The continuous walking support is the production hull collider's dorsal face
-at local Z=38, restricted to local X=-220..-140 m and a notched +/-24/12 m
-width to avoid nearby turrets. Separate foot samples use 198 cached upward
-armor triangles from the real asset. Two-bone leg IK and independent ankles
-follow those sampled heights; a short procedural stride is distance-driven.
-The amber boundary is a review marker above the armor, not new ship artwork.
-There is no general hull navigation, moving-turret traversal, arbitrary wall
-attachment, full planted-foot/turning solver or whole-ship collision certification.
+Support and foot placement sample the capital's static armor and hangar
+triangles through a carrier-local spatial index shared by both ships. Moving
+turrets and engine geometry are excluded. Walking follows adjacent surfaces
+with similar normals. Hop or launch and reattach to change faces sharply.
+The amber outline in the trial marks the original practice area.
 
 Launch thrust acts away from the surface for 0.45 s at 15 m/s, carrying the
 capital's translational and turning-point velocity; legs blend toward the

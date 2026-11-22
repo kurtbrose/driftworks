@@ -16,28 +16,108 @@
     /** @param {Frame} frame @param {Vector} point */function world(frame,point){return add(frame.position,scale(rotate(point,frame.heading),1/U));}
     /** @param {Frame} frame @param {Vector} point */function local(frame,point){return rotate(scale(sub(point,frame.position),U),-frame.heading);}
     /** @param {Frame} frame @param {Vector} point */function velocityAt(frame,point){var r=rotate(point,frame.heading),omega=frame.angularVelocity||0;return add(frame.velocity,[-omega*r[1],omega*r[0],0]);}
-    /** Exact armor triangles in the first authored dorsal test patch. No shields or turrets.
-     * @param {import('../experiments/types').AegisFlightAsset} asset */
-    function createDeck(asset){
-        /** @type {{a:Vector;b:Vector;c:Vector;normal:Vector}[]} */var triangles=[];
-        asset.batches.forEach(function(batch){var v=batch.vertices;for(var i=0;i<v.length;i+=18){var a=v.slice(i,i+3),b=v.slice(i+6,i+9),c=v.slice(i+12,i+15),n=unit(cross(sub(b,a),sub(c,a)));if(Math.abs(n[2])<.92)continue;if(n[2]<0)n=scale(n,-1);if(Math.max(a[0],b[0],c[0])< -270||Math.min(a[0],b[0],c[0])> -130||Math.max(a[1],b[1],c[1])< -35||Math.min(a[1],b[1],c[1])>35||Math.max(a[2],b[2],c[2])<30||Math.min(a[2],b[2],c[2])>45)continue;triangles.push({a:a,b:b,c:c,normal:n});}});
-        /** @param {Frame} frame @param {Vector} a @param {Vector} b @returns {Surface|null} */
-        function armorQuery(frame,a,b){if(frame.integrity<=0)return null;var start=local(frame,a),end=local(frame,b),d=sub(end,start),best=Infinity,result=/** @type {Surface|null} */(null);
-            triangles.forEach(function(t){var e=sub(t.b,t.a),f=sub(t.c,t.a),p=cross(d,f),den=dot(e,p);if(Math.abs(den)<1e-8)return;var rel=sub(start,t.a),u=dot(rel,p)/den;if(u<0||u>1)return;var q=cross(rel,e),v=dot(d,q)/den;if(v<0||u+v>1)return;var fraction=dot(f,q)/den;if(fraction<0||fraction>1||fraction>=best)return;var point=add(start,scale(d,fraction));if(point[0]< -220||point[0]> -140||Math.abs(point[1])>(point[0]> -175?12:24))return;best=fraction;result={owner:frame.id,point:world(frame,point),normal:rotate(t.normal,frame.heading),localPoint:point,localNormal:t.normal.slice()};});return result;
+    /**
+     * Share one carrier-local index between both instances of the capital.
+     * Static hangar geometry uses the same coordinates as the outer armor.
+     * @param {import('../experiments/types').AegisFlightAsset} asset
+     */
+    function createHull(asset){
+        const size=24;
+        /** @typedef {{a:Vector;b:Vector;c:Vector;normal:Vector;winding:number}} Triangle */
+        /** @type {Map<string,Triangle[]>} */const cells=new Map();
+        for(const batch of [...asset.batches,...(asset.interiors||[])]){
+            const vertices=batch.vertices;
+            for(let i=0;i<vertices.length;i+=18){
+                const a=vertices.slice(i,i+3),b=vertices.slice(i+6,i+9),c=vertices.slice(i+12,i+15);
+                const plane=cross(sub(b,a),sub(c,a));
+                if(Math.hypot(...plane)<.15)continue;
+                const winding=Math.sign(dot(plane,vertices.slice(i+3,i+6)))||1;
+                const normal=unit(scale(plane,winding));
+                const triangle={a,b,c,normal,winding};
+                const low=a.map((v,j)=>Math.floor(Math.min(v,b[j],c[j])/size));
+                const high=a.map((v,j)=>Math.floor(Math.max(v,b[j],c[j])/size));
+                for(let x=low[0];x<=high[0];x++)for(let y=low[1];y<=high[1];y++)for(let z=low[2];z<=high[2];z++){
+                    const key=x+','+y+','+z;
+                    const bin=cells.get(key);
+                    if(bin)bin.push(triangle);
+                    else cells.set(key,[triangle]);
+                }
+            }
         }
-        /** The production hull collider has a continuous dorsal face at local Z=38.
-         * Armor seams affect foot placement, not the carrier-relative walking frame.
-         * @param {Frame} frame @param {Vector} a @param {Vector} b @returns {Surface|null} */
-        function query(frame,a,b){if(frame.integrity<=0)return null;var start=local(frame,a),end=local(frame,b),dz=end[2]-start[2];if(Math.abs(dz)<1e-8)return null;var t=(38-start[2])/dz;if(t<0||t>1)return null;var point=add(start,scale(sub(end,start),t));if(point[0]< -220||point[0]> -140||Math.abs(point[1])>(point[0]> -175?12:24))return null;return {owner:frame.id,point:world(frame,point),normal:[0,0,1],localPoint:point,localNormal:[0,0,1]};}
-        return {query:query,armorQuery:armorQuery,triangles:triangles.length};
+
+        /** @param {Vector} a @param {Vector} b @param {number} padding */
+        function nearby(a,b,padding){
+            const low=a.map((v,j)=>Math.floor((Math.min(v,b[j])-padding)/size));
+            const high=a.map((v,j)=>Math.floor((Math.max(v,b[j])+padding)/size));
+            /** @type {Set<Triangle>} */const found=new Set();
+            for(let x=low[0];x<=high[0];x++)for(let y=low[1];y<=high[1];y++)for(let z=low[2];z<=high[2];z++){
+                const bin=cells.get(x+','+y+','+z);
+                if(bin)for(const triangle of bin)found.add(triangle);
+            }
+            return found;
+        }
+        /** @param {Triangle} t @param {Vector} p */
+        function inside(t,p){
+            const winding=t.winding;
+            return winding*dot(cross(sub(t.b,t.a),sub(p,t.a)),t.normal)>=-.0001&&
+                winding*dot(cross(sub(t.c,t.b),sub(p,t.b)),t.normal)>=-.0001&&
+                winding*dot(cross(sub(t.a,t.c),sub(p,t.c)),t.normal)>=-.0001;
+        }
+        /** @param {Frame} frame @param {Vector} point @param {Vector} normal @returns {Surface} */
+        function contact(frame,point,normal){
+            return {owner:frame.id,localPoint:point,localNormal:normal,point:world(frame,point),normal:rotate(normal,frame.heading)};
+        }
+        /** @param {Frame} frame @param {Vector} a @param {Vector} b @returns {Surface|null} */
+        function query(frame,a,b){
+            if(frame.integrity<=0)return null;
+            const start=local(frame,a),end=local(frame,b),delta=sub(end,start);
+            let best=Infinity,result=null;
+            for(const t of nearby(start,end,0)){
+                const approach=dot(delta,t.normal);
+                if(approach>=-1e-8)continue;
+                const fraction=dot(sub(t.a,start),t.normal)/approach;
+                if(fraction<0||fraction>1||fraction>=best)continue;
+                const point=add(start,scale(delta,fraction));
+                if(!inside(t,point))continue;
+                best=fraction;
+                result=contact(frame,point,t.normal);
+            }
+            return result;
+        }
+        /** @param {Frame} frame @param {State} state @param {number} height @returns {Surface|null} */
+        function capture(frame,state,height){
+            if(frame.integrity<=0)return null;
+            const eye=local(frame,state.eye),up=rotate(state.up,-frame.heading);
+            let best=Infinity,result=null;
+            for(const t of nearby(eye,eye,height+3)){
+                const clearance=dot(sub(eye,t.a),t.normal);
+                if(clearance<1.25||clearance>height+3)continue;
+                const point=sub(eye,scale(t.normal,clearance));
+                if(!inside(t,point))continue;
+                const relative=sub(state.velocity,velocityAt(frame,point));
+                if(dot(relative,rotate(t.normal,frame.heading))>1.5||Math.hypot(...relative)>23)continue;
+                const score=Math.abs(height-clearance)+2*(1-dot(t.normal,up));
+                if(score>=best)continue;
+                best=score;
+                result=contact(frame,point,t.normal);
+            }
+            return result;
+        }
+        return {query,capture};
     }
     /** @param {State} state @param {Surface} surface @param {Frame} frame @param {number} height */
-    function attach(state,surface,frame,height){delete state.mechaBody;var forward=scale(state.back,-1),n=surface.normal,tangent=unit(sub(forward,scale(n,dot(forward,n))));state.hullGrip={owner:surface.owner,point:surface.localPoint.slice(),normal:surface.localNormal.slice(),heading:rotate(tangent,-frame.heading),pitch:0,phase:'attached',launchTime:0,distance:0,height:height,speed:0};state.eye=add(surface.point,scale(n,height/U));state.right=unit(cross(tangent,n));state.up=n.slice();state.back=scale(tangent,-1);state.velocity=velocityAt(frame,surface.localPoint);state.ramp=[0,0,0];state.throttle=0;}
+    function attach(state,surface,frame,height){delete state.mechaBody;var forward=scale(state.back,-1),n=surface.normal,projected=sub(forward,scale(n,dot(forward,n))),tangent=unit(Math.hypot(...projected)>.001?projected:cross(n,state.right));state.hullGrip={owner:surface.owner,point:surface.localPoint.slice(),normal:surface.localNormal.slice(),heading:rotate(tangent,-frame.heading),pitch:0,phase:'attached',launchTime:0,distance:0,height:height,speed:0};state.eye=add(surface.point,scale(n,height/U));state.right=unit(cross(tangent,n));state.up=n.slice();state.back=scale(tangent,-1);state.velocity=velocityAt(frame,surface.localPoint);state.ramp=[0,0,0];state.throttle=0;}
     /** @param {State} state @param {Environment} environment @param {number} height */
     function tryAttach(state,environment,height){
         if(state.hullGrip)return false;
         const up=[0,0,1],feet=sub(state.eye,scale(up,height/U));
         for(const frame of environment.frames()){
+            if(environment.capture){
+                const nearby=environment.capture(frame,state,height);
+                if(!nearby)continue;
+                attach(state,nearby,frame,height);
+                return true;
+            }
             const surface=environment.query(frame,add(feet,scale(up,1/U)),sub(feet,scale(up,2/U)));
             if(!surface)continue;
             const relative=sub(state.velocity,velocityAt(frame,surface.localPoint));
@@ -99,5 +179,5 @@
         const aimForward=add(scale(forward,Math.cos(aimYaw)),scale(right,-Math.sin(aimYaw)));
         var aim=unit(add(scale(aimForward,Math.cos(grip.pitch)),scale(n,Math.sin(grip.pitch))));state.right=unit(cross(aimForward,n));state.back=scale(aim,-1);state.up=unit(cross(state.back,state.right));state.rates=[0,0,0];
     }
-    DW.flightMechaHull={createDeck:createDeck,world:world,local:local,attach:attach,tryAttach:tryAttach,launch:launch,hop:hop,step:step};
+    DW.flightMechaHull={createHull:createHull,world:world,local:local,attach:attach,tryAttach:tryAttach,launch:launch,hop:hop,step:step};
 }());
