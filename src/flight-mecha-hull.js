@@ -48,18 +48,35 @@
         }
         return false;
     }
-    /** @param {State} state */function launch(state){if(state.hullGrip&&state.hullGrip.phase==='attached'){state.hullGrip.phase='launching';state.hullGrip.launchTime=.45;}}
+    const hopDuration=.9, hopHeight=3;
+    /** @param {State} state */
+    function hop(state){
+        const grip=state.hullGrip;
+        if(grip?.phase==='attached'&&grip.hopTime===undefined)grip.hopTime=0;
+    }
+    /** @param {State} state */function launch(state){if(state.hullGrip&&state.hullGrip.phase==='attached'){delete state.hullGrip.hopTime;state.hullGrip.phase='launching';state.hullGrip.launchTime=.45;}}
     /** @param {State} state @param {import('../experiments/types').Demand} input @param {number} dt @param {Environment} environment */
     function step(state,input,dt,environment){const grip=state.hullGrip;if(!grip)return;const frame=environment.frames().find(function(f){return f.id===grip.owner&&f.integrity>0;});if(!frame){delete state.hullGrip;return;}
+        if(dt>0&&(input.vertical||0)>.2)launch(state);
         var n=rotate(grip.normal,frame.heading),forward=rotate(grip.heading,frame.heading),right=unit(cross(forward,n));
         if(grip.phase==='launching'){if(grip.launchTime<=0){delete state.hullGrip;return;}grip.launchTime-=dt;state.velocity=add(velocityAt(frame,grip.point),scale(n,15));state.eye=add(state.eye,scale(state.velocity,dt/U));grip.speed=0;return;}
+        let lift=0, verticalSpeed=0;
+        if(grip.hopTime!==undefined){
+            grip.hopTime+=dt;
+            if(grip.hopTime>=hopDuration)delete grip.hopTime;
+            else {
+                const angle=Math.PI*grip.hopTime/hopDuration;
+                lift=hopHeight*Math.sin(angle);
+                verticalSpeed=hopHeight*Math.PI/hopDuration*Math.cos(angle);
+            }
+        }
         var yaw=(input.yaw||0)*dt*1.3+(dt?input.lookDelta?.[1]||0:0);forward=unit(add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw))));right=unit(cross(forward,n));grip.heading=rotate(forward,-frame.heading);grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt+(dt?input.lookDelta?.[0]||0:0)));
-        var thrust=input.stop?0:input.throttle===null?input.throttleRate:input.throttle,side=input.stop?0:input.side||0,norm=Math.max(1,Math.hypot(thrust,side)),move=scale(add(scale(forward,thrust/norm),scale(right,side/norm)),5),point=world(frame,grip.point),next=add(point,scale(move,dt/U));
+        var thrust=input.stop?0:input.throttle===null?input.throttleRate:input.throttle,side=input.stop?0:input.side||0,norm=Math.max(1,Math.hypot(thrust,side)),move=scale(add(scale(forward,thrust/norm),scale(right,side/norm)),grip.hopTime===undefined?5:9),point=world(frame,grip.point),next=add(point,scale(move,dt/U));
         var surface=environment.query(frame,add(next,scale(n,2/U)),sub(next,scale(n,3/U)));grip.speed=0;
         if(surface&&dot(surface.normal,n)>.96&&Math.abs(dot(sub(surface.point,point),n))*U<1.5){grip.point=surface.localPoint;grip.normal=surface.localNormal;point=surface.point;n=surface.normal;grip.speed=Math.hypot(...move);grip.distance+=grip.speed*dt;}
-        state.eye=add(point,scale(n,grip.height/U));state.velocity=add(velocityAt(frame,grip.point),grip.speed?move:[0,0,0]);state.ramp=[0,0,0];state.throttle=0;
+        state.eye=add(point,scale(n,(grip.height+lift)/U));state.velocity=add(add(velocityAt(frame,grip.point),grip.speed?move:[0,0,0]),scale(n,verticalSpeed));state.ramp=[0,0,0];state.throttle=0;
         grip.footHeights=[-1,1].map(function(side,i){var cycle=(grip.distance/4+i*.5)%1,stride=grip.speed?(cycle<.5?-1+cycle*4:3-cycle*4):0,foot=add(point,scale(add(scale(right,side*1.1),scale(forward,stride)),1/U)),hit=environment.footQuery&&environment.footQuery(frame,add(foot,scale(n,4/U)),sub(foot,scale(n,3/U)));return hit?Math.max(-.8,Math.min(2,dot(sub(hit.point,point),n)*U)):0;});
         forward=unit(sub(forward,scale(n,dot(forward,n))));right=unit(cross(forward,n));var aim=unit(add(scale(forward,Math.cos(grip.pitch)),scale(n,Math.sin(grip.pitch))));state.right=right;state.back=scale(aim,-1);state.up=unit(cross(state.back,right));state.rates=[0,0,0];
     }
-    DW.flightMechaHull={createDeck:createDeck,world:world,local:local,attach:attach,tryAttach:tryAttach,launch:launch,step:step};
+    DW.flightMechaHull={createDeck:createDeck,world:world,local:local,attach:attach,tryAttach:tryAttach,launch:launch,hop:hop,step:step};
 }());

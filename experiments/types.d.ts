@@ -95,7 +95,7 @@ export type MechaHullFrame={id:string;position:Vector;heading:number;velocity:Ve
 export type MechaHullSurface={owner:string;point:Vector;normal:Vector;localPoint:Vector;localNormal:Vector};
 export type MechaHullEnvironment={frames:()=>MechaHullFrame[];query:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null;footQuery?:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null};
 export type FlightState = Pose & {
-    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;phase:'attached'|'launching';launchTime:number;distance:number;height:number;speed:number;footHeights?:number[]};
+    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;phase:'attached'|'launching';launchTime:number;hopTime?:number;distance:number;height:number;speed:number;footHeights?:number[]};
     velocity: Vector;
     rates: Vector;
     ramp: Vector;
@@ -851,7 +851,7 @@ export type ExperimentModules = {
         step: (state: FlightState, profile: Profile, input: FlightInput, dt: number) => FlightState;
         contact: (state: FlightState, point: Vector, radius: number) => boolean;
     };
-    flightMechaHull:{createDeck:(asset:AegisFlightAsset)=>{query:MechaHullEnvironment['query'];armorQuery:MechaHullEnvironment['query'];triangles:number};world:(frame:MechaHullFrame,point:Vector)=>Vector;local:(frame:MechaHullFrame,point:Vector)=>Vector;attach:(state:FlightState,surface:MechaHullSurface,frame:MechaHullFrame,height:number)=>void;tryAttach:(state:FlightState,environment:MechaHullEnvironment,height:number)=>boolean;launch:(state:FlightState)=>void;step:(state:FlightState,controls:Demand,dt:number,environment:MechaHullEnvironment)=>void};
+    flightMechaHull:{createDeck:(asset:AegisFlightAsset)=>{query:MechaHullEnvironment['query'];armorQuery:MechaHullEnvironment['query'];triangles:number};world:(frame:MechaHullFrame,point:Vector)=>Vector;local:(frame:MechaHullFrame,point:Vector)=>Vector;attach:(state:FlightState,surface:MechaHullSurface,frame:MechaHullFrame,height:number)=>void;tryAttach:(state:FlightState,environment:MechaHullEnvironment,height:number)=>boolean;launch:(state:FlightState)=>void;hop:(state:FlightState)=>void;step:(state:FlightState,controls:Demand,dt:number,environment:MechaHullEnvironment)=>void};
     flightGuns: {
         setVisualOptions:(value:GunVisualOptions)=>void;
         muzzlePulse:(guns:Guns)=>{age:number;heat:number};

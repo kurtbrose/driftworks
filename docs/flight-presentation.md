@@ -372,7 +372,7 @@ also forces all radial capture faces to refill. See the
 
 ### Predicted trajectory guide
 
-The shared cockpit HUD defaults to the **Static dot grid**, even on pages without experimental guide controls, including free-flight and wormhole sorties. Settings exposes a default-on motion-dot toggle on these pages; death and chase views suppress the grid. It does not require held input or weapons to be enabled.
+The shared cockpit HUD defaults to the **Static dot grid**, even on pages without experimental guide controls, including free-flight and wormhole sorties. Settings exposes a default-on motion-dot toggle on these pages; death and chase views suppress the grid. It does not require held input or weapons to be enabled. The mecha chest view starts with this overlay off. The dots are HUD marks and can draw over scene geometry when enabled.
 
 The **Static dot grid** draws visible grid sites without a nearest-twenty cutoff. Each site is a filled pale cyan dot with a dark backing, perspective-sized between 0.8 and 2.3 CSS pixels in radius. Sites lie on a 160 m Cartesian lattice with a 960 m visibility radius; camera position and rotation only change projection and which sites are visible. They never follow held inputs or attach to the ship. Dots remain visible through the crosshairs, with no central exclusion or aiming-area fade. Sites fade smoothly from 480 to 960 m and at screen edges. Heading-independent landmarks are the current motion-cue experiment.
 

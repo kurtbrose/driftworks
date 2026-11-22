@@ -3,8 +3,13 @@ const assert=require('node:assert/strict'),{chromium}=require(require.resolve('p
 (async()=>{const b=await chromium.launch({channel:process.platform==='win32'?'chrome':undefined,headless:true});try{const p=await b.newPage({viewport:{width:1500,height:1000}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/flight-studies.js*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text())+'\n{const mount=window.Driftworks.flightStudies.mount;window.Driftworks.flightStudies.mount=function(owner){window.hullTest=owner;return mount(owner);};}'});});
  await p.goto('http://localhost:8000/experiments/flight.html?mission=battle&craft=mecha&hullWalk=1');await p.waitForFunction(()=>window.hullTest&&!document.querySelector('#fly').disabled,null,{timeout:60000});assert.equal(await p.evaluate(()=>hullTest.view().state.hullGrip.phase),'attached');
+ assert.equal(await p.locator('#flight-lanes').isChecked(),false);
  await p.click('#fly');await p.waitForFunction(()=>document.body.classList.contains('flight-active'));await p.waitForTimeout(150);await p.keyboard.down('w');await p.waitForFunction(()=>hullTest.view().state.hullGrip.distance>1,null,{timeout:5000});assert.ok(await p.evaluate(()=>hullTest.view().state.hullGrip.speed<=5.001));await p.keyboard.up('w');
- await p.keyboard.press('k');await p.waitForFunction(()=>hullTest.view().state.hullGrip?.phase==='launching');await p.waitForFunction(()=>!hullTest.view().state.hullGrip);await p.waitForTimeout(150);assert.equal(await p.evaluate(()=>!!hullTest.view().state.hullGrip),false,'no snap from launch height');
+ await p.keyboard.down('w');await p.keyboard.press('Space');
+ await p.waitForFunction(()=>hullTest.view().state.hullGrip?.hopTime>0);
+ await p.waitForFunction(()=>hullTest.view().state.hullGrip?.hopTime===undefined);
+ await p.keyboard.up('w');
+ await p.keyboard.down('r');await p.waitForFunction(()=>hullTest.view().state.hullGrip?.phase==='launching');await p.waitForFunction(()=>!hullTest.view().state.hullGrip);await p.waitForFunction(()=>hullTest.view().state.velocity[2]>14);await p.keyboard.up('r');await p.waitForTimeout(150);assert.equal(await p.evaluate(()=>!!hullTest.view().state.hullGrip),false,'no snap from launch height');
  await p.keyboard.down('f');await p.waitForFunction(()=>hullTest.view().state.hullGrip?.phase==='attached',null,{timeout:5000});await p.keyboard.up('f');
  const pitchBefore=await p.evaluate(()=>hullTest.view().state.hullGrip.pitch);
  await p.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementY:-60})));

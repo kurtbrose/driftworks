@@ -88,7 +88,7 @@
         if(mechaMode)input.lookDelta=controls.takeLookDelta();
         if(hullEnvironment&&mechaArt){
             if(state.hullGrip)DW.flightMechaHull.step(state,input,dt,hullEnvironment);
-            else DW.flightMechaHull.tryAttach(state,hullEnvironment,mechaArt.eyeHeight);
+            else if((input.vertical||0)<=.2)DW.flightMechaHull.tryAttach(state,hullEnvironment,mechaArt.eyeHeight);
         }
     },seed: document.body.dataset.mission === 'asteroid-patrol' ? Math.floor(Math.random() * 4294967296) : undefined, terrainHit: environmentHit, visibilityHit:visibilityHit, surfaceFrame: function (asteroid, direction) {
             return DW.asteroidTerrain.surfaceFrame(asteroid, /** @type {[number, number, number]} */ (direction));
@@ -146,7 +146,7 @@
     }, function (w) {
         session.setWorld(w);
     });
-    var mechaModuleUrl='../studies/mecha-flight.js?v=fea2fac743d9';
+    var mechaModuleUrl='../studies/mecha-flight.js?v=89d6f713a039';
     var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').FlightView)=>import('./types').Batch[];bodyBatches:(view:import('./types').FlightView)=>import('./types').Batch[];npcBatches:(view:import('./types').FlightView)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
     if(mechaMode&&mechaArt){
@@ -155,7 +155,7 @@
     }
     var hullStatus=document.createElement('div');
     if(hullTrial&&aegis){const hullRig=aegis,deck=DW.flightMechaHull.createDeck(DW.aegisFlightAsset);hullEnvironment={frames:function(){return (hullRig.telemetry().capitals||[]).map(function(c){return {id:'capital-'+c.team,position:c.position,heading:c.heading,velocity:c.velocity||[0,0,0],angularVelocity:c.angularVelocity||0,integrity:c.integrity};});},query:deck.query,footQuery:deck.armorQuery};hullStatus.style.cssText='position:absolute;z-index:10;left:18px;top:105px;color:#a9e9ef;background:#07151ddd;padding:8px;font:12px monospace;pointer-events:none';host.appendChild(hullStatus);
-        window.addEventListener('keydown',function(e){if(paused||e.repeat)return;var state=session.snapshot().state;if(e.code==='KeyK'){DW.flightMechaHull.launch(state);e.preventDefault();}});
+        window.addEventListener('keydown',function(e){if(paused||e.repeat)return;var state=session.snapshot().state;if(e.code==='Space'&&state.hullGrip?.phase==='attached'){DW.flightMechaHull.hop(state);e.preventDefault();}if(e.code==='KeyK'){DW.flightMechaHull.launch(state);e.preventDefault();}});
     }
     var wormholeRendering=document.getElementById('wormhole-rendering'),shipStretching=/** @type {HTMLInputElement|null} */(document.getElementById('wormhole-stretching'));
     if(wormholeRendering&&shipStretching){
@@ -261,13 +261,17 @@
         select.appendChild(option);
     });
     if(mechaMode){var mechaFooter=document.querySelector('footer');if(mechaFooter)mechaFooter.textContent='MECHA / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Q/E roll · Space fire · release to stop';select.disabled=true;select.options[0].textContent='Kestrel mecha prototype';get('watch-panel').hidden=true;var mechaHint=document.querySelector('#launch > p');if(mechaHint)mechaHint.textContent='Mecha / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Space fire · release to stop · no boost';}
-    if(hullTrial){get('combat-toggle').disabled=true;document.title='Hull walking / Driftworks';var hullHeading=document.querySelector('header h1');if(hullHeading)hullHeading.textContent='HULL WALK / FLIGHT TRANSITION';var hullHint=document.querySelector('#launch > p');if(hullHint)hullHint.textContent='W/S and A/D walk at 5 m/s · K launches · R/F ascend/descend in flight · approach the outlined deck slowly to land automatically · hold Shift for chase view';}
+    if(hullTrial){get('combat-toggle').disabled=true;document.title='Hull walking / Driftworks';var hullHeading=document.querySelector('header h1');if(hullHeading)hullHeading.textContent='HULL WALK / FLIGHT TRANSITION';var hullHint=document.querySelector('#launch > p');if(hullHint)hullHint.textContent='W/S and A/D walk at 5 m/s · Space hops · R launches or ascends · F descends · approach the outlined deck slowly to land automatically · hold Shift for chase view';}
     var gunSelect = get('gun');
     var diagnostics = DW.flightDiagnostics.mount();
     get('dialogue-size').oninput = function (e) {
         document.documentElement.style.setProperty('--dialogue-size', get('dialogue-size').value + 'px');
     };
     var flightHud = DW.flightHud.mount(host);
+    if(mechaMode){
+        const motionDots=document.getElementById('flight-lanes');
+        if(motionDots instanceof HTMLInputElement)motionDots.checked=false;
+    }
     var comms = DW.flightComms.mount(get('comms'), get('comms-voice'));
     function weapon() {
         if (watch) return DW.retailWeapons[watch.replay.options.weapon < 0 ? DW.flightSim.defaultWeapon(model.profiles[watch.replay.options.profile]) : watch.replay.options.weapon];
@@ -622,7 +626,7 @@
         var comparison = diagnostics.settings();
         phaseStart=performance.now();
         studies.beforeRender(t);
-        if(hullTrial){var grip=currentView.state.hullGrip;hullStatus.textContent=(grip?grip.phase==='attached'?'ATTACHED / WALK '+grip.speed.toFixed(1)+' m/s':'LAUNCHING':'FREE FLIGHT / SLOW APPROACH TO LAND')+' / K launch · hold Shift for chase view';}
+        if(hullTrial){var grip=currentView.state.hullGrip;hullStatus.textContent=(grip?grip.phase==='attached'?(grip.hopTime!==undefined?'HOPPING':'ATTACHED / WALK '+grip.speed.toFixed(1)+' m/s'):'LAUNCHING':'FREE FLIGHT / SLOW APPROACH TO LAND')+' / Space hop / R launch · hold Shift for chase view';}
         var deckFrame=hullEnvironment?hullEnvironment.frames().find(function(f){return f.id===(currentView.state.hullGrip?currentView.state.hullGrip.owner:'capital-ally');}):null;
         if(mechaArt)presentation.setCalibration((mechaAiMode?mechaArt.npcBatches(currentView):[]).concat(deckFrame?mechaArt.deckBatches(deckFrame):[]));
         presentation.render(currentView, appearance, comparison, elapsed);

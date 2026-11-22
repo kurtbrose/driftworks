@@ -60,11 +60,13 @@ combat budget. Raw captures and measurements are ignored under `output/mecha-ai/
 
 Open `experiments/flight.html?mission=battle&craft=mecha&hullWalk=1`. This trial
 starts attached to a dorsal section of the moving allied capital, with combat
-disabled and the chest view. W/S and A/D walk at a combined 5 m/s; K launches,
+disabled and the chest view. W/S and A/D walk at a combined 5 m/s. Space hops. Upward thrust (R) releases the grip and launches, and K also launches.
 Hold Shift for the shared chase camera. R/F controls vertical thrust in free flight.
 The mecha attaches automatically within 2 m above the outlined deck (or up
 to 1 m below its support plane), at up to 23 m/s relative to the contact point
 while descending or hovering. The regular upright descent works with F held. Walking stops at the test-area edge.
+Hold a movement key during the hop to clear low deck details. The hop rises
+3 m, lasts 0.9 s, and lands automatically within the marked deck.
 This first integration is limited to the ordinary battle mission. Mecha mouse
 input uses direct look deltas, consumed once per fixed step. Movement uses
 independent WASD and vertical commands. The shared flight presentation selects
