@@ -103,7 +103,7 @@
             progress = Math.max(0,Math.min(1,progress+Math.max(0,dt)*(held?2.5:-3.5)));
             if(!progress)return;
             var amount=progress*progress*(3-2*progress);
-            var own=view.state, units=DW.sim.METERS_PER_UNIT;
+            var own=view.state.mechaBody?Object.assign({},view.state,view.state.mechaBody):view.state, units=DW.sim.METERS_PER_UNIT;
             // Slide in the ship's frame without pitching away from the cockpit bearing.
             // A small lift reveals the hull while limiting nearby-target parallax.
             var lift=18, retreat=75, up=own.up, back=own.back, right=own.right;

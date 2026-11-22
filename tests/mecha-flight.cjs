@@ -14,6 +14,15 @@ assert.ok(Math.abs(state.back[2]-beforeAim[2])>.2,'mouse elevation changes aim d
 const aim=state.back.slice();
 DW.flightSim.stepInput(craft,demand({side:1}),1/120);
 assert.deepEqual(state.back,aim,'neutral mouse demand stops turning');
+const split=DW.arcade.create(0);split.throttle=1;
+DW.arcade.step(split,p,demand({lookDelta:[0,1],throttleRate:1}),1/120);
+assert.ok(Math.abs(split.back[0])>.8,'aim responds immediately');
+assert.ok(Math.abs(split.mechaBody.back[0])<.02,'chassis turns at its own rate');
+assert.ok(Math.abs(split.velocity[0])<1e-9&&split.velocity[1]>24,'thrust follows chassis');
+const alignment=()=>split.back.reduce((sum,v,i)=>sum+v*split.mechaBody.back[i],0);
+assert.ok(alignment()<.6);
+for(let i=0;i<120;i++)DW.arcade.step(split,p,demand(),1/120);
+assert.ok(alignment()>.999,'chassis catches stopped aim');
 assert.equal(DW.arcade.profiles.some(p=>p.mecha),false,'fighter catalog unchanged');
 const session=DW.flightSession.create({seed:1729,terrainHit:()=>null,visibilityHit:()=>null});session.reset({mode:'training',enabled:false,profile:p});
 const config={profile:p,weapon:DW.retailWeapons[0]};session.advance(.25,demand({throttleRate:1}),config);assert.ok(Math.abs(Math.hypot(...session.snapshot().state.velocity)-25)<1e-9);session.advance(.1,demand(),config);assert.equal(Math.hypot(...session.snapshot().state.velocity),0);

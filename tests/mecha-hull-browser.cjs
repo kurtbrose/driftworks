@@ -17,5 +17,9 @@ const assert=require('node:assert/strict'),{chromium}=require(require.resolve('p
  const aimedPitch=await p.evaluate(()=>hullTest.view().state.hullGrip.pitch);
  await p.waitForTimeout(150);
  assert.equal(await p.evaluate(()=>hullTest.view().state.hullGrip.pitch),aimedPitch,'mouse delta is consumed once');
- assert.equal(await p.evaluate(()=>document.body.classList.contains('tactical-view')),false);await p.keyboard.down('Shift');await p.waitForFunction(()=>document.body.classList.contains('tactical-view'));await p.keyboard.up('Shift');await p.waitForFunction(()=>!document.body.classList.contains('tactical-view'));await p.keyboard.press('Escape');await p.waitForTimeout(50);const eye=await p.evaluate(()=>hullTest.view().state.eye.slice());await p.waitForTimeout(100);assert.deepEqual(await p.evaluate(()=>hullTest.view().state.eye),eye);assert.deepEqual(errors,[]);console.log('Production hull walk, launch, no distant snap, descent, reattach, view toggle and pause passed.');
+ assert.equal(await p.evaluate(()=>document.body.classList.contains('tactical-view')),false);await p.keyboard.down('Shift');await p.waitForFunction(()=>document.body.classList.contains('tactical-view'));await p.keyboard.up('Shift');await p.waitForFunction(()=>!document.body.classList.contains('tactical-view'));await p.evaluate(()=>{const grip=hullTest.view().state.hullGrip;grip.point=[-140.2,0,38];grip.heading=[1,0,0];});
+ await p.keyboard.down('w');await p.keyboard.press('Space');
+ await p.waitForFunction(()=>!hullTest.view().state.hullGrip);
+ await p.keyboard.up('w');
+ await p.keyboard.press('Escape');await p.waitForTimeout(50);const eye=await p.evaluate(()=>hullTest.view().state.eye.slice());await p.waitForTimeout(100);assert.deepEqual(await p.evaluate(()=>hullTest.view().state.eye),eye);assert.deepEqual(errors,[]);console.log('Production hull walk, launch, no distant snap, descent, reattach, view toggle and pause passed.');
  }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

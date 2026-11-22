@@ -18,4 +18,14 @@ frame.position[0]+=10/U;frame.heading+=.01;DW.flightMechaHull.step(state,{...inp
 DW.flightMechaHull.launch(state);assert.equal(state.hullGrip.phase,'launching');DW.flightMechaHull.step(state,{...input,throttleRate:0},1/120,env);assert.ok(Math.abs(state.velocity[1])>1,'launch inherits turning-point velocity');for(let i=0;i<56;i++)DW.flightMechaHull.step(state,{...input,throttleRate:0},1/120,env);assert.equal(state.hullGrip,undefined);assert.equal(DW.flightMechaHull.tryAttach(state,env,9),false);state.eye[2]-=5.5/U;state.velocity=[40,0,-1];assert.equal(DW.flightMechaHull.tryAttach(state,env,9),false,'fast pass');
 state.velocity=[0,0,5];assert.equal(DW.flightMechaHull.tryAttach(state,env,9),false,'moving away');
 state.velocity=[0,0,-15];assert.ok(DW.flightMechaHull.tryAttach(state,env,9),'controlled descent');
+const edge=deck.query(frame,DW.flightMechaHull.world(frame,[-140.1,0,80]),DW.flightMechaHull.world(frame,[-140.1,0,0]));
+state.back=[-Math.cos(frame.heading),-Math.sin(frame.heading),0];
+DW.flightMechaHull.attach(state,edge,frame,9);
+DW.flightMechaHull.step(state,input,1/30,env);
+assert.ok(state.hullGrip,'walking stops at the edge');
+DW.flightMechaHull.hop(state);
+DW.flightMechaHull.step(state,input,1/30,env);
+assert.equal(state.hullGrip,undefined,'hopping over the edge releases the grip');
+assert.equal(DW.flightMechaHull.tryAttach(state,env,9),false,'outside the deck');
+DW.flightMechaHull.attach(state,edge,frame,9);
 DW.flightMechaHull.launch(state);frame.integrity=0;DW.flightMechaHull.step(state,input,1/120,env);assert.equal(state.hullGrip,undefined);assert.doesNotThrow(()=>JSON.stringify(state));console.log('Hull support and armor contact, walking distance, moving/turning anchor, launch, reattach and destroyed-owner release passed.');

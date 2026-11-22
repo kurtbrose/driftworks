@@ -32,7 +32,7 @@
         return {query:query,armorQuery:armorQuery,triangles:triangles.length};
     }
     /** @param {State} state @param {Surface} surface @param {Frame} frame @param {number} height */
-    function attach(state,surface,frame,height){var forward=scale(state.back,-1),n=surface.normal,tangent=unit(sub(forward,scale(n,dot(forward,n))));state.hullGrip={owner:surface.owner,point:surface.localPoint.slice(),normal:surface.localNormal.slice(),heading:rotate(tangent,-frame.heading),pitch:0,phase:'attached',launchTime:0,distance:0,height:height,speed:0};state.eye=add(surface.point,scale(n,height/U));state.right=unit(cross(tangent,n));state.up=n.slice();state.back=scale(tangent,-1);state.velocity=velocityAt(frame,surface.localPoint);state.ramp=[0,0,0];state.throttle=0;}
+    function attach(state,surface,frame,height){delete state.mechaBody;var forward=scale(state.back,-1),n=surface.normal,tangent=unit(sub(forward,scale(n,dot(forward,n))));state.hullGrip={owner:surface.owner,point:surface.localPoint.slice(),normal:surface.localNormal.slice(),heading:rotate(tangent,-frame.heading),pitch:0,phase:'attached',launchTime:0,distance:0,height:height,speed:0};state.eye=add(surface.point,scale(n,height/U));state.right=unit(cross(tangent,n));state.up=n.slice();state.back=scale(tangent,-1);state.velocity=velocityAt(frame,surface.localPoint);state.ramp=[0,0,0];state.throttle=0;}
     /** @param {State} state @param {Environment} environment @param {number} height */
     function tryAttach(state,environment,height){
         if(state.hullGrip)return false;
@@ -73,6 +73,12 @@
         var yaw=(input.yaw||0)*dt*1.3+(dt?input.lookDelta?.[1]||0:0);forward=unit(add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw))));right=unit(cross(forward,n));grip.heading=rotate(forward,-frame.heading);grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt+(dt?input.lookDelta?.[0]||0:0)));
         var thrust=input.stop?0:input.throttle===null?input.throttleRate:input.throttle,side=input.stop?0:input.side||0,norm=Math.max(1,Math.hypot(thrust,side)),move=scale(add(scale(forward,thrust/norm),scale(right,side/norm)),grip.hopTime===undefined?5:9),point=world(frame,grip.point),next=add(point,scale(move,dt/U));
         var surface=environment.query(frame,add(next,scale(n,2/U)),sub(next,scale(n,3/U)));grip.speed=0;
+        if(!surface&&grip.hopTime!==undefined){
+            state.eye=add(next,scale(n,(grip.height+lift)/U));
+            state.velocity=add(add(velocityAt(frame,local(frame,next)),move),scale(n,verticalSpeed));
+            delete state.hullGrip;
+            return;
+        }
         if(surface&&dot(surface.normal,n)>.96&&Math.abs(dot(sub(surface.point,point),n))*U<1.5){grip.point=surface.localPoint;grip.normal=surface.localNormal;point=surface.point;n=surface.normal;grip.speed=Math.hypot(...move);grip.distance+=grip.speed*dt;}
         state.eye=add(point,scale(n,(grip.height+lift)/U));state.velocity=add(add(velocityAt(frame,grip.point),grip.speed?move:[0,0,0]),scale(n,verticalSpeed));state.ramp=[0,0,0];state.throttle=0;
         grip.footHeights=[-1,1].map(function(side,i){var cycle=(grip.distance/4+i*.5)%1,stride=grip.speed?(cycle<.5?-1+cycle*4:3-cycle*4):0,foot=add(point,scale(add(scale(right,side*1.1),scale(forward,stride)),1/U)),hit=environment.footQuery&&environment.footQuery(frame,add(foot,scale(n,4/U)),sub(foot,scale(n,3/U)));return hit?Math.max(-.8,Math.min(2,dot(sub(hit.point,point),n)*U)):0;});

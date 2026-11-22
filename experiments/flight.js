@@ -146,7 +146,7 @@
     }, function (w) {
         session.setWorld(w);
     });
-    var mechaModuleUrl='../studies/mecha-flight.js?v=89d6f713a039';
+    var mechaModuleUrl='../studies/mecha-flight.js?v=23ca6a00569d';
     var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').FlightView)=>import('./types').Batch[];bodyBatches:(view:import('./types').FlightView)=>import('./types').Batch[];npcBatches:(view:import('./types').FlightView)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
     if(mechaMode&&mechaArt){
@@ -260,7 +260,7 @@
         option.textContent = p.name;
         select.appendChild(option);
     });
-    if(mechaMode){var mechaFooter=document.querySelector('footer');if(mechaFooter)mechaFooter.textContent='MECHA / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Q/E roll · Space fire · release to stop';select.disabled=true;select.options[0].textContent='Kestrel mecha prototype';get('watch-panel').hidden=true;var mechaHint=document.querySelector('#launch > p');if(mechaHint)mechaHint.textContent='Mecha / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Space fire · release to stop · no boost';}
+    if(mechaMode){var mechaFooter=document.querySelector('footer');if(mechaFooter)mechaFooter.textContent='MECHA / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · Q/E roll · left click fires · release to stop';select.disabled=true;select.options[0].textContent='Kestrel mecha prototype';get('watch-panel').hidden=true;var mechaHint=document.querySelector('#launch > p');if(mechaHint)mechaHint.textContent='Mecha / hold W forward 25 m/s · S reverse 15 · A/D strafe 15 · R/F vertical 15 · mouse/arrows aim · left click fires · release to stop · no boost';}
     if(hullTrial){get('combat-toggle').disabled=true;document.title='Hull walking / Driftworks';var hullHeading=document.querySelector('header h1');if(hullHeading)hullHeading.textContent='HULL WALK / FLIGHT TRANSITION';var hullHint=document.querySelector('#launch > p');if(hullHint)hullHint.textContent='W/S and A/D walk at 5 m/s · Space hops · R launches or ascends · F descends · approach the outlined deck slowly to land automatically · hold Shift for chase view';}
     var gunSelect = get('gun');
     var diagnostics = DW.flightDiagnostics.mount();
@@ -522,6 +522,7 @@
     }
     var controls = DW.flightControls.mount(host, {
         directMouseLook:mechaMode,
+        spaceFires:!mechaMode,
         restart:function(){reset();resume();},
         pause: pause, resume: resume, captureFailure: captureFailure,
         keepFlyingOnBlur:function(){return !!multiplayer&&multiplayer.aiActive();},

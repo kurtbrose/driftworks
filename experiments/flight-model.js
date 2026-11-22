@@ -75,6 +75,29 @@
             tau = distance / 3;
         return tau < .0001 ? target : target + (current - target) * Math.exp(-dt / tau);
     }
+    /** @param {FlightState} state @param {number} dt */
+    function followMechaAim(state,dt){
+        const body=state.mechaBody;
+        if(!body)return;
+        const crossAxis=cross(body.back,state.back);
+        const axisLength=Math.hypot(...crossAxis);
+        const separation=Math.atan2(axisLength,dot(body.back,state.back));
+        const axis=axisLength>1e-8?unit(crossAxis):body.up;
+        // Leave a wide aiming cone while keeping the weapon in front of the chassis.
+        const excess=Math.max(0,separation-75*Math.PI/180);
+        if(excess){
+            state.back=rotate(state.back,axis,-excess);
+            state.up=rotate(state.up,axis,-excess);
+            state.right=rotate(state.right,axis,-excess);
+        }
+        const turn=Math.min(separation-excess,1.15*dt);
+        body.back=rotate(body.back,axis,turn);
+        body.up=rotate(body.up,axis,turn);
+        const roll=Math.atan2(dot(cross(body.up,state.up),body.back),dot(body.up,state.up));
+        body.up=rotate(body.up,body.back,Math.max(-dt,Math.min(dt,roll)));
+        body.right=unit(cross(body.up,body.back));
+        body.up=unit(cross(body.back,body.right));
+    }
     /** @param {FlightState} state @param {Profile} p @param {FlightInput} input @param {number} dt */
     function step(state, p, input, dt) {
         if(p.mecha&&state.hullGrip){state.throttle=0;return state;}
@@ -82,9 +105,11 @@
         if (!dt)
             return state;
         var before=state.curvature?state.eye.slice():null;
-        var forward = state.back.map(function (x) {
+        if(p.mecha&&!state.mechaBody)state.mechaBody={right:state.right,up:state.up,back:state.back};
+        const movement=p.mecha&&state.mechaBody?state.mechaBody:state;
+        var forward = movement.back.map(function (x) {
             return -x;
-        }), basis = [state.right, state.up, forward];
+        }), basis = [movement.right, movement.up, forward];
         var max = input.boost ? p.afterburnerVelocity : p.maxVelocity;
         // Maneuvering velocities are m/s, independent of retail profile strafe limits.
         // Normalize diagonals and combined keyboard/pad demands to a 5 m/s target.
@@ -146,7 +171,8 @@
         state.back = unit(state.back);
         state.right = unit(cross(state.up, state.back));
         state.up = unit(cross(state.back, state.right));
-        if (maneuvering) {
+        if(p.mecha)followMechaAim(state,dt);
+        if (maneuvering&&!p.mecha) {
             // Carry controlled sideways components into the newly turned frame;
             // otherwise forward momentum immediately reintroduces an opposing slip.
             var backSpeed = dot(state.velocity, state.back);
