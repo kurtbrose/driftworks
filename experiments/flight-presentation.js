@@ -209,6 +209,8 @@
         var scene = DW.scene3d.create(host, getWorld, setWorld, { study: true, viewer: false, flight: true });
         /** @type {import('./types').Images} */
         var shipImages = new Map();
+        /** @type {{exterior:(view:FlightView)=>Batch[],interior:(view:FlightView)=>Batch[]}|null} */
+        var playerArt=null;
         var calibration = /** @type {Batch[]} */ ([]);
         var burns = /** @type {WeakMap<Vector, Batch[]>} */ (new WeakMap());
         var crewKey = '', crewPoses = DW.miningStudyCrew && DW.miningStudyCrew.poses, crews = /** @type {Batch[]} */ ([]);
@@ -299,7 +301,12 @@
             var linked=!!(combat.wormholes&&combat.wormholes.length);
             var regions=DW.flightMissions.resolve(combat.mode).sky.wormhole?[0,1]:linked?[...new Set((combat.wormholes||[]).flatMap(function(link){return link.mouths.map(function(m){return m.space;});}))]:[state.region||0],objectWarp=linked||regions.length>1&&(DW.flightMissions.resolve(combat.mode).sky.thinShell||liveShipImages||!shipStretching||typeof location!=='undefined'&&new URLSearchParams(location.search).get('bridgeGeometry')==='objects');
             var livingArt = /** @type {ArtCraft[]} */ (DW.flightSim.alive(combat)).concat(combat.wrecks), actorBatches = /** @type {Batch[]} */ ([]);
-            if (view.observerCraft) livingArt.push(view.observerCraft);
+            if(playerArt){
+                const batches=view.observerCraft?playerArt.exterior(view):view.camera?[]:playerArt.interior(view);
+                actorBatches.push(...batches);
+            }else if(view.observerCraft){
+                livingArt.push(view.observerCraft);
+            }
             livingArt=livingArt.filter(function(c){return !('id' in c&&typeof c.id==='string'&&c.id.startsWith('mecha-defender-'));});
             var groups=/** @type {{team:string;region:number;craft:ArtCraft[]}[]} */([]);
             ['ally','enemy'].forEach(function(team){regions.forEach(function(region){var list=livingArt.filter(function(c){return (c.team||'enemy')===team&&(c.pose.region||0)===region;});if(objectWarp)list.forEach(function(c){groups.push({team:team,region:region,craft:[c]});});else groups.push({team:team,region:region,craft:list});});});
@@ -435,7 +442,7 @@
         function renderStats() {
             return { scene: scene.getRenderStats(), sky: skybox.getRenderStats() };
         }
-        return {setAnimationLoop:scene.setFlightAnimationLoop,vrOverlay:/** @param {number} [hitFlash] */function(hitFlash){var vr=DW.flightVr&&DW.flightVr.forHost(host),canvas=document.querySelector('canvas.gpu-flight-hud');if(vr&&canvas instanceof HTMLCanvasElement)vr.overlay(canvas,hitFlash);},setShipStretching:/** @param {boolean} enabled */function(enabled){liveShipImages=true;shipStretching=enabled;scene.setStudyShipStretching(enabled);},setShieldPreview:/** @param {number[]|null} waves */function(waves){shieldPreview=waves;},setCalibration:/** @param {Batch[]} batches */function(batches){calibration=batches;},setShieldOptics:/** @param {number|null} degrees @param {boolean} glow */function(degrees,glow){shieldDegrees=degrees;shieldGlow=glow;},injectShieldHit:function(){shieldTest=shieldTime-.12;},shieldSummary:function(){return {visible:shieldVisible,waves:shieldWaves,visibleWave:shieldVisibleWave};},completeFrame:function(){scene.completeFrame();},setShields:/** @param {boolean} enabled */function(enabled){shieldEnabled=enabled;}, ready:ready, appearance: appearance, pose: pose, render: render, renderStats: renderStats, setCapital:/** @param {import('./types').AegisFlightRig|null} rig */function(rig){capital=rig;} };
+        return {setPlayerArt:function(/** @type {NonNullable<typeof playerArt>} */ art){playerArt=art;},setAnimationLoop:scene.setFlightAnimationLoop,vrOverlay:/** @param {number} [hitFlash] */function(hitFlash){var vr=DW.flightVr&&DW.flightVr.forHost(host),canvas=document.querySelector('canvas.gpu-flight-hud');if(vr&&canvas instanceof HTMLCanvasElement)vr.overlay(canvas,hitFlash);},setShipStretching:/** @param {boolean} enabled */function(enabled){liveShipImages=true;shipStretching=enabled;scene.setStudyShipStretching(enabled);},setShieldPreview:/** @param {number[]|null} waves */function(waves){shieldPreview=waves;},setCalibration:/** @param {Batch[]} batches */function(batches){calibration=batches;},setShieldOptics:/** @param {number|null} degrees @param {boolean} glow */function(degrees,glow){shieldDegrees=degrees;shieldGlow=glow;},injectShieldHit:function(){shieldTest=shieldTime-.12;},shieldSummary:function(){return {visible:shieldVisible,waves:shieldWaves,visibleWave:shieldVisibleWave};},completeFrame:function(){scene.completeFrame();},setShields:/** @param {boolean} enabled */function(enabled){shieldEnabled=enabled;}, ready:ready, appearance: appearance, pose: pose, render: render, renderStats: renderStats, setCapital:/** @param {import('./types').AegisFlightRig|null} rig */function(rig){capital=rig;} };
     }
     DW.flightPresentation = { mount: mount, model: model, tetherGeometry: tetherGeometry, tetherSpin: tetherSpin, ohioSignGeometry:ohioSignGeometry };
 }());

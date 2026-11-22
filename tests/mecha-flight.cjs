@@ -8,6 +8,12 @@ for(const [input,speed] of [[{throttleRate:1},25],[{throttleRate:-1},15],[{side:
  DW.flightSim.stepInput(craft,demand(),1/120);assert.equal(Math.hypot(...state.velocity),0,'release stops');
 }
 const state=DW.arcade.create(0),craft=DW.flightSim.createCraft('mecha',state,'ally');craft.profile=p;DW.flightSim.stepInput(craft,demand({throttleRate:1,side:1,vertical:1}),1/120);assert.ok(Math.abs(state.ramp[2]-25)<1e-9);assert.ok(Math.abs(Math.hypot(state.ramp[0],state.ramp[1])-15)<1e-9);
+const beforeAim=state.back.slice();
+DW.flightSim.stepInput(craft,demand({lookDelta:[.25,0],side:1}),1/120);
+assert.ok(Math.abs(state.back[2]-beforeAim[2])>.2,'mouse elevation changes aim during strafe');
+const aim=state.back.slice();
+DW.flightSim.stepInput(craft,demand({side:1}),1/120);
+assert.deepEqual(state.back,aim,'neutral mouse demand stops turning');
 assert.equal(DW.arcade.profiles.some(p=>p.mecha),false,'fighter catalog unchanged');
 const session=DW.flightSession.create({seed:1729,terrainHit:()=>null,visibilityHit:()=>null});session.reset({mode:'training',enabled:false,profile:p});
 const config={profile:p,weapon:DW.retailWeapons[0]};session.advance(.25,demand({throttleRate:1}),config);assert.ok(Math.abs(Math.hypot(...session.snapshot().state.velocity)-25)<1e-9);session.advance(.1,demand(),config);assert.equal(Math.hypot(...session.snapshot().state.velocity),0);

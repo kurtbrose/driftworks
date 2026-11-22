@@ -106,9 +106,23 @@
             var own=view.state, units=DW.sim.METERS_PER_UNIT;
             // Slide in the ship's frame without pitching away from the cockpit bearing.
             // A small lift reveals the hull while limiting nearby-target parallax.
-            var lift=18/units, retreat=75/units;
-            var eye=own.eye.map(function(v,i){return v+amount*(own.up[i]*lift+own.back[i]*retreat);});
-            view.camera={eye:eye,right:own.right.slice(),up:own.up.slice(),back:own.back.slice(),region:own.region||0};
+            var lift=18, retreat=75, up=own.up, back=own.back, right=own.right;
+            if(own.hullGrip){
+                // Pull away along the deck normal even when the pilot aims upwards.
+                const pitch=own.hullGrip.pitch;
+                const normal=own.up.map((v,i)=>v*Math.cos(pitch)-own.back[i]*Math.sin(pitch));
+                const tangent=[right[1]*normal[2]-right[2]*normal[1],right[2]*normal[0]-right[0]*normal[2],right[0]*normal[1]-right[1]*normal[0]];
+                lift=32;retreat=30;
+                const angle=Math.atan2(lift,retreat)*amount;
+                up=normal.map((v,i)=>v*Math.cos(angle)-tangent[i]*Math.sin(angle));
+                back=tangent.map((v,i)=>v*Math.cos(angle)+normal[i]*Math.sin(angle));
+                const eye=own.eye.map((v,i)=>v+amount*(normal[i]*lift+tangent[i]*retreat)/units);
+                view.camera={eye,right:right.slice(),up,back,region:own.region||0};
+                if(amount>.35)view.observerCraft=Object.assign({},view.combat.player,{pose:own});
+                return;
+            }
+            var eye=own.eye.map(function(v,i){return v+amount*(up[i]*lift+back[i]*retreat)/units;});
+            view.camera={eye:eye,right:right.slice(),up:up.slice(),back:back.slice(),region:own.region||0};
             if(Math.hypot.apply(null,eye.map(function(v,i){return v-own.eye[i];}))>25/units)view.observerCraft=Object.assign({},view.combat.player,{pose:own});
         };
     }

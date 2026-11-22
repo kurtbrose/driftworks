@@ -34,13 +34,26 @@
     /** @param {State} state @param {Surface} surface @param {Frame} frame @param {number} height */
     function attach(state,surface,frame,height){var forward=scale(state.back,-1),n=surface.normal,tangent=unit(sub(forward,scale(n,dot(forward,n))));state.hullGrip={owner:surface.owner,point:surface.localPoint.slice(),normal:surface.localNormal.slice(),heading:rotate(tangent,-frame.heading),pitch:0,phase:'attached',launchTime:0,distance:0,height:height,speed:0};state.eye=add(surface.point,scale(n,height/U));state.right=unit(cross(tangent,n));state.up=n.slice();state.back=scale(tangent,-1);state.velocity=velocityAt(frame,surface.localPoint);state.ramp=[0,0,0];state.throttle=0;}
     /** @param {State} state @param {Environment} environment @param {number} height */
-    function tryAttach(state,environment,height){if(state.hullGrip)return false;for(const frame of environment.frames()){var n=[0,0,1],feet=sub(state.eye,scale(n,height/U)),surface=environment.query(frame,add(feet,scale(n,1/U)),sub(feet,scale(n,2/U)));if(surface&&Math.hypot(...sub(state.velocity,velocityAt(frame,surface.localPoint)))<=18){attach(state,surface,frame,height);return true;}}return false;}
+    function tryAttach(state,environment,height){
+        if(state.hullGrip)return false;
+        const up=[0,0,1],feet=sub(state.eye,scale(up,height/U));
+        for(const frame of environment.frames()){
+            const surface=environment.query(frame,add(feet,scale(up,1/U)),sub(feet,scale(up,2/U)));
+            if(!surface)continue;
+            const relative=sub(state.velocity,velocityAt(frame,surface.localPoint));
+            // Allow a full 15 m/s descent beside the normally cruising capital.
+            if(dot(relative,surface.normal)>.01||Math.hypot(...relative)>23)continue;
+            attach(state,surface,frame,height);
+            return true;
+        }
+        return false;
+    }
     /** @param {State} state */function launch(state){if(state.hullGrip&&state.hullGrip.phase==='attached'){state.hullGrip.phase='launching';state.hullGrip.launchTime=.45;}}
     /** @param {State} state @param {import('../experiments/types').Demand} input @param {number} dt @param {Environment} environment */
     function step(state,input,dt,environment){const grip=state.hullGrip;if(!grip)return;const frame=environment.frames().find(function(f){return f.id===grip.owner&&f.integrity>0;});if(!frame){delete state.hullGrip;return;}
         var n=rotate(grip.normal,frame.heading),forward=rotate(grip.heading,frame.heading),right=unit(cross(forward,n));
         if(grip.phase==='launching'){if(grip.launchTime<=0){delete state.hullGrip;return;}grip.launchTime-=dt;state.velocity=add(velocityAt(frame,grip.point),scale(n,15));state.eye=add(state.eye,scale(state.velocity,dt/U));grip.speed=0;return;}
-        var yaw=(input.yaw||0)*dt*1.3;forward=unit(add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw))));right=unit(cross(forward,n));grip.heading=rotate(forward,-frame.heading);grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt));
+        var yaw=(input.yaw||0)*dt*1.3+(dt?input.lookDelta?.[1]||0:0);forward=unit(add(scale(forward,Math.cos(yaw)),scale(right,-Math.sin(yaw))));right=unit(cross(forward,n));grip.heading=rotate(forward,-frame.heading);grip.pitch=Math.max(-.55,Math.min(.55,grip.pitch+(input.pitch||0)*dt+(dt?input.lookDelta?.[0]||0:0)));
         var thrust=input.stop?0:input.throttle===null?input.throttleRate:input.throttle,side=input.stop?0:input.side||0,norm=Math.max(1,Math.hypot(thrust,side)),move=scale(add(scale(forward,thrust/norm),scale(right,side/norm)),5),point=world(frame,grip.point),next=add(point,scale(move,dt/U));
         var surface=environment.query(frame,add(next,scale(n,2/U)),sub(next,scale(n,3/U)));grip.speed=0;
         if(surface&&dot(surface.normal,n)>.96&&Math.abs(dot(sub(surface.point,point),n))*U<1.5){grip.point=surface.localPoint;grip.normal=surface.localNormal;point=surface.point;n=surface.normal;grip.speed=Math.hypot(...move);grip.distance+=grip.speed*dt;}

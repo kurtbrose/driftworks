@@ -137,7 +137,7 @@
         var axes = [state.right, state.up, state.back];
         goals.forEach(function (goal, i) {
             state.rates[i] = goal + (state.rates[i] - goal) * Math.exp(-dt / p.rotdamp);
-            var axis = axes[i].slice(), angle = state.rates[i] * dt;
+            var axis = axes[i].slice(), angle = state.rates[i] * dt + (p.mecha ? input.lookDelta?.[i] || 0 : 0);
             state.right = rotate(state.right, axis, angle);
             state.up = rotate(state.up, axis, angle);
             state.back = rotate(state.back, axis, angle);

@@ -241,7 +241,15 @@
                 });
             });
         }
+        var lookDelta=[0,0];
+        function takeLookDelta(){
+            if(!actions.directMouseLook)return undefined;
+            var delta=lookDelta;
+            lookDelta=[0,0];
+            return delta;
+        }
         function clear() {
+            lookDelta=[0,0];
             stopRumble();
             lastWPress = -Infinity; doubleWBoost = false;
             clearTouch();
@@ -543,6 +551,15 @@
             delete keys['mouse' + e.button];
         });
         document.addEventListener('mousemove', function (e) {
+            if(actions.directMouseLook&&inputMode.value==='mouse'){
+                if(!actions.isPaused()&&(document.pointerLockElement===host||uncapturedMouse&&host.contains(/** @type {Node} */(e.target)))){
+                    mouseActive=true;
+                    const radiansPerPixel=.003*Number(sensitivity.value);
+                    lookDelta[0]-=e.movementY*radiansPerPixel;
+                    lookDelta[1]-=e.movementX*radiansPerPixel;
+                }
+                return;
+            }
             if(!actions.isPaused()&&uncapturedMouse&&inputMode.value==='mouse'){
                 var rect=host.getBoundingClientRect();
                 if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
@@ -689,15 +706,15 @@
             }
             if (!actions.isPaused() && controls.lock && !previousButtons.lock) actions.toggleTargetLock();
             previousButtons = { bank: controls.bank, lock: controls.lock, pause: controls.pause };
-            var look = inputMode.value === 'mouse' && mouseActive ? input.stickDemand(mouse, .08, steeringPreset.value === 'medium-soft' ? 1.6 : 1) : [0, 0];
+            var look = !actions.directMouseLook && inputMode.value === 'mouse' && mouseActive ? input.stickDemand(mouse, .08, steeringPreset.value === 'medium-soft' ? 1.6 : 1) : [0, 0];
             var wBoost = !!keys.KeyW && !keys.KeyS && !keys.KeyX && !actions.isPaused() && (doubleWBoost || (currentThrottle || 0) >= 1);
             return { throttle: wBoost ? 1 : controls.throttle, throttleRate: axis('KeyW', 'KeyS') + controls.throttleRate, stop: keys.KeyX, pitch: axis('ArrowUp', 'ArrowDown') + look[0] + controls.pitch, yaw: axis('ArrowLeft', 'ArrowRight') + look[1] + controls.yaw, roll: axis('KeyQ', 'KeyE') + controls.roll, side: axis('KeyD', 'KeyA') + (controls.side || 0), vertical: axis('KeyR', 'KeyF') + (controls.vertical || 0), boost: wBoost || controls.boost || (!keys.KeyS && !keys.KeyX && !actions.isPaused() && forwardBoost(controls.throttleRate,currentThrottle)), secondary:!!(keys.KeyB || keys.mouse2 || controls.secondary), countermeasure:!!(keys.KeyH || controls.countermeasure), nextMissileBank:!!(keys.KeyM || controls.nextMissileBank), fire: keys.Space || keys.mouse0 || controls.fire };
         }
         function view() {
             if(vr&&vr.active())return {mouse:[0,0],inputMode:'controller',tactical:false,uncapturedMouse:false,stickRange:stickRange(),showMouseStick:false};
-            return { tactical: !!(keys.ShiftLeft || keys.ShiftRight) && !actions.isPaused(), mouse: mouse, inputMode: inputMode.value, uncapturedMouse:uncapturedMouse, stickRange: stickRange(), showMouseStick: mouseActive && inputMode.value === 'mouse' };
+            return { tactical: !!(keys.ShiftLeft || keys.ShiftRight) && !actions.isPaused(), mouse: mouse, inputMode: inputMode.value, uncapturedMouse:uncapturedMouse, stickRange: stickRange(), showMouseStick: !actions.directMouseLook && mouseActive && inputMode.value === 'mouse' };
         }
-        return { haptics: haptics, sample: sample, view: view, clear: clear, resetButtons: resetButtons, capture: capture, startUncaptured:startUncaptured, release: release };
+        return { takeLookDelta:takeLookDelta, haptics: haptics, sample: sample, view: view, clear: clear, resetButtons: resetButtons, capture: capture, startUncaptured:startUncaptured, release: release };
     }
     DW.flightControls = { mount: mount };
 }());

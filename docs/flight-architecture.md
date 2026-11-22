@@ -60,12 +60,16 @@ combat budget. Raw captures and measurements are ignored under `output/mecha-ai/
 
 Open `experiments/flight.html?mission=battle&craft=mecha&hullWalk=1`. This trial
 starts attached to a dorsal section of the moving allied capital, with combat
-disabled and a chase camera. W/S and A/D walk at a combined 5 m/s; K launches,
-J attaches, C toggles chest/chase view, and normal R/F vertical thrust works
-in free flight. Land with the nominal feet within 2 m above the outlined test
-section (or at most 1 m below its support plane) and relative speed at most
-18 m/s; release thrust before attaching. Walking stops at the test-area edge.
-This first integration is limited to the ordinary battle mission.
+disabled and the chest view. W/S and A/D walk at a combined 5 m/s; K launches,
+Hold Shift for the shared chase camera. R/F controls vertical thrust in free flight.
+The mecha attaches automatically within 2 m above the outlined deck (or up
+to 1 m below its support plane), at up to 23 m/s relative to the contact point
+while descending or hovering. The regular upright descent works with F held. Walking stops at the test-area edge.
+This first integration is limited to the ordinary battle mission. Mecha mouse
+input uses direct look deltas, consumed once per fixed step. Movement uses
+independent WASD and vertical commands. The shared flight presentation selects
+the player exterior during Shift pullback and the chest view on release.
+While attached, arm IK tracks gun elevation and adds a small walking sway.
 
 `src/flight-mecha-hull.js` owns the attachment state machine and numeric queries.
 Optional `FlightState.hullGrip` stores owner ID, contact point/normal and heading
@@ -94,7 +98,7 @@ state, and pausing stops both walking and carrier motion.
 
 Focused checks: `node tests/mecha-hull.cjs` and the development-only
 `node tests/mecha-hull-browser.cjs` with the loopback server and Playwright.
-The latter exercises actual walk/launch/descent/reattach keys in the production
+The latter exercises actual walk and launch controls and automatic landing in the production
 capital scene. Captures live under ignored `output/mecha-hull/`.
 
 This is the primary gameplay architecture for Driftworks, a 3D space flight

@@ -132,6 +132,7 @@ export type Profile = {
     gunMountSource?: {model: string; sha256: string};
 };
 export type FlightInput = {
+    lookDelta?: number[];
     side?: number;
     vertical?: number;
     pitch?: number;
@@ -147,7 +148,7 @@ export type Demand = FlightInput & {
     secondary?:boolean; countermeasure?:boolean; nextMissileBank?:boolean;
 };
 /** Complete legal control request shared by evaluation pilots and replay. */
-export type PilotInput = Required<FlightInput> & { throttle: number; fire: boolean };
+export type PilotInput = Required<Omit<FlightInput, 'lookDelta'>> & { throttle: number; fire: boolean };
 export type OpponentStyle = 'baseline'|'aggressor'|'interceptor'|'passer'|'fso-pursuit'|'fso-breaker';
 export type DuelOptions = {
     allyHull?: string; enemyHull?: string;
@@ -548,6 +549,7 @@ export type PadDemand = {
     pause: boolean;
 };
 export type ControlActions = {
+    directMouseLook?:boolean;
     keepFlyingOnBlur?:()=>boolean;
     restart?:()=>void;
     pause: () => void;
@@ -1043,6 +1045,7 @@ export type ExperimentModules = {
     flightControls: {
         mount: (host: HTMLElement, actions: ControlActions, environment?: ControlEnvironment) => {
             haptics: (dt: number, feedback: {boost?: boolean; hit?: boolean; shieldBreak?: boolean; fire?: boolean; contact?: boolean; throat?:number; transit?:boolean}) => void;
+            takeLookDelta:()=>number[]|undefined;
             sample: (currentThrottle?: number) => Demand;
             view: () => {
                 mouse: number[];
@@ -1117,6 +1120,7 @@ export type ExperimentModules = {
             vrOverlay:(hitFlash?:number)=>void;
             render: (view: FlightView, appearance: Appearance, comparison: Comparison, elapsed: number, gpuTimer?:()=>()=>void) => void;
             renderStats: () => RenderStats;
+            setPlayerArt:(art:{exterior:(view:FlightView)=>Batch[];interior:(view:FlightView)=>Batch[]})=>void;
             setShieldOptics:(degrees:number|null,glow:boolean)=>void;
             setShieldPreview:(waves:number[]|null)=>void;
             injectShieldHit:()=>void;
