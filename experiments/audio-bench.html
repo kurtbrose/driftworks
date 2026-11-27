@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio &amp; Comms · Driftworks</title>
+<link rel="icon" href="../assets/favicon.svg?v=83fbfb94936a">
+<link rel="stylesheet" href="engine-lab.css?v=7105b122a640">
+<link rel="stylesheet" href="audio-bench.css?v=62b2d2fbfa36">
+</head>
+<body><main>
+<nav aria-label="Site"><a href="../">Experiments</a><a href="../tools/mission-workshop/">Mission Workshop</a></nav>
+<h1>Audio &amp; Comms</h1>
+<div class="audio-tabs" role="tablist" aria-label="Audio benches">
+<button type="button" id="tab-engines" role="tab" aria-controls="engines" aria-selected="true">Engines</button>
+<button type="button" id="tab-voice" role="tab" aria-controls="voice" aria-selected="false" tabindex="-1">Mumble Voice</button>
+<button type="button" id="tab-radio" role="tab" aria-controls="radio" aria-selected="false" tabindex="-1">Radio Preview</button>
+</div>
+<section id="engines" role="tabpanel" aria-labelledby="tab-engines">
+<section class="transport" aria-label="Playback">
+<div><button id="start" class="primary">Start audio</button><button id="engine-stop">Stop</button><button id="sequence">Run 14-second flight test</button><button id="boost" aria-pressed="false">Afterburner off · hold B</button></div>
+<p id="engine-status" role="status">Stopped. Start audio to audition. No controller vibration.</p>
+</section>
+<section class="bench">
+<div class="instruments"><div><p class="eyebrow">LIVE ENGINE</p><h2 id="voice-name">Vanguard</h2><p id="voice-description"></p></div>
+<canvas id="scope" width="900" height="180" aria-label="Live audio spectrum"></canvas>
+<div class="meters"><span>POWER <b id="power">0%</b></span><span>BOOST <b id="boost-readout">0%</b></span><span id="stage">MANUAL</span></div>
+<label for="throttle">Throttle <output id="throttle-value">65%</output><input id="throttle" type="range" min="0" max="1" step=".01" value=".65"></label>
+<div class="pair"><label for="damage">Hull damage <output id="damage-value">0%</output><input id="damage" type="range" min="0" max="1" step=".01" value="0"></label><label for="maneuver">Maneuver load <output id="maneuver-value">0%</output><input id="maneuver" type="range" min="0" max="1" step=".01" value="0"></label></div>
+<label for="perspective">Listening position<select id="perspective"><option value="cockpit">Cockpit · transmitted vibration</option><option value="exterior">Exterior · cinematic exhaust</option></select></label>
+<p class="note">Hold B for afterburner or use the button to latch it.</p></div>
+<div class="tuning"><p class="eyebrow">MAKE IT YOURS</p><h2>Mix &amp; machinery</h2><div id="knobs"></div><p class="note">The bench previews the raw engine; flight applies its Sound balance levels. Mute layers to hear what each contributes. Mutes affect this audition only; saved tuning uses the slider values.</p></div>
+</section>
+<section class="voices"><div class="section-title"><div><p class="eyebrow">STARTING POINTS</p><h2>Eight different drives.</h2></div><p>Switch voices while running. Your throttle stays put.</p></div><div id="presets" class="presets"></div></section>
+<section class="compare"><div><p class="eyebrow">LISTEN / COMPARE / KEEP</p><h2>Dial it in.</h2><p>Capture two mixes, then switch between them at the same throttle. Save the winner for flight or share its JSON.</p><div class="buttons"><button id="store-a">Capture A</button><button id="recall-a" disabled>Hear A</button><button id="store-b">Capture B</button><button id="recall-b" disabled>Hear B</button></div><div class="buttons"><button id="apply" class="primary">Use this mix in flight</button><button id="saved">Load flight mix</button><button id="reset">Reset voice</button></div><p id="save-status" role="status">Flight tuning is stored locally in this browser. Reload the flight page after saving.</p></div>
+<div><label for="recipe">Mix recipe · JSON</label><textarea id="recipe" spellcheck="false" rows="9"></textarea><div class="buttons"><button id="export">Export current mix</button><button id="import">Import recipe</button></div><p id="recipe-status" role="status">Export a mix to copy and keep it.</p></div></section>
+<a href="flight.html">Open flight with your saved mix</a>
+</section>
+<section id="voice" class="audition" role="tabpanel" aria-labelledby="tab-voice" hidden>
+<div id="voice-view" class="audition-card">
+<h2 id="speaker">Navigator</h2>
+<span aria-hidden="true" id="mouth">━</span><p id="subtitle" class="subtitle"></p>
+<canvas id="wave" height="90" aria-label="Generated audio waveform"></canvas>
+</div>
+<div id="voice-controls">
+<div id="audition-controls" class="audition-card">
+<label for="text">Line</label>
+<textarea id="text" maxlength="600" rows="3">Control, this is Rook. Holding position. Awaiting your signal.</textarea>
+<div class="buttons"><button type="button" id="play" class="primary">Speak line</button><button type="button" id="stop">Stop</button><button type="button" id="sample">Vowel test line</button></div>
+<p id="status" role="status">Ready</p>
+<p id="stats" class="note">Enter to speak · Shift+Enter for a new line</p>
+<label for="preset">Character</label><select id="preset"></select><label for="emotion">Delivery</label><select id="emotion"><option value="neutral">Conversational</option><option value="urgent">Urgent</option><option value="hesitant">Hesitant</option></select>
+<div class="pair"><label id="channel-setting" for="channel">Channel<select id="channel"><option value="local">Clean voice</option><option value="radio">Radio</option></select></label>
+<label for="seed">Voice seed<input id="seed" type="number" value="7" step="1"></label></div>
+<details>
+<summary>Voice tuning</summary>
+<div id="controls"></div>
+</details>
+<details>
+<summary>Radio channel settings</summary>
+<label for="radio-effects">Radio effects <output id="radio-effects-value">65%</output></label>
+<input id="radio-effects" type="range" min="0" max="1" step=".01" value=".65">
+<label>Radio timing (next take) <select id="timing"><option value="2.5">Flight timing — 0.4s in / 0.6s out</option><option value="1">Short edges — 0.16s / 0.24s</option></select></label>
+<button type="button" id="test-radio">Test channel noise (6 s)</button>
+</details>
+</div>
+</div>
+</section>
+<section id="radio" class="audition" role="tabpanel" aria-labelledby="tab-radio" hidden>
+<section class="receiver"><div class="readout"><span>Crew channel</span><span id="radio-status" role="status">LOADING</span></div><canvas id="screen" width="512" height="512" aria-label="Animated speaking portrait with transmission interference"></canvas><div class="readout"><span id="signal">STANDBY</span></div><p class="subtitle" id="radio-subtitle">Ready to receive.</p>
+<div class="buttons"><button type="button" id="audio" aria-pressed="false">Mute audio</button><button type="button" id="pause" aria-pressed="false">Freeze picture</button></div>
+</section>
+<div id="radio-controls"></div>
+<div class="audition-card radio-controls">
+<label>Portrait <select id="portrait"></select></label><label>Display <select id="palette"><option value="green">Green phosphor</option><option value="amber">Amber phosphor</option><option value="mono">White monochrome</option><option value="color">Original color</option></select></label>
+<label>Scanlines <input id="scan" type="range" min="0" max="100" value="35"></label>
+<label for="monitor">Monitor level <input id="monitor" type="range" min="0" max="100" value="40"></label>
+<details><summary>Untreated portrait</summary><canvas id="original" width="256" height="256" aria-label="Unprocessed portrait"></canvas></details>
+</div>
+</section>
+</main>
+<script src="../src/asset-versions.js?v=d45487bcc8e6"></script>
+<script src="../src/engine-audio.js?v=061d71eda9b0"></script>
+<script src="engine-lab.js?v=8e1ad3e71148"></script>
+<script src="dom.js?v=c1d4287e76cd"></script>
+<script src="mumble.js?v=96c5b42f6cc2"></script>
+<script src="comms-display.js?v=2e3d8d7dcb2f"></script>
+<script src="face-blend.js?v=50dea498a8c7"></script>
+<script src="audio-bench.js?v=49f4931b42a8"></script>
+</body></html>

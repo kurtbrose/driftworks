@@ -63,7 +63,7 @@ inertia; boost has a separate fast envelope and an edge-triggered ignition.
 Sine bass, structural harmonics, an air-led turbine with quiet detuned partials
 and noise-driven pitch drift, colored exhaust, modulation and
 a 32 Hz afterburner layer share one synth in both flight and
-`experiments/engine-lab.html`. Cockpit filters the exhaust; exterior opens it up.
+`experiments/audio-bench.html#engines`. Cockpit filters the exhaust; exterior opens it up.
 Damage increases irregular modulation; maneuvering raises turbine/exhaust load.
 Impact sounds also include a 36 Hz thump.
 

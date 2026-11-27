@@ -55,7 +55,7 @@
     generation++;running=false;boost=false;keyBoost=false;sequence=-1;
     if(voice)voice.stop();if(ctx)void ctx.suspend();
     cancelAnimationFrame(animation);last=0;get('power').textContent='0%';get('boost-readout').textContent='0%';get('stage').textContent='MANUAL';
-    get('status').textContent='Stopped. No controller vibration.';boostLabel();
+    get('engine-status').textContent='Stopped. No controller vibration.';boostLabel();
   }
   function boostLabel(){var on=boost||keyBoost;button('boost').setAttribute('aria-pressed',String(on));button('boost').textContent=on?'Afterburner on':'Afterburner off · hold B';}
   async function start(){
@@ -65,8 +65,8 @@
         var Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)throw new Error('Web Audio is unavailable in this browser.');
         ctx=new Ctor();analyser=ctx.createAnalyser();analyser.fftSize=2048;var monitor=ctx.createGain();monitor.gain.value=2.6;analyser.connect(monitor).connect(ctx.destination);voice=tools.create(ctx,analyser,tuning);retune();
       }
-      await ctx.resume();if(request!==generation||document.hidden){void ctx.suspend();return;}if(running)return;running=true;last=0;get('status').textContent='Running · adjust the mix or compare a different drive.';animation=requestAnimationFrame(frame);
-    }catch(error){get('status').textContent=error instanceof Error?error.message:'Audio could not start.';}
+      await ctx.resume();if(request!==generation)return;if(document.hidden){void ctx.suspend();return;}if(running)return;running=true;last=0;get('engine-status').textContent='Running · adjust the mix or compare a different drive.';animation=requestAnimationFrame(frame);
+    }catch(error){get('engine-status').textContent=error instanceof Error?error.message:'Audio could not start.';}
   }
   /** @param {number} t */
   function frame(t){
@@ -96,7 +96,7 @@
     for(var i=0;i<80;i++){var hz=25*Math.pow(600,i/80),bin=Math.min(data.length-1,Math.round(hz*analyser.fftSize/ctx.sampleRate)),height=data[bin]/255*145;paint.fillStyle=i<20?'#f3a579':'#a6e9ca';paint.fillRect(i*11,160-height,7,height);}
     paint.fillStyle='#91a7ad';paint.font='12px monospace';paint.fillText('25 Hz / SUB',0,178);paint.fillText('TURBINE / EXHAUST',570,178);
   }
-  button('start').onclick=function(){void start();};button('stop').onclick=stop;
+  button('start').onclick=function(){void start();};button('engine-stop').onclick=stop;
   button('sequence').onclick=function(){boost=false;keyBoost=false;boostLabel();sequence=0;void start();};
   button('boost').onclick=function(){sequence=-1;boost=!boost;boostLabel();};
   ['throttle','damage','maneuver'].forEach(function(id){input(id).oninput=function(){sequence=-1;get('stage').textContent='MANUAL';get(id+'-value').textContent=Math.round(Number(input(id).value)*100)+'%';};});
@@ -110,9 +110,9 @@
   button('import').onclick=function(){try{
     /** @type {unknown} */
     var value=JSON.parse(/** @type {HTMLTextAreaElement} */(get('recipe')).value);if(!value||typeof value!=='object'||Array.isArray(value)||!('bass' in value))throw new Error('Paste an exported engine mix.');tuning=tools.normalize(/** @type {Partial<Tuning>} */(value));sync(true);get('recipe-status').textContent='Recipe loaded; values constrained to the bench ranges.';}catch(error){get('recipe-status').textContent=error instanceof Error?error.message:'Invalid recipe.';}};
-  window.addEventListener('keydown',function(e){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(e.code==='KeyB'){e.preventDefault();sequence=-1;keyBoost=true;boostLabel();}});
+  window.addEventListener('keydown',function(e){if(get('engines').hidden)return;if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(e.code==='KeyB'){e.preventDefault();sequence=-1;keyBoost=true;boostLabel();}});
   window.addEventListener('keyup',function(e){if(e.code==='KeyB'){keyBoost=false;boostLabel();}});
   window.addEventListener('blur',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop();});
-  window.addEventListener('pagehide',function(){stop();if(voice)voice.dispose();if(ctx)void ctx.close();});
+  window.addEventListener('pagehide',function(event){stop();if(!event.persisted){if(voice)voice.dispose();if(ctx)void ctx.close();}});
   sync(true);
 }());

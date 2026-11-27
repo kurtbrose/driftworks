@@ -1,0 +1,30 @@
+h1 { margin: 32px 0 24px }
+[hidden] { display: none !important }
+.audio-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px }
+.audio-tabs [aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #10231b }
+.audition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px }
+.audition-card, .receiver { background: var(--panel); border: 1px solid var(--line); padding: 20px }
+.receiver { background: #111e19; border-color: #3a5547 }
+#engines > a { display: block; margin-top: 20px }
+#radio-controls { grid-column: 2; grid-row: 1 / span 2 }
+.receiver .buttons { margin: 8px 0 0 }
+.audition label { margin-top: 12px }
+.audition small, .audition .note { color: var(--muted) }
+.audition details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px }
+.audition summary { cursor: pointer }
+.audition input[type="number"] { font: inherit; color: inherit; background: #1b272c; border: 1px solid #405359; padding: 10px; width: 100%; margin-top: 10px }
+#screen, #original { display: block; height: auto; aspect-ratio: 1 }
+#screen { background: #010704; image-rendering: pixelated; max-width: 360px; margin-inline: auto }
+#original { max-width: 160px; margin-top: 12px }
+#mouth, .readout, .subtitle { color: var(--accent); font-family: ui-monospace, monospace }
+.readout { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; font-size: 12px }
+.subtitle { min-height: 1.5em; overflow-wrap: anywhere }
+#status { color: var(--accent) }
+#stats { margin-top: 0 }
+@media (max-width: 760px) {
+  .audition { grid-template-columns: 1fr }
+  #radio-controls { grid-column: auto; grid-row: auto }
+  #screen { max-width: 190px }
+  .receiver { padding: 12px }
+  .audio-tabs button { padding-inline: 10px }
+}

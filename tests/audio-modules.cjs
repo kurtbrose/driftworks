@@ -119,6 +119,6 @@ for (const directory of ['', 'tests', 'experiments']) {
     }
   }
 }
-const lab = fs.readFileSync(path.join(root, 'experiments/engine-lab.html'), 'utf8');
+const lab = fs.readFileSync(path.join(root, 'experiments/audio-bench.html'), 'utf8');
 assert(!/src="[^"]*\/(?:audio|audio-mixer)\.js/.test(lab), 'Engine bench must remain independent of game audio');
 console.log('PASS audio modules: standalone synth, shared facade identity and all HTML dependency orders');
