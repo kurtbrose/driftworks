@@ -29,7 +29,7 @@ const {pathToFileURL}=require('node:url');
  const surfaceStudy=process.argv.includes('--surface-study'),surface=require('./lib/aegis-surface-uv.cjs');
  const surfaceUV=new Map(),structureRecords=[];
  const armorStudy=process.argv.includes('--armor-study'),armorRecords=[];
- const beltStudy=process.argv.includes('--belt-study'),beltRecords=[];
+ const beltRecords=[];
  const structureStudy=process.argv.includes('--structure-study');
  const convert=v=>[v.x*9,-v.z*9,v.y*9];
  function add(map,o,pivot){
@@ -94,7 +94,6 @@ const {pathToFileURL}=require('node:url');
    console.log('Hangar study: removed '+removedMeshes+' paint/light blocks ('+removedTriangles+' triangles), '+interiors.size+' interior finishes');return;
  }
  data.interiors=Array.from(interiors.values()).map(b=>({kind:b.kind,vertices:b.vertices,color:[.85,.85,.85],finish:{uv:b.uv,color:[.85,.85,.85],plainUV:[0,0],atlas:'hangar-v1/'+b.kind+'.png'}}));
- if(process.argv.includes('--windows-study')){const study={windows:windows.map(w=>({...w,batch:data.batches.findIndex(b=>b.color.join(',')===w.color.join(','))}))};const text='window.AegisWindowsData='+JSON.stringify(study)+';\n';const file=path.join(root,'studies/aegis-windows-data.js');if(process.argv.includes('--check')){if(fs.readFileSync(file,'utf8')!==text)throw new Error('Windows study is stale');}else fs.writeFileSync(file,text);console.log('Window study: '+windows.length+' existing apertures');return;}
  // Extract every authored viewport, including the narrower prow apertures.
  const glass={kind:'windows',vertices:[],color:[.8,.8,.8],finish:{uv:[],color:[.8,.8,.8],plainUV:[0,0],atlas:'window-atlas.png',shader:-2}},removed=new Map();
  windows.forEach((w,index)=>{
@@ -125,10 +124,6 @@ const {pathToFileURL}=require('node:url');
  for(const [index,omit] of structureOmit){const b=data.batches[index];b.vertices=b.vertices.filter((v,i)=>!omit.has(Math.floor(i/6)));surfaceUV.set(b,surfaceUV.get(b).filter((v,i)=>!omit.has(Math.floor(i/2))));if(data.surface.batches[index])data.surface.batches[index].uv=data.surface.batches[index].uv.filter((v,i)=>!omit.has(Math.floor(i/2)));}
  data.interiors.push(structure);
  const beltRanges=beltRecords.map(r=>{const batch=data.batches.indexOf(r.batch),w=removed.get(r.batch),s=structureOmit.get(batch);let start=r.start;if(w)start-=Array.from(w).filter(i=>i<r.start/6).length*6;const compact=start;if(s)start-=Array.from(s).filter(i=>i<compact/6).length*6;return {batch,start,length:r.length,vertices:r.vertices};});
- if(beltStudy){
-   const records=beltRanges;
-   fs.writeFileSync(path.join(root,'studies/aegis-belt-source.js'),'window.AegisBeltSource='+JSON.stringify({records})+';\n');console.log('Belt source: '+records.length+' panels; production unchanged');return;
- }
  if(armorStudy){
    const records=armorRecords.map(r=>{let batch=data.batches.indexOf(r.batch),turret=-1,part=-1;if(batch<0){turret=data.turrets.findIndex(t=>t.batches.includes(r.batch));if(turret>=0)part=data.turrets[turret].batches.indexOf(r.batch);}
      if(batch<0&&turret<0)return null;

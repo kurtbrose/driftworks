@@ -6,7 +6,8 @@
  const scene=DW.scene3d.create(host,()=>world,next=>{world=next},{study:true});
  const rig=DW.aegisFlight.create(),combat=DW.flightSim.create('training');
  const image=rig.geometry().find(b=>b.texture)?.texture;if(!image)throw new Error('Capital surface atlas did not load');
- const enemy=DW.aegisFlight.create({state:{team:'enemy',position:[0,0,1200],heading:0,velocity:[0,0,0],integrity:20000}});
+ const state={team:'enemy',position:[0,0,1200],heading:0,velocity:[0,0,0],integrity:20000};
+ const enemy=DW.aegisFlight.create({state,opponent:{...state,team:'ally'}});
  const original=rig.geometry(),candidate=enemy.geometry();
  document.querySelector('h1').textContent='AEGIS / production materials - faction check';
  el('old').textContent='A / Allied';el('new').textContent='B / Red faction';
@@ -34,7 +35,7 @@
  const norm=v=>{let l=Math.hypot(...v);return v.map(x=>x/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function camera(){const v=views[viewName],r=Math.hypot(...v.offset)*zoom,theta=Math.atan2(v.offset[1],v.offset[0])+yaw,phi=Math.max(-1.45,Math.min(1.45,Math.asin(v.offset[2]/Math.hypot(...v.offset))+pitch));const offset=[Math.cos(theta)*Math.cos(phi)*r,Math.sin(theta)*Math.cos(phi)*r,Math.sin(phi)*r],target=v.target.map((n,i)=>n/U+(i===2?1200:0)),eye=target.map((n,i)=>n+offset[i]/U),forward=norm(target.map((n,i)=>n-eye[i])),right=norm(cross(forward,[0,0,1]));pose={eye,right,up:cross(right,forward),back:forward.map(n=>-n)};scene.setSurfaceCamera(pose);}
  function draw(which=mode){rig.geometry();host.dispatchEvent(new CustomEvent('sky-environment',{detail:{lighting:lighting==='flight'?environment:null,pose:pose||{right:[1,0,0],up:[0,0,1],back:[0,-1,0]},exposure:1}}));scene.setStudyActors(which==='new'?candidate:original);scene.sync(world);scene.render(world,1,0,0);}
- function labels(){el('old').setAttribute('aria-pressed',mode==='old');el('new').setAttribute('aria-pressed',mode==='new');el('label').textContent=(mode==='old'?'A / PREVIOUS STRUCTURE':'B / RED FACTION')+' — '+el('view').selectedOptions[0].textContent;}
+ function labels(){el('old').setAttribute('aria-pressed',mode==='old');el('new').setAttribute('aria-pressed',mode==='new');el('label').textContent=(mode==='old'?'A / ALLIED':'B / RED FACTION')+' — '+el('view').selectedOptions[0].textContent;}
  function choose(which){if(busy)return;mode=which;labels();draw();}
  el('old').onclick=()=>choose('old');el('new').onclick=()=>choose('new');document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a')choose('old');if(e.key.toLowerCase()==='b')choose('new');});
  el('view').onchange=()=>{viewName=el('view').value;yaw=0;pitch=0;zoom=1;camera();labels();draw();camera();};
@@ -56,7 +57,7 @@
     }
    }
    const pct=(r,key,p)=>{const a=r.map(x=>x[key]).sort((a,b)=>a-b);return Number(a[Math.floor((a.length-1)*p)].toFixed(3));};
-   results={pass:'structure',view:viewName,lighting,camera:views[viewName],yaw,pitch,zoom,damaged,sourceHash:window.AegisSurfaceData.sourceHash,viewport:startSize,backing:[...host.querySelectorAll('canvas')].map(c=>[c.width,c.height]),atlas:[1254,1254],gpuTimed:false,rows:['old','new'].map(which=>{const r=rows.filter(x=>x.mode===which);return {mode:which,cpuMedian:pct(r,'cpu',.5),cpuP95:pct(r,'cpu',.95),frameMedian:pct(r,'frame',.5),frameP95:pct(r,'frame',.95),draws:pct(r,'draws',.5),triangles:pct(r,'triangles',.5)};})};
+   results={pass:'faction-livery',view:viewName,lighting,camera:views[viewName],yaw,pitch,zoom,damaged,sourceHash:window.AegisSurfaceData.sourceHash,viewport:startSize,backing:[...host.querySelectorAll('canvas')].map(c=>[c.width,c.height]),gpuTimed:false,rows:['old','new'].map(which=>{const r=rows.filter(x=>x.mode===which);return {mode:which,cpuMedian:pct(r,'cpu',.5),cpuP95:pct(r,'cpu',.95),frameMedian:pct(r,'frame',.5),frameP95:pct(r,'frame',.95),draws:pct(r,'draws',.5),triangles:pct(r,'triangles',.5)};})};
    el('report').textContent='Last measurement: '+viewName+' / '+lighting+'\nABBA · 20 warmup + 90 samples / block\n'+results.rows.map(r=>(r.mode==='old'?'A':'B')+' CPU '+r.cpuMedian+' / '+r.cpuP95+' ms · frame '+r.frameMedian+' / '+r.frameP95+' ms\n  '+r.draws+' draws · '+r.triangles+' triangles').join('\n')+'\n'+results.backing.map(x=>x.join('×')).join(', ')+' · GPU execution not measured';
    el('report').dataset.results=JSON.stringify(results);
   }catch(e){el('report').textContent=e.message;}finally{busy=false;controls.forEach(x=>x.disabled=false);draw();}

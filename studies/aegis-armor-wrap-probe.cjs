@@ -8,7 +8,11 @@ for(const r of records){const b=r.batch>=0?asset.batches[r.batch]:asset.turrets[
  const seen=new Map();for(let i=0;i<r.vertices.length;i+=8){const p=r.vertices.slice(i,i+8);assert(p.every(Number.isFinite));assert(p[6]>=0&&p[6]<=1&&p[7]>=0&&p[7]<=1);assert(Math.abs(Math.hypot(...p.slice(3,6))-1)<1e-4);if(Math.abs(p[3])>.8||p[6]>.5)continue;const key=p.slice(0,3).join(','),uv=seen.get(key);if(uv){assert(Math.abs(uv[0]-p[6])<2e-6);const dv=Math.abs(uv[1]-p[7]);assert(dv<2e-6||Math.abs(dv-1000/1024)<2e-6,'shared contour vertex has continuous UVs except hidden belt join');joins++;}else seen.set(key,p.slice(6,8));}
  const key=r.batch>=0?'s'+r.batch:'t'+r.turret+':'+r.part;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
 }
-for(const list of groups.values()){const first=list[0],b=first.batch>=0?asset.batches[first.batch]:asset.turrets[first.turret].batches[first.part],finishes=first.batch>=0?asset.surface.batches:asset.surface.turrets[first.turret],index=first.batch>=0?first.batch:first.part,finish=finishes[index]||(finishes[index]={uv:Array.from({length:b.vertices.length/3},(_,i)=>i%2?.5:.875),color:b.color,plainUV:[.875,.5]}),vertices=[],uv=[];let cursor=0;
- for(const r of list.sort((a,b)=>a.start-b.start)){assert(r.start>=cursor,'ranges do not overlap');vertices.push(...b.vertices.slice(cursor,r.start));uv.push(...finish.uv.slice(cursor/3,r.start/3));for(let i=0;i<r.vertices.length;i+=8){vertices.push(...r.vertices.slice(i,i+6));uv.push(...r.vertices.slice(i+6,i+8));}cursor=r.start+r.length;}vertices.push(...b.vertices.slice(cursor));uv.push(...finish.uv.slice(cursor/3));b.vertices=vertices;finish.uv=uv;}
-asset.surface.atlas='../../../studies/aegis-armor-atlas-v2.png';fs.writeFileSync('studies/aegis-armor-wrap-rig.js','window.Driftworks=window.Driftworks||{};window.Driftworks.aegisFlightAsset='+JSON.stringify(asset)+';\n');
+for(const list of groups.values()){
+ let end=0;
+ for(const r of list.sort((a,b)=>a.start-b.start)){
+  assert(r.start>=end,'ranges do not overlap');
+  end=r.start+r.length;
+ }
+}
 console.log(JSON.stringify({meshes:records.length,addedTriangles:added,oldArea,newArea,verifiedSharedVertices:joins,noseMeshes:nose}));

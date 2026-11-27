@@ -632,6 +632,24 @@ Use [the component inspection lab](../studies/capital-systems-check.html) for
 whole-ship, turret and drive views, individual destruction/reset and matched
 intact/damaged rendering samples. See [measured readiness](benchmarks/capital-systems-2026-10-26.md).
 
+## Aegis review map
+
+Use the [Object Viewer](../experiments/object-viewer.html?family=capitals&object=aegis)
+for the current hull, including engine bells, the graphite structure and the
+window belt. Use [Capital Systems](../studies/capital-systems-check.html) for
+component damage and reset. The [faction livery](../studies/aegis-belt-production-review.html),
+[window brightness](../studies/aegis-window-distance-review.html), and
+[armor normal](../studies/aegis-armor-normal-review.html) reviews still compare
+distinct treatments. The structural reference rig remains a geometry test
+fixture. The bevel and fleet reviews serve the armor-normal tooling. The legacy
+dreadnaught kit supplies the geometry bakers.
+
+The window-box and belt prototype, nozzle and structure taste tests, and
+copied flight baselines were retired after those production choices shipped.
+Their validation notes, measurements and art provenance remain alongside the
+studies. Retrieve an original page, probe, or generated rig from revision
+`054bc681` if a historical comparison needs to be reproduced.
+
 ## Approved hangar interior
 
 The flight bake removes the old raised stripe and light blocks and stores three
@@ -666,8 +684,8 @@ are painted depth, without transparency, dynamic lights or added triangles.
 `-2`, retaining the custom shader with an interior albedo illumination floor
 instead of the exterior PBR material. Surface toggles and reset restore this
 selection. The window-only revision had eleven logical idle batches; empty source batches and
-visibility affect submitted draw counts. The pre-window review baseline is
-frozen in `studies/aegis-windows-before-rig.js`.
+visibility affected submitted draw counts. This stage preceded the production
+inset window belts described below.
 
 ## Approved service panels
 
@@ -737,33 +755,26 @@ The candidate covers the nose, exposed inner ends and articulated armor too.
 It adds 1068 triangles per complete ship, retains the existing draw/material
 batch count, and uses the same 2048 x 1024 atlas footprint. It is awaiting visual
 approval at `studies/aegis-armor-review.html`; production still uses the approved
-original armor. The area/bounds/UV-continuity probe and review-only flight rig
-are generated with `node studies/aegis-armor-wrap-probe.cjs`.
+original armor. Run the area, bounds, and UV continuity checks with
+`node studies/aegis-armor-wrap-probe.cjs`.
+The retained candidate records predate the production inset belt. The probe
+currently fails its surface-area check against the current rig.
 
-## Baked-window and scale review
+## Historical window-belt and scale comparison
 
-`studies/aegis-belt-review.html` compares the existing individual window boxes
-with flat painted belts and shallow inset openings. The study reuses all 480
-approved room images at their authored silhouettes. `--belt-study` exports the
-78 source backing-panel ranges. `studies/bake-aegis-belt-study.cjs` clips the
-actual armor surfaces, preserving their bends, and packs twenty reused belt
-layouts into a 2048 x 1280 opaque atlas. The flat version removes 4608 triangles
-per ship; the inset version removes 2964. Both retain the window material draw.
-The atlas costs about 13.3 MiB with RGBA mipmaps, versus 1.3 MiB for the old
-window atlas. This remains a review candidate, not the production default.
+The prototype compared 480 individual window boxes with flat painted belts and
+shallow inset openings. It preserved the room images and silhouettes on the
+existing armor. The prototype flat and inset variants removed 4,608 and 2,964
+triangles per ship, respectively, while keeping the window material draw. The
+2048 x 1280 atlas cost about 13.3 MiB with RGBA mipmaps, compared with 1.3 MiB
+for the window-box atlas. See [validation](../studies/aegis-belt-validation.txt)
+and the recorded flight samples in `studies/`.
 
-Scale references in `studies/aegis-scale-study.js` use the existing Quaternius
-astronaut normalized to 2.0 m including the suit, the shared 12 m Spitfire,
-and one-metre ruler ticks. The optional one-sided cutaway has provisional
-3.3 m deck spacing. Temporary platforms and references are authoring aids only.
-Each hangar contains two calibrated fighters and eleven suited crew on its
-actual deck plane. Toggle Scale references to inspect the ship without them.
-The belt probe checks 1182 visibility rays per variant, finite buffers and UVs.
-
-The review also offers a 2.5 m personnel-door texture comparison, with crew
-beside the bulkheads. The large cargo shutter stays unchanged. The generated
-replacement keeps the original 2172 x 724 dimensions and material sampling;
-it adds no texture allocation, triangles or draws. This remains preview-only.
+The scale fixture used the existing 12 m Spitfire, astronauts calibrated to
+2.0 m in suits, and metre markers. Its provisional cutaway used 3.3 m deck
+spacing. The same review compared personnel doors at approximately 2.5 m while
+holding the large cargo shutter fixed. Production adopted the inset belt and
+the revised personnel frames.
 
 ## Production baked windows and faction livery
 
