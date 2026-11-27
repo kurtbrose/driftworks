@@ -1,102 +1,75 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Experiments · Driftworks</title><link rel="icon" href="./assets/favicon.svg?v=83fbfb94936a" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driftworks</title>
+<link rel="icon" href="./assets/favicon.svg?v=83fbfb94936a" type="image/svg+xml">
 <style>
+:root{color-scheme:dark;--page:#080f16;--panel:#101e29;--line:#29424f;--ink:#e3eef2;--muted:#a2b9c4;--accent:#a6e9d3}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:#080f16;color:#d9e8ec;font:16px/1.6 system-ui,sans-serif}
-main{max-width:1120px;margin:auto;padding:56px 24px}
-header{margin-bottom:28px}header small,.eyebrow{color:#8acbb9;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.15;margin:12px 0}
-p{color:#9cb2bd;margin:8px 0}a{color:#b1d7df}
-.quick-grid,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-a.card,.quick-link{display:block;padding:20px;background:#11212c;border:1px solid #2b4654;border-radius:12px;color:inherit;text-decoration:none;transition:background .15s,border-color .15s}
-a.card:hover,.quick-link:hover{background:#18313d;border-color:#81c5b7}
-a:focus-visible{outline:3px solid #b4f1db;outline-offset:4px}
-.quick-link{background:linear-gradient(115deg,#13372f,#142432);font-size:19px;font-weight:650}
-.quick-link span{display:block;color:#a8c2c8;font-size:14px;font-weight:400;margin-top:4px}
-.jump-links{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 48px}
-.jump-links a{padding:8px 14px;border:1px solid #2b4654;border-radius:24px;text-decoration:none;font-size:14px}
-.jump-links a:hover{background:#18313d}
-.category{border-top:1px solid #2b4654;padding-top:28px;margin-top:48px}
-.category h2{font-size:28px;line-height:1.25;margin:0 0 8px}
-.group{margin-top:28px}.group h3{font-size:18px;margin:0 0 12px;color:#b7d5de}
-.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#94d7c1}
-h4{font-size:19px;line-height:1.3;margin:8px 0}a.card p{font-size:14px;margin-bottom:0}
-footer{border-top:1px solid #2b4654;margin-top:48px;padding-top:20px;color:#829ba8;font-size:13px}
-@media(max-width:600px){main{padding:32px 16px}.category h2{font-size:25px}.jump-links{margin-bottom:32px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}a.card,.quick-link{transition:none}}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(20px,6vh,64px) clamp(16px,4vw,36px) 24px}
+header{margin-bottom:24px}
+h1{margin:0;font-size:clamp(34px,6vw,58px);line-height:1.05;letter-spacing:-.04em}
+header p{color:var(--muted);margin:8px 0 0}
+.lanes{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;align-items:start}
+.lane{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;padding:14px}
+h2{margin:0 0 8px;padding:0 8px;color:var(--accent);font-size:14px;font-weight:650}
+ul{list-style:none;padding:0;margin:0}
+li+li{border-top:1px solid var(--line)}
+a{display:block;border-radius:5px;padding:9px 8px;color:var(--ink);font-weight:550;text-decoration:none}
+a:hover{background:#1b3441}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+a.primary{background:#215244;color:#ecfff9;margin-bottom:4px}
+a.primary:hover{background:#286452}
+@media(max-width:700px){
+  main{padding-top:20px}
+  header{margin-bottom:16px}
+  .lanes{grid-template-columns:1fr;gap:8px}
+  .lane{padding:9px}
+  h2{margin-bottom:5px}
+  ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  li+li{border-top:0}
+  a,a.primary{height:100%;margin:0;padding:7px 8px}
+}
+@media(max-width:360px){
+  main{padding-inline:12px}
+  a{font-size:14px}
+}
 </style>
 </head>
 <body><main>
-<header><small>DRIFTWORKS / LAB</small><h1>Experiments</h1><p>Create assets, try gameplay ideas, and inspect the systems behind Driftworks.</p></header>
-<section aria-labelledby="quick-launch"><h2 id="quick-launch" class="eyebrow">Quick launch</h2><div class="quick-grid">
-<a class="quick-link" href="./experiments/campaign-intro.html">Campaign enlistment →<span>Start your service record. Choose a name and callsign.</span></a>
-<a class="quick-link" href="./experiments/object-viewer.html">Object viewer &rarr;<span>Fighters, capital ships, freighters, passenger liners and wormholes. One engine viewer, selectable skies.</span></a>
-<a class="quick-link" href="./experiments/multiplayer-server.html">Multiplayer server &rarr;<span>Pick a level, join two pilots and try AI flight. Local tabs or manual WebRTC invitations.</span></a>
-<a class="quick-link" href="./experiments/missions.html">Missions →<span>Launch sorties, free flight, sandboxes, and demos.</span></a>
-<a class="quick-link" href="./rts.html">Tactical simulation →<span>Mining, fleet orders and orbital logistics.</span></a>
-</div></section>
-<nav class="jump-links" aria-label="Experiment categories"><a href="#assets">Asset creation &amp; previews</a><a href="#gameplay">Gameplay tests</a><a href="#technical">Technical tests</a><a href="./studies/">Study archive</a></nav>
-<section class="category" id="assets" aria-labelledby="assets-title"><h2 id="assets-title">Asset creation &amp; previews</h2><p>Make, tune and inspect the pieces that bring Driftworks to life.</p>
-<section class="group" aria-labelledby="assets-0"><h3 id="assets-0">Sound &amp; voices</h3><div class="cards">
-</div></section>
-<section class="group" aria-labelledby="assets-1"><h3 id="assets-1">Faces &amp; animation</h3><div class="cards">
-<a class="card" href="./experiments/audio-bench.html"><h4>Audio &amp; Comms</h4><p>Tune engine mixes, design Mumble voices, and audition lines through the cockpit radio.</p></a>
-<a class="card" href="./tools/mission-workshop/"><h4>Mission Workshop</h4><p>Rehearse dialogue, record takes, and export script revisions.</p></a>
-<a class="card" href="./experiments/flight-cast.html"><span class="tag">Faces · Animation</span><h4>Crew portraits &amp; cast</h4><p>Preview the flight crew and animated expressions.</p></a>
-<a class="card" href="./experiments/crew-deck.html"><span class="tag">Head sprite experiment · Crew deck</span><h4>Directional head sprites</h4><p>Painted heads on animated 3D bodies. Compare 8 or 16 angles, helmet portraits and authored 3D heads in the walkable crew deck.</p></a>
-<a class="card" href="./experiments/characters.html"><span class="tag">Imported artwork experiment</span><h4>Characters &amp; animations</h4><p>Quaternius characters, platformer props, and both animation libraries with clip playback and skeleton inspection.</p></a>
-</div></section>
-<section class="group" aria-labelledby="assets-2"><h3 id="assets-2">Ships &amp; structures</h3><div class="cards">
-<a class="card" href="./experiments/refueling-depot.html?mission=evacuation"><span class="tag">Evacuation mission asset study</span><h4>Refueling depot &amp; civilian liners</h4><p>Inspect the modular fuel depot, articulated service arms and both civilian liners at true scale against the mission sky.</p></a>
-<a class="card" href="./experiments/object-viewer.html"><span class="tag">Flight object library</span><h4>Universal object viewer</h4><p>Inspect fighters, the Aegis capital ship, current freighters, passenger liners and an Ellis wormhole. Orbit, zoom, pick a sky and shuffle cargo.</p></a>
-<a class="card" href="./tests/mining-platform-orbit.html"><span class="tag">Artwork &amp; first-person study</span><h4>Mining rig study</h4><p>Inspect the 36 m mining rig in four views, unfold its ramps, and explore the deck and crew tower in first person with working airlock doors.</p></a>
-<a class="card" href="./tests/mothership-orbit.html"><span class="tag">Artwork viewer</span><h4>Mothership study</h4><p>Inspect the habitat, industrial truss, and hardware with orbit and free-flight cameras.</p></a>
-<a class="card" href="./tests/craft-preview.html"><span class="tag">Artwork viewer</span><h4>Craft preview</h4><p>Inspect the existing small-craft artwork.</p></a>
-</div></section>
-<section class="group" aria-labelledby="assets-3"><h3 id="assets-3">Materials &amp; effects</h3><div class="cards">
-<a class="card" href="./experiments/livery-lab.html"><span class="tag">Procedural surface study</span><h4>Hull treatment bench</h4><p>One hull, cloned beside itself under six construction treatments. Compare greyboxes and finished ships in a shared hangar.</p></a>
-<a class="card" href="./experiments/effects-bench.html"><h4>Weapons &amp; Effects</h4><p>Compare projectiles, hull impacts, seeded explosions, and fighter and capital shields.</p></a>
-<a class="card" href="./experiments/star-glare.html"><span class="tag">Camera response experiment</span><h4>Into the light</h4><p>Orbit a star-lit asteroid. Explore eclipses, restrained glare and smooth exposure adaptation.</p></a>
-</div></section>
-<section class="group" aria-labelledby="assets-4"><h3 id="assets-4">Worlds &amp; skyboxes</h3><div class="cards">
-<a class="card" href="./experiments/skybox-factory.html"><span class="tag">Sky sprite library</span><h4>Skybox factory</h4><p>Browse and download reusable sun sprites: blue-white, amber, red giant and flowing white corona.</p></a>
-<a class="card" href="./experiments/skybox-review.html"><span class="tag">Skyboxes</span><h4>Skybox review</h4><p>Inspect full-surround backgrounds and compare sky artwork.</p></a>
-<a class="card" href="./experiments/planet-hero-review.html"><span class="tag">Worlds</span><h4>Planet review</h4><p>Inspect planet artwork and orbital presentation.</p></a>
-<a class="card" href="./tests/asteroid-orbit.html"><span class="tag">Artwork viewer</span><h4>Asteroid study</h4><p>Orbit, inspect geology, adjust materials, and walk the surface.</p></a>
-<a class="card" href="./tests/excavation-study.html"><span class="tag">Excavation &amp; lighting study</span><h4>Excavation study</h4><p>Inspect the asteroid interior and cutaway, with two mining rigs at physical scale and working lights.</p></a>
-<a class="card" href="./tests/asteroid-playground.html"><span class="tag">Artwork viewer</span><h4>Asteroid playground</h4><p>Explore freshly seeded asteroid artwork.</p></a>
-<a class="card" href="./tests/asteroid-art.html"><span class="tag">Worlds</span><h4>Fixed asteroid gallery</h4><p>Compare a fixed collection of asteroid artwork.</p></a>
-</div></section>
+<header><h1>Driftworks</h1><p>Space flight and combat simulator</p></header>
+<div class="lanes">
+<section class="lane" aria-labelledby="play">
+<h2 id="play">Play</h2>
+<ul>
+<li><a class="primary" href="./experiments/missions.html">Missions</a></li>
+<li><a href="./experiments/campaign-intro.html">Campaign</a></li>
+<li><a href="./experiments/multiplayer-server.html">Multiplayer room</a></li>
+<li><a href="./rts.html">Tactical simulation</a></li>
+</ul>
 </section>
-<section class="category" id="gameplay" aria-labelledby="gameplay-title"><h2 id="gameplay-title">Gameplay tests</h2><p>Explore movement, compare combat behavior, or try the multiplayer prototypes.</p>
-<section class="group" aria-labelledby="gameplay-1"><h3 id="gameplay-1">Combat &amp; balance</h3><div class="cards">
-<a class="card" href="./experiments/flight-study.html"><span class="tag">Headless combat research</span><h4>Combat study →</h4><p>Run batches of reproducible duels, generate a report, compare ships and cannons, then watch interesting cases in the flight lab.</p></a>
-</div></section>
-<section class="group" aria-labelledby="gameplay-2"><h3 id="gameplay-2">Movement &amp; scale</h3><div class="cards">
-<a class="card" href="./experiments/hab-city.html"><span class="tag">Walkable architecture</span><h4>Annulus city &rarr;</h4><p>Ten decks inside a 500 m habitat. Walk the court, ride the tram and radial lift, then transfer into a stationary hub.</p></a>
-<a class="card" href="./experiments/hab-drum.html"><span class="tag">FPS physics playground</span><h4>Rotating habitat &rarr;</h4><p>Walk with suited crew, jump into inertial flight, and play with drum rotation.</p></a>
-</div></section>
-<section class="group" aria-labelledby="gameplay-3"><h3 id="gameplay-3">Tactical simulation</h3><div class="cards">
-<a class="card" href="./rts.html"><span class="tag">Original tactical experiment</span><h4>Driftworks · 2D</h4><p>The tactical mining and fleet simulation, with the original Pixi artwork.</p></a>
-<a class="card" href="./rts.html?renderer=3d"><span class="tag">Renderer prototype</span><h4>Driftworks · 3D</h4><p>The same tactical simulation through the perspective 3D renderer.</p></a>
-</div></section>
+<section class="lane" aria-labelledby="author">
+<h2 id="author">Author &amp; Inspect</h2>
+<ul>
+<li><a href="./experiments/object-viewer.html">Object Viewer</a></li>
+<li><a href="./experiments/effects-bench.html">Weapons &amp; Effects</a></li>
+<li><a href="./experiments/audio-bench.html">Audio &amp; Comms</a></li>
+<li><a href="./tools/mission-workshop/">Mission Workshop</a></li>
+<li><a href="./experiments/skybox-review.html">Sky Review</a></li>
+<li><a href="./experiments/flight-cast.html">Crew Portraits</a></li>
+</ul>
 </section>
-<section class="category" id="technical" aria-labelledby="technical-title"><h2 id="technical-title">Technical tests</h2><p>Check performance, interface states and automated regressions.</p>
-<div class="cards"><a class="card" href="./experiments/multiplayer.html"><span class="tag">Client-only networking</span><h4>3D multiplayer flight</h4><p>Fly the real 3D game with a wingmate. Direct browser connection, remote fighters and connection recovery.</p></a></div>
-<section class="group" aria-labelledby="technical-0"><h3 id="technical-0">Performance</h3><div class="cards">
-<a class="card" href="./tests/asteroid-detail-lab.html"><span class="tag">Performance lab</span><h4>Asteroid detail stress test</h4><p>Repeatable surface bounce, low flight, and orbital approach with frame-time traces.</p></a>
-</div></section>
-<section class="group" aria-labelledby="technical-1"><h3 id="technical-1">Interface</h3><div class="cards">
-<a class="card" href="./experiments/target-status.html"><span class="tag">Interface</span><h4>Target status preview</h4><p>Inspect shield and hull bars, damage states and collapse transitions.</p></a>
-<a class="card" href="./tests/launch-preview.html"><span class="tag">Interface</span><h4>Launch preview</h4><p>Inspect the launch presentation in isolation.</p></a>
-</div></section>
-<section class="group" aria-labelledby="technical-2"><h3 id="technical-2">Automated tests</h3><div class="cards">
-<a class="card" href="./tests/"><span class="tag">Automated tests</span><h4>Browser test suite</h4><p>Run the dependency-free browser checks.</p></a>
-</div></section>
+<section class="lane" aria-labelledby="investigate">
+<h2 id="investigate">Investigate</h2>
+<ul>
+<li><a href="./experiments/flight-study.html">Combat Study</a></li>
+<li><a href="./tests/">Browser Tests</a></li>
+<li><a href="./studies/">Study Archive</a></li>
+</ul>
 </section>
-<footer>Driftworks experiments · Served as ordinary static files.</footer>
-</main></body></html>
+</div>
+</main></body>
+</html>

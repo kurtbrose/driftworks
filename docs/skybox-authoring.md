@@ -408,7 +408,7 @@ bake commands, failed approaches and the brightness/texture decisions to preserv
 
 ## Skybox factory
 
-Open `experiments/skybox-factory.html` from the lab homepage to browse the sun
+Open `experiments/skybox-factory.html` to browse the sun
 sprite library. Four generated variants live in
 `assets/backgrounds/skybox-factory/suns/`, with exact prompts in `prompts.json`.
 The original warm sun is also linked for comparison. These black-backed PNGs

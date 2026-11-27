@@ -128,7 +128,7 @@ serve.bat
 
 Then open:
 
-- Experiments index: http://localhost:8000/
+- Driftworks home: http://localhost:8000/
 - Primary 3D flight simulator: http://localhost:8000/experiments/flight.html
 - Legacy tactical RTS: http://localhost:8000/rts.html
 - Tests: http://localhost:8000/tests/
@@ -260,11 +260,12 @@ Save/Load now preserve the population and tactical mission together; old saves
 receive crews automatically. Reset starts a new population and mission.
 
 
-### Experiments index
+### Driftworks home
 
-Open [the experiments index](experiments/) for the flight lab, both game renderers,
-and the artwork viewers. The main game links to it under Menu; the flight lab
-also links back to it.
+Use the [homepage](index.html) to launch missions, open the main authoring
+tools, or investigate combat behavior and test results. Individual technical
+fixtures are linked from their reference docs. The [study archive](studies/)
+collects historical comparisons.
 
 ### Arcade flight experiment
 
