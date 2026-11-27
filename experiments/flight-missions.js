@@ -134,7 +134,7 @@
     // Rotate the complete Jade tableau: convoy +Y stays tangent, night-side limb sits below the clear forward route.
     define('fleet-evacuation',{title:'Fleet evacuation / Driftworks',heading:'DRIFTWORKS / FLEET EVACUATION',subtitle:'JADE ORBIT / ROUTINE CONVOY PATROL',hint:'Six hours into a quiet escort over Jade. Stay with the convoy. Follow Control and the amber TASK marks when the situation changes. W/S throttle / double-tap W boost / Space fire / Tab target / L lock / Esc pause.',
         sky:{...definitions['gas-giant'].sky,environment:'fleet',linkedEnvironments:['reception','hostile'],jadeSystem:{...jadeSystem(false),frame:[[1,0,0],[0,0.4226182617,-0.9063077870],[0,0.9063077870,0.4226182617]]}}},'convoy');
-    define('asteroid-patrol',{encounter:{kind:'patrol',count:2,immediate:true}});
+    define('asteroid-patrol',{title:'Asteroid patrol · Driftworks',heading:'DRIFTWORKS / ASTEROID PATROL',subtitle:'RANDOM ASTEROID · ELIMINATE TWO HOSTILES',hint:'Eliminate two hostiles. Restart retries the same asteroid. Reload generates a new one.',encounter:{kind:'patrol',count:2,immediate:true}});
     /** Boolean support retains the old compose(kind,data,true) API during migration. @param {string|boolean} [id] */
     function resolve(id){return definitions[id===true?'ohio':typeof id==='string'?id:'default']||definitions.default;}
     function current(){var search=typeof window.location==='undefined'?'':window.location.search||'',match=/(?:^|[?&])mission=([^&]*)/.exec(search);try{return resolve(match?decodeURIComponent(match[1]):undefined);}catch(_){return resolve();}}

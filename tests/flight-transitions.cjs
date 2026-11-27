@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 module.exports = function runFlightTransitions(namespace) {
-  function mount(search = '', loaded = true) {
+  function mount(search = '', loaded = true, random = Math.random) {
     class Element {
       constructor() {
         this.value = ''; this.checked = false; this.options = []; this.dataset = {}; this.style = {};
@@ -54,6 +54,7 @@ module.exports = function runFlightTransitions(namespace) {
     let renderError = null;
     const noop = () => {};
     const DW = Object.assign({}, namespace, {
+      flightMissions:{...namespace.flightMissions, current:() => namespace.flightMissions.resolve(new URLSearchParams(search).get('mission'))},
       audio:{setMissileLock:noop,mountMixer:noop, unlock:noop, setFlightEngine:(...args) => engine.push(args), playMissileLaunch:noop,playGunshot:noop, playImpact:noop, playWormhole:noop},
       flightDiagnostics:{mount:() => namespace.flightDiagnostics.mount({document, performance:{now:() => now}})},
       asteroidTerrain:Object.assign({}, namespace.asteroidTerrain, {surfaceFrame:(_asteroid, direction) => ({point:direction})}),
@@ -80,6 +81,8 @@ module.exports = function runFlightTransitions(namespace) {
     });
     const context = vm.createContext({window:{Driftworks:DW,devicePixelRatio:2}, document, HTMLElement:Element, HTMLDetailsElement:Element, HTMLCanvasElement:Canvas,
       navigator:{clipboard:{write(items) { clipboard.push(items); return Promise.resolve(); }}},
+      Option:class { constructor(textContent, value) { Object.assign(this, {textContent, value}); } },
+      Math:Object.assign(Object.create(Math), {random}),
       ClipboardItem:class { constructor(data) { this.data=data; } },
       URL:{createObjectURL:() => 'blob:test',revokeObjectURL() {}},
       console:{error:(...args) => errors.push(args)}, URLSearchParams, location:{search}, performance:{now:() => now},
@@ -150,6 +153,18 @@ module.exports = function runFlightTransitions(namespace) {
   style.get('combat-toggle').checked = false; style.get('combat-toggle').onchange();
   style.get('combat-toggle').checked = true; style.get('combat-toggle').onchange();
   assert(style.session.snapshot().combat.enemies.every(c => c.opponentStyle === 'passer'));
+
+  let patrolDraws = 0;
+  const patrol = mount('?mission=asteroid-patrol', true, () => (++patrolDraws, 0.25));
+  const initialPatrol = patrol.session.snapshot();
+  assert.equal(initialPatrol.combat.mode, 'asteroid-patrol');
+  assert.equal(initialPatrol.combat.enemies.length, 2);
+  assert.equal(initialPatrol.asteroid.id, 'patrol-rock-1073741824');
+  patrol.get('restart-training').onclick();
+  assert.deepEqual(patrol.session.snapshot().asteroid, initialPatrol.asteroid);
+  assert.equal(patrolDraws, 1);
+  const reloadedPatrol = mount('?mission=asteroid-patrol', true, () => 0.75);
+  assert.equal(reloadedPatrol.session.snapshot().asteroid.id, 'patrol-rock-3221225472');
 
   const timing = mount();
   timing.tick(1000); timing.get('fly').onclick(); timing.tick(1050); timing.tick(1060);

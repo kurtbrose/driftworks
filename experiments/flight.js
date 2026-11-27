@@ -14,6 +14,13 @@
     get('fly').disabled=true;get('fly').textContent='Loading ship textures...';
     get('status').textContent='Loading ship textures and preparing graphics...';
     var activeMission=DW.flightMissions.current();
+    var asteroidPatrol=activeMission.id==='asteroid-patrol';
+    if(asteroidPatrol){
+        var patrolOption=new Option('Asteroid patrol · two hostiles','asteroid-patrol');
+        get('combat-mode').replaceChildren(patrolOption);
+        get('restart-training').textContent='Restart mission';
+        get('watch-panel').style.display='none';
+    }
     if(hullTrial&&activeMission.id!=='battle')hullTrial=false;
     var multiplayerMode=new URLSearchParams(location.search).get('multiplayer')==='1';
     /** @type {ReturnType<typeof import('./multiplayer-flight').mount>|null} */var multiplayer=null;
@@ -90,7 +97,7 @@
             if(state.hullGrip)DW.flightMechaHull.step(state,input,dt,hullEnvironment);
             else if((input.vertical||0)<=.2)DW.flightMechaHull.tryAttach(state,hullEnvironment,mechaArt.eyeHeight);
         }
-    },seed: document.body.dataset.mission === 'asteroid-patrol' ? Math.floor(Math.random() * 4294967296) : undefined, terrainHit: environmentHit, visibilityHit:visibilityHit, surfaceFrame: function (asteroid, direction) {
+    },seed: asteroidPatrol ? Math.floor(Math.random() * 4294967296) : undefined, terrainHit: environmentHit, visibilityHit:visibilityHit, surfaceFrame: function (asteroid, direction) {
             return DW.asteroidTerrain.surfaceFrame(asteroid, /** @type {[number, number, number]} */ (direction));
         }, onGunshot: function () {
             DW.audio.playGunshot();

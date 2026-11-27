@@ -11,7 +11,6 @@ const surfaces = [
   {file: 'experiments/capital-shields.html', profile: 'capitalShields'},
   {file: 'experiments/ellis-growth.html', profile: 'flightStudy'},
   {file: 'experiments/ellis-study.html', profile: 'ellisStudy'},
-  {file: 'experiments/mission-asteroid-patrol.html', profile: 'asteroidPatrol'},
   {file: 'studies/ellis-aim-study.html', profile: 'flightStudy'},
   {file: 'studies/ellis-benchmark.html', profile: 'ellisBenchmark'},
   {file: 'studies/ellis-capital-benchmark.html', profile: 'ellisCapture'},

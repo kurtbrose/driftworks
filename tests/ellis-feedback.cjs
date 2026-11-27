@@ -37,4 +37,4 @@ audio.playWormhole('cross');assert.equal(oscillators.length-count,3);assert(osci
 audio.setSfxEnabled(false);count=oscillators.length;audio.playWormhole('enter');audio.playWormhole('cross');audio.playWormhole('exit');assert.equal(oscillators.length,count,'Muted cues allocate no voices');
 console.log('PASS Ellis audio: distinct entry/crossing voices and shared SFX mute');
 
-for(const file of ['experiments/flight.html','experiments/mission-asteroid-patrol.html']){const html=fs.readFileSync(file,'utf8');assert(html.indexOf('src="ellis-feedback.js')>=0&&html.indexOf('src="ellis-feedback.js')<html.indexOf('src="flight.js'),'Flight entry point loads feedback before boot: '+file);}
+for(const file of ['experiments/flight.html']){const html=fs.readFileSync(file,'utf8');assert(html.indexOf('src="ellis-feedback.js')>=0&&html.indexOf('src="ellis-feedback.js')<html.indexOf('src="flight.js'),'Flight entry point loads feedback before boot: '+file);}

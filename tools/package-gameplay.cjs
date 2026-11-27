@@ -21,8 +21,8 @@ for (const name of inventory) {
   if (/^assets\/ships\//.test(name) && !/\/(source|original)\//.test(name) && /\.(js|json|bin|png|webp|jpg|svg)$/.test(name)) add(name);
   if (/^assets\/portraits\/.+\/runtime\//.test(name)) add(name);
 }
-for (const profile of ['flight', 'asteroidPatrol', 'tactical']) require('./script-manifest.cjs').resolve(profile).forEach(s => add(s.src));
-['experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'styles.css', 'assets/favicon.svg'].forEach(add);
+for (const profile of ['flight', 'tactical']) require('./script-manifest.cjs').resolve(profile).forEach(s => add(s.src));
+['experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'styles.css', 'assets/favicon.svg'].forEach(add);
 // Follow complete local literals. Partial directory literals cover runtime filename construction.
 function reference(value, owner) {
   value = value.split(/[?#]/)[0];
@@ -50,5 +50,5 @@ for (const name of [...selected].sort()) {
   fs.copyFileSync(path.join(root, name), target);
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '');
-fs.writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Driftworks</title><h1>Driftworks</h1><p><a href="experiments/flight.html">Start flight</a></p><p><a href="experiments/flight.html?mission=fleet-evacuation">Fleet evacuation</a></p><p><a href="experiments/mission-asteroid-patrol.html">Asteroid patrol</a></p><p><a href="rts.html">Legacy tactical game</a></p>\n');
+fs.writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Driftworks</title><h1>Driftworks</h1><p><a href="experiments/missions.html">Missions</a></p><p><a href="rts.html">Legacy tactical game</a></p>\n');
 console.log(`Gameplay package: ${selected.size} files, ${(bytes / 1e6).toFixed(1)} MB -> ${output}`);

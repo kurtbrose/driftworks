@@ -298,7 +298,9 @@ Flight missiles: right mouse or B fires the selected secondary bank, H deploys a
 The flight-input selector is visible above Start/Resume. If the browser rejects
 mouse capture, mouse mode uses cursor steering: move away from screen center to
 turn and return to center to stop turning. Esc or leaving the flight area pauses.
-The [mission selector](experiments/missions.html) links to separate flight sorties.
+Launch sorties, free flight, sandboxes, and demos from [Missions](experiments/missions.html).
+Asteroid Patrol chooses a fresh asteroid on page load and reuses it on mission restart.
+Earlier experiments and comparisons are listed in the [study archive](studies/).
 Asteroid patrol places exactly two hostiles near a randomized asteroid; clearing
 both completes the mission without spawning another wave. Restart keeps the same
 asteroid, while reloading the page generates another.

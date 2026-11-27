@@ -17,12 +17,11 @@ assert.ok(!manifest.files('headless').some(file => file.startsWith('vendor/') ||
 assert.throws(() => manifest.files('flight'), /cannot execute module scripts or import maps/);
 assert.throws(() => manifest.files('unknown'), /Unknown script profile/);
 assert.equal(manifest.resolve('flight').filter(script => script.imports).length, 1);
-assert.equal(manifest.resolve('flight').filter(script => script.type === 'module').length, 4);
+const flightScripts = manifest.resolve('flight').map(script => script.src);
+assert.ok(flightScripts.includes('experiments/gpu-ui.js'));
+assert.ok(flightScripts.indexOf('experiments/gpu-ui.js') < flightScripts.indexOf('experiments/flight-hud.js'));
 assert.deepEqual(manifest.resolve('flightStudy'), manifest.resolve('flight').filter(script => script.src !== 'experiments/flight.js'));
 assert.ok(manifest.resolve('ellisStudy').at(-1).src === 'experiments/ellis-study.js');
-const patrol = manifest.resolve('asteroidPatrol');
-assert.ok(patrol.findIndex(script=>script.src==='experiments/gpu-ui.js')>=0&&patrol.findIndex(script=>script.src==='experiments/gpu-ui.js')<patrol.findIndex(script=>script.src==='experiments/flight-hud.js'),'Patrol loads the shared GPU HUD before cockpit motion dots');
-assert.deepEqual(patrol.slice(-2).map(script => script.src), ['experiments/ellis-feedback.js', 'experiments/flight.js']);
 const original = manifest.files('headless');
 original.reverse();
 assert.notDeepEqual(manifest.files('headless'), original, 'Each consumer owns its returned list');

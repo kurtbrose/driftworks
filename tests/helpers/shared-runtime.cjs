@@ -15,9 +15,10 @@ function install(group) {
   global.DRIFTWORKS_TEST_MODE = true;
   global.DRIFTWORKS_TEST_GROUP = group === undefined ? null : group;
   global.addEventListener = () => {};
+  global.Image = class Image {};
   global.document = {
     querySelector: selector => selector === '#summary' ? summary : {appendChild: item => results.push(item)},
-    createElement: () => ({appendChild() {}})
+    createElement: () => ({appendChild() {}, getContext: () => null})
   };
   for (const file of files.filter(file => file !== 'tests/tests.js')) {
     vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), {filename: file});

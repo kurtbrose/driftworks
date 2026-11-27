@@ -42,12 +42,6 @@ const profiles = {
   flightStudy: {entries: ['@flight'], omit: ['experiments/flight.js']},
   ellisStudy: {entries: ['@flightStudy', 'experiments/ellis-study.js'], omit: ['experiments/ellis-feedback.js']},
   ellisCapture: {entries: ['@flightStudy'], omit: ['experiments/ellis-feedback.js']},
-  asteroidPatrol: {entries: ['@flight'], omit: [
-    'experiments/gpu-diagnostics.js', 'experiments/thin-shell-optics.js', 'experiments/ellis-renderer.js',
-    'assets/ships/ohio-vehicles/meshes.js', 'experiments/evacuation-mission.js',
-    'experiments/evacuation-scenery.js',
-    'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js', 'experiments/hyperbolic-battle.js', 'experiments/ellis-feedback.js'
-  ], before: [{src: 'experiments/flight.js', entries: ['experiments/ellis-feedback.js']}]},
   tactical: {entries: [
     'src/asset-versions.js', 'vendor/pixi/pixi.min.js', '@simulation', '@session', '@audio',
     '@meshes', 'vendor/three/build/three.global.js', 'src/explosions.js',

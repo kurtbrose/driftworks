@@ -20,7 +20,6 @@ manifest.
 | `flight` | Generated tags/import map in the flight lab and Ellis benchmark |
 | `flightStudy` | Ellis growth, aiming and curved-performance pages; flight dependencies without boot |
 | `ellisStudy`, `ellisCapture` | Observation lab and capital benchmark with their explicit feedback/entry-point differences |
-| `asteroidPatrol` | Asteroid patrol page with its smaller production dependency set |
 | `sharedTests` | `tests/helpers/shared-runtime.cjs`; loads the runtime and shared harness for Node groups |
 | `browserTests` | Generated tags in `tests/index.html`; derives from `sharedTests` with viewer resources |
 | `headless` | `tools/headless.cjs`; CPU terrain and flight without the Pixi game or Three scene controller |
