@@ -81,13 +81,15 @@ turntable work across families. Inspection fill is the default; Sky lighting
 uses the engine's existing environment-lighting support. Copy view link saves
 the selected object, skies, cargo seed, lighting, effects and camera.
 
-`studies/object-viewer.js` adapts the current `shipPackModels.sourceGeometry`,
-`aegisFlight` rig and `convoyScenery` baked buffers into one `scene3d` instance.
-The freighter atlas is prepared once and the seed is passed to the existing
-cargo shader. Large buffers stay static across frames. `flightSkybox` renders
-complete baked environments and applies Ellis optics to the selected throat.
-There is no embedded viewer or alternate ship/sky renderer. The `objectViewer`
-script-manifest profile owns dependencies and the page controller.
+`studies/object-viewer.js` uses `scene3d.createActorStudy` to submit production
+ship batches and effects from an explicit camera pose. It uses the same ship
+materials as flight and needs no tactical world, input controller, or game boot.
+The Aegis view supplies an intact, idle pose to the production visual rig.
+Freighter inspection and flight share the baked mesh decoder. The inspector
+prepares the atlas once and passes the selected seed to the existing cargo
+shader. `flightSkybox` renders complete baked environments and applies Ellis
+optics to the selected throat. The `objectViewer` script manifest lists only
+the renderer, asset and environment dependencies, and the page controller.
 
 The capital selection represents the current runtime Aegis hull. Earlier
 cruiser/carrier kit configurations remain authoring studies, not additional

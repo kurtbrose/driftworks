@@ -14,11 +14,7 @@
         Object.keys(meta.variants).forEach(function(name){
             var end=-7+meta.variants[name].manifest.reduce(function(n,p){return n+(p==='bulkFluid'?28:14);},0);
             mouths[name]=meta.variants[name].engineMouths||[[-3,-2.8],[-3,2.8],[3,-2.8],[3,2.8]].map(function(p){return [p[0],-end-11.4,p[1],1.85];});
-            models[name]=meta.variants[name].batches.map(function(b){
-                var vertices=new Float32Array(new Float32Array(bytes,b.offset,b.count));
-                for(var i=0;i<vertices.length;i+=8)for(var k=0;k<3;k++)vertices[i+k]/=U;
-                return {vertices:vertices,color:b.color,staticGeometry:true,stride:8,texture:b.textured?image:undefined,finish:b.emissiveIntensity>=1&&b.emissive.some(function(v){return v>0;})?7:0};
-            });
+            models[name]=DW.shipRender.freighterBatches(meta.variants[name],bytes,U,image);
         });
     }
     /** @type {WeakMap<import('./types').ConvoyState,{key:string;batches:Batch[]}>} */var cache=new WeakMap();

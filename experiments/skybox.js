@@ -251,7 +251,7 @@
                     gl.clear(gl.COLOR_BUFFER_BIT);
                     return;
                 }
-                var units = DW.sim ? DW.sim.METERS_PER_UNIT : 20, local = rootId(), dest1 = local, dest2 = local, next = local, blend = 0, contact = 0;
+                var units = config?.metersPerUnit ?? (DW.sim ? DW.sim.METERS_PER_UNIT : 20), local = rootId(), dest1 = local, dest2 = local, next = local, blend = 0, contact = 0;
                 var packed = new Float32Array(8), eye = pose.eye || [0, 0, 0];
                 if (mission.sky.wormhole && mission.sky.connection) {
                 var side = pose.region || 0, connection = mission.sky.connection;

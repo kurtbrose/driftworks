@@ -6,16 +6,19 @@ const output=path.resolve(__dirname,'../output/object-viewer');fs.mkdirSync(outp
 (async()=>{
  const browser=await chromium.launch({channel:process.env.DRIFTWORKS_BROWSER_CHANNEL||(process.platform==='win32'?'chrome':undefined),headless:!process.argv.includes('--visible')});
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1}),errors=[],reports=[];
- page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))errors.push(r.status()+' '+r.url());});
+ page.on('pageerror',e=>errors.push(e.stack||String(e)));page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/favicon.ico'))errors.push(r.status()+' '+r.url());});
  const ready=async()=>{await page.waitForFunction(()=>window.objectViewer&&!objectViewer.state.loading);assert.equal(await page.evaluate(()=>objectViewer.state.error),'');await page.waitForTimeout(200);};
  const capture=name=>page.screenshot({path:path.join(output,name+'.png')});
  const state=()=>page.evaluate(()=>{const s=objectViewer.state;return {id:s.entry.id,kind:s.entry.kind,seed:s.seed,center:s.center,distance:s.distance,radius:s.radius,eye:s.pose.eye,stats:s.stats};});
  async function family(value){await page.selectOption('#category',value);await ready();}
  try{
   for(const [url,kind,id] of [['studies/object-viewer.html?family=freighters&object=fluid&seed=0','freighter','fluid'],['experiments/ship-packs.html?model=quaternius-ultimate-spaceships:Striker','fighter','quaternius-ultimate-spaceships:Striker'],['experiments/concept-ships.html?model=raptor','fighter','concept-trio:raptor'],['experiments/dreadnaught-kit.html','capital','aegis']]){await page.goto('http://localhost:8000/'+url);await page.waitForURL('**/experiments/object-viewer.html?**');await ready();assert.equal((await state()).kind,kind);assert.equal((await state()).id,id);}
-  await page.goto('http://localhost:8000/experiments/object-viewer.html');await ready();await capture('fighter');
+  await page.goto('http://localhost:8000/experiments/object-viewer.html');await ready();
+  assert.deepEqual(await page.evaluate(()=>['game','sim','tacticalInput3d','audio','flightSession','flightSim','flightGuns','aegisSim','convoyScenery'].filter(key=>key in window.Driftworks)),[]);
+  assert.equal(await page.locator('#viewer .scene3d-controls').count(),0);
+  await capture('fighter');
   const all=await page.locator('#object option').evaluateAll(options=>options.map(o=>o.value));
-  for(const id of all){await page.selectOption('#object',id);await ready();assert.equal((await state()).id,id);assert.ok((await state()).stats.triangles>0);}
+  for(const id of all){await page.selectOption('#object',id);await ready();assert.equal((await state()).id,id);assert.ok((await state()).stats.triangles>0,JSON.stringify({id,errors}));}
   await family('freighters');
   await family('liners');for(const id of ['commuter','double-decker']){await page.selectOption('#object',id);await ready();assert.ok((await state()).stats.triangles>100000);for(const view of ['quarter','rear','below']){await page.selectOption('#view',view);await page.waitForTimeout(150);await capture(id+'-'+view);}await page.evaluate(()=>{window.savedLinerVertices=objectViewer.state.batches[0].vertices;});await family('fighters');await family('liners');await page.selectOption('#object',id);await ready();assert.equal(await page.evaluate(()=>objectViewer.state.batches[0].vertices===window.savedLinerVertices),true);}
   await family('freighters');

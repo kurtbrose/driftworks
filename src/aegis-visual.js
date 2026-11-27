@@ -5,7 +5,6 @@
     /** @typedef {import('../experiments/types').Batch} Batch */
     /** @typedef {import('../experiments/types').FlightView} FlightView */
     var DW=/** @type {Required<import('../src/types').DriftworksNamespace>} */(window.Driftworks);
-    var U=DW.sim.METERS_PER_UNIT;
     /** @param {Vector} a @param {Vector} b */
     function dot(a,b){return a.reduce(function(n,v,i){return n+v*b[i];},0);}
     /** Immutable mesh buffers are shared across both capital ships and all mounts. */
@@ -15,8 +14,8 @@
     /** @type {Promise<void>|null} */ var armorLoad=null;
     /** @type {WeakMap<Float32Array,Float32Array|null>} */ var armorUVs=new WeakMap();
     /** Preserve the paint UVs; project a second channel only onto standard armor.
-     * @param {Float32Array} vertices */
-    function armorUV(vertices){
+     * @param {Float32Array} vertices @param {number} U */
+    function armorUV(vertices,U){
         if(!armorCharts)return null;
         if(armorUVs.has(vertices))return armorUVs.get(vertices)||null;
         var data=armorCharts,uv=new Float32Array(vertices.length/3),found=false;
@@ -37,8 +36,10 @@
     /** @type {WeakMap<Float32Array,Float32Array>} */var surfaceBuffers=new WeakMap();
     /** Six open broadside launch tubes, one immutable shared buffer in authored metres. */
     /** @type {Float32Array|null} */var torpedoTubeVertices=null;
-    function torpedoTubes(){
-        if(torpedoTubeVertices)return torpedoTubeVertices;
+    var tubeUnits=0;
+    /** @param {number} U */
+    function torpedoTubes(U){
+        if(torpedoTubeVertices&&tubeUnits===U)return torpedoTubeVertices;
         /** @type {number[]} */var data=[];
         /** @param {Vector} a @param {Vector} b @param {Vector} c */
         function triangle(a,b,c){var u=b.map(function(v,i){return v-a[i];}),v=c.map(function(x,i){return x-a[i];}),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],size=Math.hypot(...n);n=n.map(function(x){return x/size;});[a,b,c].forEach(function(p){data.push(p[0]/U,p[1]/U,p[2]/U,...n);});}
@@ -49,7 +50,7 @@
             var outerA=point(a,5,62),outerB=point(b,5,62),innerA=point(a,3,62),innerB=point(b,3,62),backA=point(a,5,44),backB=point(b,5,44),boreA=point(a,3,44),boreB=point(b,3,44);
             [[outerA,backA,backB,outerB],[outerA,outerB,innerB,innerA],[innerA,innerB,boreB,boreA]].forEach(function(q){if(side<0)q.reverse();triangle(q[0],q[1],q[2]);triangle(q[0],q[2],q[3]);});
         }});
-        torpedoTubeVertices=new Float32Array(data);return torpedoTubeVertices;
+        tubeUnits=U;torpedoTubeVertices=new Float32Array(data);return torpedoTubeVertices;
     }
     var cachedAsset=/** @type {import('../experiments/types').AegisFlightAsset|null} */(null);
     /** @type {Map<string,Float32Array>} */var vertexCache=new Map();
@@ -88,11 +89,18 @@
         if(source.surface)idleAsset.surface={atlas:source.surface.atlas,batches:idleAsset.batches.map(function(b){var index=source.batches.findIndex(function(s){return s.color.join(',')===b.color.join(',');}),finish=source.surface&&source.surface.batches[index];return finish?Object.assign({},finish,{uv:idleUV.get(b.color.join(','))||[]}):null;})};
         return idleAsset;
     }
-    /** @param {import('../experiments/types').AegisSimulation} simulation @param {import('../experiments/types').AegisRigOptions} [options] */
-    function create(simulation,options){
-        var state=simulation.visualState();
+    var cachedUnits=0;
+    /** @typedef {ReturnType<import('../experiments/types').AegisSimulation['visualState']>} CombatView */
+    /** @typedef {Pick<CombatView['parts'][number],'id'|'kind'|'hp'>} VisualPart */
+    /** @typedef {Omit<CombatView,'mounts'|'parts'> & {mounts:{yaw:number;elevation:number;guns?:import('../experiments/types').Guns}[];parts:VisualPart[]}} VisualState */
+    /**
+     * @param {()=>VisualState} visualState @param {number} U
+     * @param {import('../experiments/types').AegisRigOptions} [options]
+     */
+    function createView(visualState,U,options){
+        var state=visualState();
         var sourceAsset=state.asset,unarmed=state.unarmed,origin=state.origin,team=state.team;
-        if(cachedAsset!==sourceAsset){cachedAsset=sourceAsset;vertexCache.clear();surfaceBuffers=new WeakMap();idleAsset=null;}
+        if(cachedAsset!==sourceAsset||cachedUnits!==U){cachedAsset=sourceAsset;cachedUnits=U;vertexCache.clear();surfaceBuffers=new WeakMap();idleAsset=null;}
         var asset=unarmed?prepareIdleAsset(sourceAsset):sourceAsset;
         /** @param {number[]} values */function vertices(values){var key=values.join(','),buffer=vertexCache.get(key);if(!buffer){buffer=new Float32Array(values.map(function(v,i){return i%6<3?v/U:v;}));vertexCache.set(key,buffer);}return buffer;}
         /** @param {[number,number,number]} color @returns {[number,number,number]} */function livery(color){if(team!=='enemy'||Math.max(...color)<=.28)return color;if(color[0]>color[2]*1.12&&color[1]>color[2]*1.08)return [color[0]*.9,color[1]*.34,color[2]*.32];return color[2]>color[0]*1.25?[color[2]*.38,color[1]*.12,color[0]*.22]:color;}
@@ -108,15 +116,15 @@
         /** @param {Vector} p */function worldEngine(p){return rotate(p).map(function(v,i){return v/U+origin[i];});}
         var world=worldEngine;
         var parts=state.parts;
-        /** @type {{state:import('../experiments/types').AegisVisualPart;batches:Batch[];original:{vertices:Float32Array;color:[number,number,number]}[];dead:boolean}[]} */
+        /** @type {{state:VisualPart;batches:Batch[];original:{vertices:Float32Array;color:[number,number,number]}[];dead:boolean}[]} */
         var visualParts=mounts.map(function(m,i){return {state:parts[i],batches:m.batches,original:m.batches.map(function(b){return {vertices:b.vertices,color:b.color};}),dead:false};}).concat(engines.map(function(e,i){return {state:parts[mounts.length+i],batches:e.batches,original:e.batches.map(function(b){return {vertices:b.vertices,color:b.color};}),dead:false};}));
         var hullBasis=new Float32Array([1,0,0,0,1,0,0,0,1]);
         /** @type {Batch[]} */var staticBatches=asset.batches.concat(asset.interiors||[]).map(function(b){return {gunHeat:0,vertices:vertices(b.vertices),color:livery(b.color),origin:/** @type {[number,number,number]} */(origin),basis:hullBasis,staticGeometry:true};});
-        /** @param {Batch} b @param {import('../experiments/types').AegisSurfaceFinish|undefined} finish @param {import('../experiments/types').AegisVisualPart|null} part */
+        /** @param {Batch} b @param {import('../experiments/types').AegisSurfaceFinish|undefined} finish @param {VisualPart|null} part */
         function prepareSurface(b,finish,part){if(!finish)return null;var texture=finish.atlas?interiorTextures.get(finish.atlas):surfaceTexture;if(!texture)return null;
             var prepared=surfaceBuffers.get(b.vertices);
             if(!prepared){prepared=new Float32Array(b.vertices.length/6*8);for(var k=0,j=0;k<b.vertices.length;k+=6,j+=8){prepared.set(b.vertices.subarray(k,k+6),j);prepared[j+6]=finish.uv[k/3];prepared[j+7]=finish.uv[k/3+1];}surfaceBuffers.set(b.vertices,prepared);}
-            var normalUV=part?null:armorUV(b.vertices);
+            var normalUV=part?null:armorUV(b.vertices,U);
             return {normalUV:normalUV,batch:b,original:b.vertices,color:b.color,prepared:prepared,finish:livery(finish.color),shader:finish.shader,texture:texture,part:part,enabled:true};
         }
         var surfaceStates=staticBatches.map(function(b,i){return prepareSurface(b,i<asset.batches.length?asset.surface&&asset.surface.batches[i]:asset.interiors?.[i-asset.batches.length]?.finish,null);});
@@ -141,7 +149,7 @@
                 surfaceStates.forEach(function(s){if(s&&s.part===part.state)applySurface(s);});
             }
         });}
-        if(!unarmed)staticBatches.push({vertices:torpedoTubes(),color:[.25,.28,.31],origin:/** @type {[number,number,number]} */(origin),basis:hullBasis,staticGeometry:true});
+        if(!unarmed)staticBatches.push({vertices:torpedoTubes(U),color:[.25,.28,.31],origin:/** @type {[number,number,number]} */(origin),basis:hullBasis,staticGeometry:true});
         var renderBatches=staticBatches.concat(mounts.flatMap(function(m){return m.batches;}),engines.flatMap(function(e){return e.batches;}));
         /** @returns {Batch[]} */function geometry(){
             sync();
@@ -156,11 +164,12 @@
             });
             /** @type {{position:number[];power:number}[]} */var flashes=[];
             mounts.forEach(function(m,index){
+                if(!m.state.guns)return;
                 var pulse=DW.flightGuns.muzzlePulse(m.state.guns),alive=parts[index].hp>0;
                 if(alive&&pulse.age<.16){var b=m.basis,p=m.batches[0].origin;flashes.push({position:p.map(function(v,i){return v-b[i]*(m.source.kind==='heavy'?45.09:9.9)/U;}),power:Math.exp(-pulse.age/.045)*(m.source.kind==='heavy'?1:.25)});}
             });
             {
-                var impactView=simulation.visualState();
+                var impactView=visualState();
                 impactView.impactHits.forEach(function(hit){var age=impactView.seconds-hit.time;if(age<0||age>=.7)return;flashes.push({position:world(hit.point),power:1.25*Math.exp(-age/.18)*Math.max(0,1-age/.7)});});
             }
             flashes.sort(function(a,b){return b.power-a.power;});flashes.length=Math.min(4,flashes.length);
@@ -181,7 +190,7 @@
             if(options){batch.region=options.state.region||0;batch.lensCenter=origin;batch.lensRadius=750;}
             return batch;
         }
-        /** @param {import('../experiments/types').Pose} pose @param {boolean=} shields */function effects(pose,shields){var state=simulation.visualState(),mounts=state.mounts,bridgeMetric=state.bridgeMetric,seconds=state.seconds,shieldHits=state.shieldHits;var bolts=mounts.flatMap(function(m){return m.guns.bolts.map(function(b){return Object.assign({},b,{team:team});});}),impacts=mounts.flatMap(function(m){return m.guns.impacts;});
+        /** @param {import('../experiments/types').Pose} pose @param {boolean=} shields */function effects(pose,shields){var state=visualState(),mounts=state.mounts,bridgeMetric=state.bridgeMetric,seconds=state.seconds,shieldHits=state.shieldHits;var bolts=mounts.flatMap(function(m){return m.guns?.bolts.map(function(b){return Object.assign({},b,{team:team});})||[];}),impacts=mounts.flatMap(function(m){return m.guns?.impacts||[];});
             /** @type {Batch[]} */var batches=[];
             if(state.linkedShots){
                 // Each free projectile owns its chart and optical center, even
@@ -189,14 +198,36 @@
                 batches=[];
                 bolts.forEach(function(b){DW.flightGuns.geometry({bolts:[b],impacts:[]},pose).forEach(function(batch){batches.push(Object.assign({},batch,{independent:true,region:b.region||0,lensCenter:b.position,lensRadius:b.weapon.length||10}));});});
                 impacts.forEach(function(hit){DW.flightGuns.geometry({bolts:[],impacts:[hit]},pose).forEach(function(batch){batches.push(Object.assign({},batch,{independent:true,region:hit.region||0,lensCenter:hit.position}));});});
-            }else batches=DW.flightGuns.geometry({bolts:bolts,impacts:impacts},pose,bridgeMetric);
+            }else if(bolts.length||impacts.length)batches=DW.flightGuns.geometry({bolts:bolts,impacts:impacts},pose,bridgeMetric);
             shieldHits=shieldHits.filter(function(h){return seconds-h.time<(h.heavy?.65:.36);});if(shields!==false&&shieldHits.length&&DW.combatShields&&DW.aegisShieldEnvelope)batches=batches.concat(DW.combatShields.capital(DW.aegisShieldEnvelope,shieldHits.map(function(h){return {anchor:DW.combatShields.anchor(DW.aegisShieldEnvelope,h.point),time:h.time,heavy:h.heavy};}),seconds,origin,options?options.state.heading:0,options&&options.state.region||0));batches.push(flames(pose,seconds));return batches;}
         return {geometry:geometry,effects:effects,setSurfaceDetail:setSurfaceDetail,sync:sync};
     }
-    function load(){
-        if(!smokeTexture&&typeof Image!=='undefined'){smokeTexture=new Image();smokeTexture.src=assetUrl('../assets/ships/aegis-kit/scorched.svg');}
+    /** @param {import('../experiments/types').AegisSimulation} simulation @param {import('../experiments/types').AegisRigOptions} [options] */
+    function create(simulation,options){
+        return createView(simulation.visualState,DW.sim.METERS_PER_UNIT,options);
+    }
+    /** Static default pose of the production visual, with intact parts and idle mounts.
+     * @param {number} units */
+    function inspect(units){
+        var asset=DW.aegisFlightAsset;
+        /** @type {VisualState} */var state={
+            asset:asset,unarmed:false,origin:[0,0,1200],team:'ally',
+            mounts:asset.turrets.map(function(){return {yaw:0,elevation:0};}),
+            parts:[
+                ...asset.turrets.map(function(t){return {id:t.id,kind:t.kind,hp:1};}),
+                ...(asset.engines||[]).map(function(e){return {id:e.id,kind:'engine',hp:1};})
+            ],
+            shieldHits:[],impactHits:[],seconds:0,bridgeMetric:false
+        };
+        return createView(function(){return state;},units);
+    }
+    /** @param {boolean} [inspection] */
+    function load(inspection){
+        if(!inspection&&!smokeTexture&&typeof Image!=='undefined'){smokeTexture=new Image();smokeTexture.src=assetUrl('../assets/ships/aegis-kit/scorched.svg');}
         /** @param {string} file @param {()=>boolean} ready */function script(file,ready){return new Promise(function(resolve,reject){if(ready()){resolve(undefined);return;}var element=document.createElement('script');element.src=assetUrl('../assets/ships/aegis-kit/'+file);element.onload=function(){if(ready())resolve(undefined);else reject(new Error('Capital asset did not register: '+file));};element.onerror=function(){reject(new Error('Could not load local capital asset: '+file));};document.head.appendChild(element);});}
-        return Promise.all([script('flight-rig.js',function(){return !!DW.aegisFlightAsset;}),script('shield-envelope.js',function(){return !!DW.aegisShieldEnvelope;})]).then(function(){
+        var requests=[script('flight-rig.js',function(){return !!DW.aegisFlightAsset;})];
+        if(!inspection)requests.push(script('shield-envelope.js',function(){return !!DW.aegisShieldEnvelope;}));
+        return Promise.all(requests).then(function(){
             if(!DW.aegisFlightAsset.surface||typeof Image==='undefined')return;
             var atlas=DW.aegisFlightAsset.surface.atlas;
             if(!surfaceLoad)surfaceLoad=new Promise(function(resolve,reject){var image=new Image();image.onload=function(){surfaceTexture=image;resolve();};image.onerror=function(){surfaceLoad=null;reject(new Error('Could not load capital surface atlas'));};image.src=assetUrl('../assets/ships/aegis-kit/'+atlas);});
@@ -206,5 +237,5 @@
             return Promise.all([surfaceLoad,armorLoad,...files.map(function(file){if(!file||interiorTextures.has(file))return Promise.resolve();return new Promise(function(resolve,reject){var image=new Image();image.onload=function(){interiorTextures.set(file,image);resolve(undefined);};image.onerror=function(){reject(new Error('Could not load capital texture: '+file));};image.src=assetUrl('../assets/ships/aegis-kit/'+file);});})]).then(function(){});
         });
     }
-    DW.aegisVisual={create:create,load:load};
+    DW.aegisVisual={create:create,inspect:inspect,load:load};
 }());

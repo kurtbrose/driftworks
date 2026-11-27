@@ -48,7 +48,8 @@ scripts and the flight import map are explicit profile entries. Node and classic
 worker loaders reject profiles containing either. `src/ship-art.js` must follow
 simulation and asteroid geology and precede `src/game.js`; this is checked as a
 required dependency. `src/asteroid-terrain.js` follows simulation, geology and
-mining geometry; `src/scene3d.js` depends on it. Headless consumers use the CPU
+mining geometry. World-backed `scene3d` instances use that same terrain module.
+Headless consumers use the CPU
 module directly rather than loading the scene controller for terrain helpers.
 `src/flight-collision.js` follows simulation units and precedes
 `src/flight-combat.js`. The `flightRuntime` group then loads mission lifecycle,
@@ -70,8 +71,10 @@ of its list, not its cache or replay policy.
 
 
 The audio group loads `ohio-soundtrack.js` before the audio compatibility facade.
-3D scenes load `station-models.js`, `tactical/picking.js` and `tactical/input3d.js`
-before `scene3d.js`; the Pixi game also depends on tactical picking.
-The skybox follows sky lighting, system geometry and impact-cue modules.
+World-backed scenes load `station-models.js`, `tactical/picking.js` and
+`tactical/input3d.js` before `scene3d.js`. The Object Viewer uses
+`scene3d.createActorStudy` with its own camera and loads the shared materials and
+batch placement helpers. The skybox follows Ellis optics, sky lighting and
+impact cues.
 `flightRuntime` includes numeric trajectory prediction, so it is available to
 headless consumers before the HUD loads.

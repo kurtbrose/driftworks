@@ -32,7 +32,14 @@ const groups = {
 
 const profiles = {
   habCity: {entries: ['src/asset-versions.js', {imports:{three:'vendor/three/build/three.module.js'}}, 'experiments/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-system.js', 'src/impact-cues.js', 'src/sky-lighting.js', 'experiments/skybox.js', 'src/hab-camera.js', 'src/hab-city-sim.js', 'experiments/habitat-nation.js', 'src/hab-city-social.js', {src:'experiments/hab-city.js',type:'module'}]},
-  objectViewer: {entries: ['@headless', '@audio', 'src/model-viewer.js', 'vendor/three/build/three.global.js', 'src/station-models.js', 'src/tactical/picking.js', 'src/tactical/input3d.js', 'src/scene3d.js', 'src/ship-art.js', 'src/game.js', 'src/sky-effects.js', 'src/sky-lighting.js', 'src/sky-system.js', 'src/impact-cues.js', 'experiments/skybox.js', 'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js', 'experiments/convoy-scenery.js', {src:'studies/object-viewer.js',type:'module'}]},
+  objectViewer: {entries: [
+    'src/asset-versions.js', 'vendor/three/build/three.global.js', 'src/asteroid-art.js', 'src/wormholes.js', 'src/scene3d.js',
+    'assets/ships/quaternius-ultimate-spaceships/meshes.js', 'assets/ships/concept-trio/meshes.js',
+    'src/ship-catalog.js', 'src/ship-assets.js', 'src/ship-render.js', 'src/aegis-visual.js',
+    'experiments/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-effects.js',
+    'src/sky-lighting.js', 'src/impact-cues.js', 'experiments/skybox.js',
+    {src:'studies/object-viewer.js',type:'module'}
+  ]},
   convoyGuidanceReview: {entries: ['@headless', 'vendor/three/build/three.global.js', 'src/station-models.js', 'src/tactical/picking.js', 'src/tactical/input3d.js', 'src/scene3d.js', 'src/sky-lighting.js', 'src/sky-system.js', 'src/impact-cues.js', 'experiments/skybox.js', 'experiments/convoy-scenery.js', 'studies/convoy-guidance-model.js', 'studies/convoy-guidance-review.js']},
   hyperbolicFlight: {entries: ['@flight']},
   terrain: {entries: ['@simulation', 'src/asteroid-art.js', '@meshes', 'src/asteroid-terrain.js']},
@@ -114,12 +121,11 @@ const dependencies = {
   'src/convoy-mission.js': ['src/fleet-guidance.js', 'src/convoy-battle.js'],
   'src/flight-sim.js': ['src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js'],
   'src/sim.js': ['src/propulsion.js', 'src/combat.js', 'src/logistics.js', 'src/formations.js'],
-  'src/asteroid-art.js': ['src/sim.js'],
   'src/asteroid-terrain.js': ['src/sim.js', 'src/asteroid-art.js', 'src/mining-rig.js'],
-  'src/scene3d.js': ['src/wormholes.js','src/station-models.js','src/tactical/picking.js','src/tactical/input3d.js','src/asteroid-terrain.js', 'src/sim.js', 'src/asteroid-art.js', 'src/mesh-builder.js', 'src/mining-rig.js'],
+  'src/scene3d.js': ['src/asteroid-art.js', 'src/wormholes.js'],
   'src/tactical/input3d.js': ['src/sim.js','src/tactical/picking.js'],
   'src/station-models.js': ['src/mesh-builder.js'],
-  'experiments/skybox.js': ['experiments/ellis-optics.js','src/sky-lighting.js','src/sky-system.js','src/impact-cues.js'],
+  'experiments/skybox.js': ['experiments/ellis-optics.js','src/sky-lighting.js','src/impact-cues.js'],
   'experiments/flight-hud.js': ['src/flight-prediction.js'],
   'src/ship-art.js': ['src/sim.js', 'src/asteroid-art.js'],
   'src/audio.js': ['src/engine-audio.js','src/audio-mixer.js','src/ohio-soundtrack.js'],
@@ -128,6 +134,7 @@ const dependencies = {
   'src/aegis-visual.js': ['src/ship-render.js'],
   'src/ship-render.js': ['src/ship-catalog.js', 'src/ship-assets.js'],
   'experiments/ship-packs.js': ['src/ship-catalog.js', 'src/ship-hulls.js', 'src/ship-assets.js', 'src/ship-render.js', 'assets/ships/quaternius-ultimate-spaceships/meshes.js', 'assets/ships/concept-trio/meshes.js'],
+  'experiments/convoy-scenery.js': ['src/ship-render.js'],
   'experiments/flight-scenery.js': ['src/roadside-layout.js'],
   'experiments/flight-session.js': ['src/roadside-layout.js','src/sim.js', 'experiments/flight-model.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'experiments/retail-missiles.js', 'src/flight-missiles.js', 'src/flight-sim.js', 'experiments/flight-comms.js'],
   'experiments/aegis-flight.js': ['src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js'],

@@ -374,6 +374,7 @@ export interface DriftworksNamespace {
   };
   modelViewer?: {create: (host: HTMLElement, adapter?: ViewerAdapter) => ModelViewer};
   scene3d?: {
+    createActorStudy: (host: HTMLElement, units: number) => Pick<ReturnType<NonNullable<DriftworksNamespace['scene3d']>['create']>, 'setSurfaceCamera' | 'setStudyActors' | 'setStudyEffects' | 'getRenderStats'> & {draw: (wallDt?: number) => void};
     rockSurfaceShader: () => string;
     workLightFrame: (asteroid: Asteroid, lamp: {position:number[]; direction:number[]; range:number}, camera: Camera, height:number) => {position:number[]; direction:number[]; right:number[]; up:number[]; focal:number; near:number};
     surfaceSpotlight: (asteroid: Asteroid) => {position:number[]; direction:number[]; range:number};

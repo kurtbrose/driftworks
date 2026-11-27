@@ -939,7 +939,7 @@ export type ExperimentModules = {
     shipCatalog: Pick<ExperimentModules['shipPackModels'],'find'|'mixedModel'|'craftModel'|'gunAnchors'|'engineAnchors'>;
     shipHulls: Pick<ExperimentModules['shipPackModels'],'hullRadius'|'hullHit'|'addScorch'>;
     shipAssets: Pick<ExperimentModules['shipPackModels'],'loadTextures'|'textureSources'|'populate'> & {wreckTexture:(image:HTMLImageElement|undefined)=>HTMLImageElement|undefined};
-    shipRender: Pick<ExperimentModules['shipPackModels'],'geometry'|'detailedGeometry'|'fleetGeometry'|'sourceGeometry'|'sourceDraw'|'sourceFleetGeometry'|'engineGeometry'|'scorchGeometry'|'sourceScorchGeometry'|'paintColor'>;
+    shipRender: Pick<ExperimentModules['shipPackModels'],'geometry'|'detailedGeometry'|'fleetGeometry'|'sourceGeometry'|'sourceDraw'|'sourceFleetGeometry'|'engineGeometry'|'scorchGeometry'|'sourceScorchGeometry'|'paintColor'> & {freighterBatches:(variant:ConvoyAsset['variants'][string],bytes:ArrayBuffer,units:number,image?:HTMLImageElement)=>Batch[]};
     shipPackModels: {
         find: (id: string) => {
             pack: Pack;
@@ -1009,7 +1009,7 @@ export type ExperimentModules = {
             x: number;
             y: number;
         } | null;
-        create: (host: HTMLElement, config?:{style?:number;fov?:number;cueControls?:boolean;sources?:import('../src/types').SkyCameraSource[];optics?:boolean;preserveDrawingBuffer?:boolean;styleControls?:boolean;context?:WebGL2RenderingContext}) => {
+        create: (host: HTMLElement, config?:{style?:number;fov?:number;cueControls?:boolean;sources?:import('../src/types').SkyCameraSource[];optics?:boolean;preserveDrawingBuffer?:boolean;styleControls?:boolean;metersPerUnit?:number;context?:WebGL2RenderingContext}) => {
             ready:Promise<boolean>;
             getStyle:()=>number;
             getFrameState:()=>SkyFrameState;
@@ -1342,7 +1342,7 @@ declare module '../src/types' {
         aegisFlightAsset?: AegisFlightAsset;
         hyperbolicBattle?:{create:()=>AegisFlightRig};
         aegisSim?:{create:(options?:AegisRigOptions)=>AegisSimulation};
-        aegisVisual?:{create:(simulation:AegisSimulation,options?:AegisRigOptions)=>Pick<AegisFlightRig,'geometry'|'effects'|'setSurfaceDetail'>&{sync:()=>void};load:()=>Promise<unknown>};
+        aegisVisual?:{create:(simulation:AegisSimulation,options?:AegisRigOptions)=>Pick<AegisFlightRig,'geometry'|'effects'|'setSurfaceDetail'>&{sync:()=>void};inspect:(units:number)=>Pick<AegisFlightRig,'geometry'|'effects'>;load:(inspection?:boolean)=>Promise<unknown>};
         aegisBattle?:Pick<NonNullable<DriftworksNamespace['aegisFlight']>,'createBattle'|'createEllisPatrol'>;
         aegisFlight?: {create:(options?:AegisRigOptions)=>AegisFlightRig;createBattle:(options?:{battlefield?:boolean;bridge?:boolean})=>AegisFlightRig;createEllisPatrol:()=>AegisFlightRig;load:()=>Promise<unknown>};
         fighterCockpit?: {crew:{vertices:number[];color:[number,number,number];name:string}[];chair:{vertices:number[];color:[number,number,number];name:string}[]};

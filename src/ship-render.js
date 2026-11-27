@@ -277,5 +277,17 @@
     function paintColor(hex) {
         return /^#[0-9a-f]{6}$/i.test(hex) ? [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255] : undefined;
     }
-    DW.shipRender = {geometry:geometry,detailedGeometry:detailedGeometry,fleetGeometry:fleetGeometry,sourceGeometry:sourceGeometry,sourceDraw:sourceDraw,sourceFleetGeometry:sourceFleetGeometry,engineGeometry:engineGeometry,scorchGeometry:scorchGeometry,sourceScorchGeometry:sourceScorchGeometry,paintColor:paintColor};
+    /** Decode a baked freighter variant into static scene batches.
+     * @param {import('../experiments/types').ConvoyAsset['variants'][string]} variant
+     * @param {ArrayBuffer} bytes @param {number} units @param {HTMLImageElement} [image]
+     * @returns {import('../experiments/types').Batch[]} */
+    function freighterBatches(variant,bytes,units,image){
+        return variant.batches.map(function(batch){
+            var vertices=new Float32Array(new Float32Array(bytes,batch.offset,batch.count));
+            for(var i=0;i<vertices.length;i+=8)for(var axis=0;axis<3;axis++)vertices[i+axis]/=units;
+            return {vertices:vertices,color:batch.color,staticGeometry:true,stride:8,texture:batch.textured?image:undefined,
+                finish:batch.emissiveIntensity>=1&&batch.emissive.some(function(value){return value>0;})?7:0};
+        });
+    }
+    DW.shipRender = {freighterBatches:freighterBatches,geometry:geometry,detailedGeometry:detailedGeometry,fleetGeometry:fleetGeometry,sourceGeometry:sourceGeometry,sourceDraw:sourceDraw,sourceFleetGeometry:sourceFleetGeometry,engineGeometry:engineGeometry,scorchGeometry:scorchGeometry,sourceScorchGeometry:sourceScorchGeometry,paintColor:paintColor};
 }());

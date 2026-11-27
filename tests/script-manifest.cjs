@@ -14,6 +14,10 @@ const definitions = () => structuredClone({groups: manifest.groups, profiles: ma
 const browserOnly = new Set(['src/model-viewer.js', 'vendor/three/build/three.global.js']);
 assert.deepEqual(manifest.files('browserTests').filter(file => !browserOnly.has(file)), manifest.files('sharedTests'));
 assert.ok(!manifest.files('headless').some(file => file.startsWith('vendor/') || file === 'src/game.js' || file === 'src/scene3d.js'));
+const viewerScripts = manifest.resolve('objectViewer').map(script => script.src);
+for (const file of ['src/sim.js', 'src/game.js', 'src/tactical/input3d.js', 'src/audio.js', 'src/flight-sim.js', 'experiments/flight-session.js', 'src/aegis-sim.js', 'experiments/convoy-scenery.js']) {
+  assert.ok(!viewerScripts.includes(file), 'Inspection profile excludes ' + file);
+}
 assert.throws(() => manifest.files('flight'), /cannot execute module scripts or import maps/);
 assert.throws(() => manifest.files('unknown'), /Unknown script profile/);
 assert.equal(manifest.resolve('flight').filter(script => script.imports).length, 1);

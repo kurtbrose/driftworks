@@ -1,12 +1,12 @@
 // One inspection scene, with adapters over the production flight draw buffers.
-const DW=window.Driftworks,U=DW.sim.METERS_PER_UNIT;
+const DW=window.Driftworks;
+// The flight scene convention documented in PHYSICAL_UNITS.md.
+const U=10000/600;
 const el=id=>document.getElementById(id),host=el('viewer');
 const query=new URLSearchParams(location.search);
 const identity={eye:[0,0,0],right:[1,0,0],back:[0,-1,0],up:[0,0,1],velocity:[0,0,0],throttle:1};
-let world=DW.sim.createInitialWorld();
-world.asteroids=[];world.ships=[];world.hostiles=[];world.structures=[];world.platforms=[];world.wrecks=[];world.packets=[];world.combat.drones=[];
-const scene=DW.scene3d.create(host,()=>world,next=>world=next,{study:true});
-const sky=DW.flightSkybox.create(host,{style:7,styleControls:false,fov:45,optics:false});
+const scene=DW.scene3d.createActorStudy(host,U);
+const sky=DW.flightSkybox.create(host,{style:7,styleControls:false,fov:45,optics:false,metersPerUnit:U});
 let batches=[],rig=null,entry=null,revision=0,loading=true,error='',center=[0,0,0],homeCenter=[0,0,0],halfSize=[1,1,1],radius=1,distance=3,yaw=-.8,pitch=.35,turntable=false,drag=null,last=0,pose=identity;
 let cargoReady=null,cargoAsset=null,capitalReady=null,preparationMs=0,seed=Math.max(0,Math.min(4092,Math.floor(Number(query.has('seed')?query.get('seed'):17)||0)));
 const fighters=(DW.shipPacks||[]).filter(p=>p.id!=='ohio-vehicles').flatMap(p=>p.models.map(m=>({id:m.id,name:m.name,kind:'fighter',description:`${p.author} · ${p.license} · Flight-ready fighter artwork.`})));
@@ -33,7 +33,7 @@ function bounds(){
 function fit(){center=homeCenter.slice();camera();const aspect=host.clientWidth/Math.max(1,host.clientHeight),tanY=Math.tan(Math.PI/8),tanX=tanY*aspect;if(entry?.kind==='wormhole')distance=radius/Math.sin(Math.atan(Math.min(tanX,tanY)))*1.12;else{distance=0;for(let mask=0;mask<8;mask++){const p=halfSize.map((n,i)=>n*(mask&(1<<i)?1:-1)),dot=axis=>p.reduce((n,x,i)=>n+x*axis[i],0);distance=Math.max(distance,dot(pose.back)+Math.max(Math.abs(dot(pose.right))/tanX,Math.abs(dot(pose.up))/tanY));}distance*=1.12;}camera();}
 function preset(){const angles={quarter:[-.8,.35],front:[-Math.PI/2,0],rear:[Math.PI/2,0],side:[0,0],top:[-Math.PI/2,1.56],below:[-Math.PI/2,-1.56]};[yaw,pitch]=angles[el('view').value];if(entry?.kind==='capital')yaw-=Math.PI/2;camera();}
 function updateURL(){const q=new URLSearchParams({family:el('category').value,object:el('object').value,sky:el('environment').value,destination:el('destination').value,side:el('side').value,seed:String(seed),view:el('view').value,lighting:el('lighting').value,engines:String(el('engines').checked)});q.set('camera',[...center,distance,yaw,pitch].join(','));history.replaceState(null,'','?'+q);}
-async function freight(){if(!cargoReady)cargoReady=(async()=>{const base='../assets/ships/industrial-kit/',url=p=>DW.assetUrl(base+p);const [meta,bytes,paint]=await Promise.all([fetch(url('convoy-flight.json')).then(r=>{if(!r.ok)throw Error('Freighter manifest unavailable');return r.json();}),fetch(url('convoy-flight.bin')).then(r=>{if(!r.ok)throw Error('Freighter mesh unavailable');return r.arrayBuffer();}),import(url('cargo-paint.js'))]);const image=new Image();image.src=url('panels.png');await image.decode();const texture=await paint.prepareCargoImage(image);DW.convoyScenery.install(meta,bytes,texture);return {meta,paint};})().catch(e=>{cargoReady=null;throw e;});return cargoReady;}
+async function freight(){if(!cargoReady)cargoReady=(async()=>{const base='../assets/ships/industrial-kit/',url=p=>DW.assetUrl(base+p);const [meta,bytes,paint]=await Promise.all([fetch(url('convoy-flight.json')).then(r=>{if(!r.ok)throw Error('Freighter manifest unavailable');return r.json();}),fetch(url('convoy-flight.bin')).then(r=>{if(!r.ok)throw Error('Freighter mesh unavailable');return r.arrayBuffer();}),import(url('cargo-paint.js'))]);const image=new Image();image.src=url('panels.png');await image.decode();const texture=await paint.prepareCargoImage(image);const meshes=new Map(Object.entries(meta.variants).map(([id,variant])=>[id,DW.shipRender.freighterBatches(variant,bytes,U,texture)]));return {meta,meshes};})().catch(e=>{cargoReady=null;throw e;});return cargoReady;}
 async function selectObject(restore=false,preserve=false){
  const preparationStart=performance.now();
  const savedCamera={center:center.slice(),distance,yaw,pitch};
@@ -43,9 +43,9 @@ async function selectObject(restore=false,preserve=false){
  el('cargo-controls').hidden=entry.kind!=='freighter';el('destination-controls').hidden=entry.kind!=='wormhole';el('engines').disabled=entry.kind==='wormhole';el('dimensions').textContent='';
  try{
   let result=[],nextRig=null;
-  if(entry.kind==='fighter'){const model=DW.shipPackModels.find(entry.id).model,textures=await DW.shipPackModels.loadTextures([entry.id]);result=[DW.shipPackModels.sourceGeometry(model,[identity],U,textures.get(model.id))];result.forEach(b=>b.staticGeometry=true);}
-  else if(entry.kind==='capital'){if(!capitalReady)capitalReady=DW.aegisFlight.load().catch(e=>{capitalReady=null;throw e;});await capitalReady;if(ticket!==revision)return;nextRig=DW.aegisFlight.create();result=nextRig.geometry();}
-  else if(entry.kind==='freighter'){const {meta}=await freight();if(ticket!==revision)return;cargoAsset=meta;if(!meta.variants[entry.id])throw Error('Unknown flight freighter variant: '+entry.id);result=DW.convoyScenery.preview(entry.id).map(b=>({...b,cargoSeed:seed}));}
+  if(entry.kind==='fighter'){const model=DW.shipCatalog.find(entry.id).model,textures=await DW.shipAssets.loadTextures([entry.id]);result=[DW.shipRender.sourceGeometry(model,[identity],U,textures.get(model.id))];result.forEach(b=>b.staticGeometry=true);}
+  else if(entry.kind==='capital'){if(!capitalReady)capitalReady=DW.aegisVisual.load(true).catch(e=>{capitalReady=null;throw e;});await capitalReady;if(ticket!==revision)return;nextRig=DW.aegisVisual.inspect(U);result=nextRig.geometry();}
+  else if(entry.kind==='freighter'){const {meta,meshes}=await freight();if(ticket!==revision)return;cargoAsset=meta;const mesh=meshes.get(entry.id);if(!mesh)throw Error('Unknown flight freighter variant: '+entry.id);result=mesh.map(b=>({...b,cargoSeed:seed}));}
   else if(entry.kind==='liner')result=await liner(entry.id);
   if(ticket!==revision)return;batches=result;rig=nextRig;
   if(entry.kind==='wormhole'){center=[0,0,0];homeCenter=center.slice();radius=300/U;el('dimensions').textContent='600 m throat diameter';}else bounds();
@@ -64,8 +64,7 @@ function shuffle(){seed=(seed+1+Math.floor(Math.random()*4092))%4093;el('cargo-s
 el('shuffle').onclick=shuffle;el('cargo-seed').value=String(seed);el('cargo-seed').onchange=()=>{seed=Math.max(0,Math.min(4092,Math.floor(Number(el('cargo-seed').value)||0)));el('cargo-seed').value=String(seed);selectObject(false,true);};
 el('share').onclick=async()=>{updateURL();try{await navigator.clipboard.writeText(location.href);el('share').textContent='Link copied';}catch{el('share').textContent='Copy the address bar link';}};
 for(const id of ['environment','destination','side','lighting','engines'])el(id).onchange=updateURL;
-// Surface-camera mode keeps navigation in the inspection controller. Capture
-// gestures before the tactical orbit handler sees them.
+// The viewer owns inspection navigation and sends a surface-camera pose.
 host.addEventListener('contextmenu',e=>e.preventDefault());
 host.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.stopImmediatePropagation();drag={x:e.clientX,y:e.clientY,pan:e.button===2,id:e.pointerId};host.setPointerCapture(e.pointerId);},true);
 host.addEventListener('pointermove',e=>{if(!drag)return;e.stopImmediatePropagation();const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){const scale=distance*2*Math.tan(Math.PI/8)/host.clientHeight;center=center.map((n,i)=>n+(-pose.right[i]*dx+pose.up[i]*dy)*scale);}else{yaw-=dx*.006;pitch=Math.max(-1.56,Math.min(1.56,pitch+dy*.006));}camera();},true);
@@ -80,14 +79,14 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||window.obje
  sky.setLightingEnabled(el('lighting').value==='sky');
  sky.render(pose,1,false,dt,0,{position:[0,0,0],radius:worm?300:0,sky:destination,localSky:local});
  let effects=[];
- if(!loading&&el('engines').checked){if(rig)effects=rig.effects(pose,false);else if(entry?.kind==='fighter')effects=[DW.shipPackModels.engineGeometry([{index:0,hp:1,pose:identity}],entry.id,1,U,pose,now/1000)];else if(entry?.kind==='freighter'&&cargoAsset)effects=[DW.shipRender.engineGeometry([{index:0,hp:1,pose:identity}],'',1,U,pose,now/1000,cargoAsset.variants[entry.id].engineMouths)];}
+ if(!loading&&el('engines').checked){if(rig)effects=rig.effects(pose,false);else if(entry?.kind==='fighter')effects=[DW.shipRender.engineGeometry([{index:0,hp:1,pose:identity}],entry.id,1,U,pose,now/1000)];else if(entry?.kind==='freighter'&&cargoAsset)effects=[DW.shipRender.engineGeometry([{index:0,hp:1,pose:identity}],'',1,U,pose,now/1000,cargoAsset.variants[entry.id].engineMouths)];}
  if(!loading&&el('engines').checked&&entry?.kind==='liner')effects=[DW.shipRender.engineGeometry([{index:0,hp:1,pose:identity}],'',1,U,pose,now/1000,linerEngines(entry.id))];
  scene.setStudyEffects(effects);
- scene.sync(world);scene.render(world,1,0,dt);samples.push(performance.now()-start);if(samples.length>120)samples.shift();
+ scene.draw(dt);samples.push(performance.now()-start);if(samples.length>120)samples.shift();
  if(!error){const stats=scene.getRenderStats();el('status').textContent=loading?'Loading object…':`${stats.drawCalls} draws · ${stats.triangles.toLocaleString()} triangles · ${host.clientWidth} × ${host.clientHeight} CSS px\n${worm?'Production Ellis sky optics · orbit / zoom around throat':'Production flight renderer · authored scale'}`;}
 }
 // Read-only diagnostics for focused browser regression and performance captures.
-window.objectViewer={scene,sky,suspended:false,draw:()=>scene.render(world,1,0,0),get state(){return {entry,loading,error,batches,pose,center,radius,distance,seed,preparationMs,samples:samples.slice(),stats:scene.getRenderStats()};}};
+window.objectViewer={scene,sky,suspended:false,draw:()=>scene.draw(),get state(){return {entry,loading,error,batches,pose,center,radius,distance,seed,preparationMs,samples:samples.slice(),stats:scene.getRenderStats()};}};
 let viewportSize=[host.clientWidth,host.clientHeight].join(',');
 new ResizeObserver(()=>{const size=[host.clientWidth,host.clientHeight].join(',');if(size!==viewportSize){viewportSize=size;if(entry&&!loading){fit();updateURL();}}}).observe(host);
 try{

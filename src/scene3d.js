@@ -12,8 +12,8 @@
   /** @type {import('./types').DriftworksNamespace} */
   var DW = global.Driftworks;
   var sim = /** @type {import('./types').SimApi} */ (DW.sim);
-  var terrain = DW.asteroidTerrain;
-  if (!terrain) throw new Error('CPU asteroid terrain module did not load.');
+  // Only world-backed scenes use the terrain and station adapters.
+  var terrain = /** @type {NonNullable<typeof DW.asteroidTerrain>} */ (DW.asteroidTerrain || {});
   // Compatibility aliases preserve existing viewer and test entry points.
   var releaseTerrain = terrain.release;
   var asteroidMesh = terrain.asteroidMesh;
@@ -241,13 +241,13 @@
     return surface * blend;
   }
 
-  var boxMesh=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).meshBuilder.boxMesh;
+  var boxMesh=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).meshBuilder?.boxMesh;
 
   // Compatibility entry points; construction belongs to the asset, fitting stays here.
-  var miningPlatformGeometry=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).miningRig.geometry;
-  var miningPlatformLights=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).miningRig.lights;
+  var miningPlatformGeometry=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).miningRig?.geometry;
+  var miningPlatformLights=/** @type {Required<import('./types').DriftworksNamespace>} */ (DW).miningRig?.lights;
 
-  var stationModels=/** @type {NonNullable<import('./types').DriftworksNamespace['stationModels']>} */(DW.stationModels);
+  var stationModels=/** @type {NonNullable<import('./types').DriftworksNamespace['stationModels']>} */(DW.stationModels || {});
   var habitatMesh=stationModels.habitatMesh,roundedHullMesh=stationModels.roundedHullMesh,habitatLod=stationModels.habitatLod,mothershipHardware=stationModels.mothershipHardware;
 
   /** Nearest two-sided ray/triangle hit, used only when choosing a study focus. */
@@ -287,13 +287,17 @@
       });return nearest;
   }
 
-  /** @param {HTMLElement} host @param {() => World} getWorld @param {(world: World) => void} setWorld @param {{study?: boolean, viewer?: boolean, zoomToTerrain?: boolean, flight?:boolean}} [options] */
+  /** @param {HTMLElement} host @param {() => World} getWorld @param {(world: World) => void} setWorld @param {{study?: boolean, viewer?: boolean, zoomToTerrain?: boolean, flight?:boolean, actorUnits?:number}} [options] */
   function create(host, getWorld, setWorld, options) {
     var study = !!(options && options.study);
+    var actorsOnly = options?.actorUnits !== undefined;
+    var units = options?.actorUnits ?? sim.METERS_PER_UNIT;
+    /** @type {Camera} */ var actorCamera = {x:0,y:0,zoom:1};
+    if (!actorsOnly && !DW.asteroidTerrain) throw new Error('CPU asteroid terrain module did not load.');
     var viewerEnabled = study && !!(options && options.viewer);
     var terrainZoom = !options || options.zoomToTerrain !== false;
     var canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-label', '3D tactical scene');
+    canvas.setAttribute('aria-label', actorsOnly ? '3D object preview' : '3D tactical scene');
     var THREE = global.THREE;
     if (!THREE) throw new Error('Vendored Three.js did not load');
     if(DW.gpuDiagnostics)DW.gpuDiagnostics.mark('three.create');
@@ -316,14 +320,15 @@
     if (!DW.asteroidArt) throw new Error('Shared asteroid artwork did not load');
     var art = DW.asteroidArt;
     var background = document.createElement('div'); background.className = 'night-sky-background';
-    host.appendChild(background); host.appendChild(canvas);
-    var overlay = document.createElement('canvas'); overlay.className = 'scene3d-overlay'; host.appendChild(overlay);
+    if (!actorsOnly) host.appendChild(background);
+    host.appendChild(canvas);
+    var overlay = document.createElement('canvas'); overlay.className = 'scene3d-overlay'; if (!actorsOnly) host.appendChild(overlay);
     var overlayContext = overlay.getContext('2d');
     if (!overlayContext) throw new Error('Missing tactical overlay context');
     var hud = overlayContext;
     var toolbar = document.createElement('div'); toolbar.className = 'scene3d-controls';
     toolbar.innerHTML = '<strong>3D RTS prototype</strong><span>Alt + drag: orbit | Middle / Space + drag: pan | Wheel: zoom</span><button type="button" data-rig-lights aria-pressed="true">Rig lights</button><button type="button" data-spotlight aria-pressed="false">Work light</button><button type="button" data-work-shadows aria-pressed="true">Shadows</button><button type="button" data-cut>Cutaway</button><button type="button" data-orbit aria-label="Orbit camera">Orbit 30 deg</button><button type="button" data-overview>Overview</button><button type="button" data-top>Top view</button><button type="button" data-under>Underside</button><a href="?renderer=2d">2D renderer</a>';
-    host.appendChild(toolbar);
+    if (!actorsOnly) host.appendChild(toolbar);
     /** @type {Orbit} */ var orbit = { yaw: 0, tilt: 0.48 };
     var studyHeight = 0;
     var diagnostics={mode:'normal',flat:false,scale:1,mothership:true,actors:true};
@@ -427,7 +432,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
     var uniforms = {};
     vertexShader='uniform float uXRActive;uniform mat4 uXRView,uXRProjection;'+vertexShader;
     // XR view coordinates are metres; procedural material footprints use world units.
-    vertexShader=vertexShader.replace(/}\s*$/, 'if(uXRActive>.5){vec4 eye=uXRView*vec4(p,1.);vDepth=-eye.z/'+sim.METERS_PER_UNIT.toFixed(8)+';gl_Position=uXRProjection*eye;}}');
+    vertexShader=vertexShader.replace(/}\s*$/, 'if(uXRActive>.5){vec4 eye=uXRView*vec4(p,1.);vDepth=-eye.z/'+units.toFixed(8)+';gl_Position=uXRProjection*eye;}}');
     // RawShaderMaterial preserves the established display-space art, including packed shadows.
     // World-space aperture masks keep the remote hull inside the visible mouth;
     // a plane reveals local hulls as they emerge or leave in the opposite direction.
@@ -456,7 +461,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         if(along>0.&&disc>=0.&&along-sqrt(disc)<stop-.00001)discard;
       }
     `);
-    var gunShader='precision highp float;uniform vec4 uGunLights[4];uniform float uGunHeat;vec3 gunIllumination(vec3 point){vec3 light=vec3(0.);for(int i=0;i<4;i++){float d=length(point-uGunLights[i].xyz)/'+(65/sim.METERS_PER_UNIT)+';light+=vec3(1.,.67,.28)*uGunLights[i].w*2.5*pow(max(0.,1.-d),2.);}return light;}vec3 gunEmission(vec3 point){return vec3(1.,.14,.025)*uGunHeat*smoothstep('+(15/sim.METERS_PER_UNIT)+','+(30/sim.METERS_PER_UNIT)+',-point.x)*.8;}';
+    var gunShader='precision highp float;uniform vec4 uGunLights[4];uniform float uGunHeat;vec3 gunIllumination(vec3 point){vec3 light=vec3(0.);for(int i=0;i<4;i++){float d=length(point-uGunLights[i].xyz)/'+(65/units)+';light+=vec3(1.,.67,.28)*uGunLights[i].w*2.5*pow(max(0.,1.-d),2.);}return light;}vec3 gunEmission(vec3 point){return vec3(1.,.14,.025)*uGunHeat*smoothstep('+(15/units)+','+(30/units)+',-point.x)*.8;}';
     fragmentShader=gunShader+fragmentShader;
     fragmentShader=fragmentShader.replace('gl_FragColor=vec4(mix(col*','col+=uColor*gunIllumination(vLocal)+gunEmission(vLocal);gl_FragColor=vec4(mix(col*');
     var declarations=vertexShader+'\n'+fragmentShader;
@@ -593,10 +598,10 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       setUniform('ArmorEnabled',0);setUniform('PaintEnabled',0);setUniform('Textured',image?1:0);if(!image)return;
       setUniform('ShipTexture',shipTexture(image));
     }
-    var box = upload(boxMesh());
+    const box = actorsOnly ? null : upload(boxMesh());
     /** @type {Record<string, Mesh>} */ var miningMeshes = {};
-    var grid = upload(new Float32Array(600));
-    var habitatLevels = [96,192,384].map(function(segments){return {segments:segments,mesh:upload(habitatMesh(segments))};});
+    const grid = actorsOnly ? null : upload(new Float32Array(600));
+    var habitatLevels = actorsOnly ? [] : [96,192,384].map(function(segments){return {segments:segments,mesh:upload(habitatMesh(segments))};});
     /** @type {Record<number, {mesh: Mesh, color: V3, rotor: boolean, finish: number}[]>} */
     var hardwareLevels = {};
     /** @type {Record<string, V3>} */
@@ -616,7 +621,8 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       if (viewerEnabled && !shadowPass && !lines && mesh.data && mesh.data.length) pickBatches.push({data:mesh.data,stride:mesh.stride||6,origin:origin,scale:scale,rotation:rotation,basis:basis,spin:pickSpin});
       if (shadowPass && lines) return;
       // Missing attributes can inherit a constant from another GPU program; no data means no baked light.
-      setUniform('RigBaked',mesh.bakedValues?1:0);setUniform('RigBakedEnabled',rigLightsEnabled&&!!mesh.bakedValues?1:0);
+      if(DW.miningLights)setUniform('RigBaked',mesh.bakedValues?1:0);
+      setUniform('RigBakedEnabled',rigLightsEnabled&&!!mesh.bakedValues?1:0);
       // Missing generic vertex attributes are global GPU state, not VAO state.
       // Never use their cached constants as the pose of an ordinary hull.
       setUniform('Instanced',mesh.buffer.getAttribute('aInstanceOffset')?1:0);
@@ -670,7 +676,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
     /** @param {number} x @param {number} y @param {number} scale @param {number} rotation @param {number} elapsed */
     function drawMothership(x, y, scale, rotation, elapsed) {
       if(study&&!diagnostics.mothership)return;
-      if(study&&diagnostics.mode==='boxes'){draw(box,[x,y,0],[64*scale,18*scale,18*scale],rotation,[.49,.529,.565]);return;}
+      if(study&&diagnostics.mode==='boxes'){if(box)draw(box,[x,y,0],[64*scale,18*scale,18*scale],rotation,[.49,.529,.565]);return;}
       var c = Math.cos(rotation), s = Math.sin(rotation);
       /** @param {Mesh} mesh @param {V3} local @param {V3} size @param {V3} color @param {number} [angle] */
       function part(mesh, local, size, color, angle) {
@@ -706,7 +712,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
     }
     /** @type {import('./types').ViewerPickBatch[]} */ var pickBatches = [];
     var pickSpin = 0;
-    var input=(/** @type {Required<import('./types').DriftworksNamespace>} */(DW)).tacticalInput3d.mount({
+    var input=actorsOnly ? null : (/** @type {Required<import('./types').DriftworksNamespace>} */(DW)).tacticalInput3d.mount({
       canvas:canvas,toolbar:toolbar,host:host,study:study,terrainZoom:terrainZoom,viewerEnabled:viewerEnabled,orbit:orbit,
       getWorld:getWorld,setWorld:setWorld,consume:consume,view:view,project:project,unproject:unproject,pickAsteroid:pickAsteroid,platformHeight:platformHeight,pickStudyBatches:pickStudyBatches,
       get pickBatches(){return pickBatches;},get focus(){return focus;},set focus(value){focus=value;},
@@ -749,10 +755,10 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         }
       });
     }
-    /** @param {World} w @param {number} alpha @param {number} dt @param {number} wallDt */
+    /** @param {World | null} w @param {number} alpha @param {number} dt @param {number} wallDt */
     function render(w, alpha, dt, wallDt) {
       var started=performance.now(), shadowCalls=0, shadowTriangles=0;
-      if(!(vr&&vr.active()) && spotlightEnabled && workShadowsEnabled && w.asteroids.length && diagnostics.mode==='normal'){
+      if(!(vr&&vr.active()) && spotlightEnabled && workShadowsEnabled && w && w.asteroids.length && diagnostics.mode==='normal'){
         allocateWorkShadow();shadowPass=true;
         try {renderFrame(w,alpha,0,0);shadowCalls=renderStats.drawCalls;shadowTriangles=renderStats.triangles;}
         finally {shadowPass=false;renderer.setRenderTarget(null);}
@@ -761,12 +767,13 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       renderStats.shadowDrawCalls=shadowCalls;renderStats.shadowTriangles=shadowTriangles;
       renderStats.drawCalls+=shadowCalls;renderStats.triangles+=shadowTriangles;renderStats.cpuMs=performance.now()-started;
     }
-    /** @param {World} w @param {number} alpha @param {number} dt @param {number} wallDt */
+    /** @param {World | null} w @param {number} alpha @param {number} dt @param {number} wallDt */
     function renderFrame(w, alpha, dt, wallDt) {
       if(vr)vr.resetRenderer();
       if(study && !shadowPass)pickBatches=[];
       drawPool.forEach(function(entry){scene.remove(entry.object);});drawIndex=0;drawProjected=false;drawRegion=0;drawLensRadius=0;drawLensCenter=null;drawLensTransit=undefined;
       var renderStart=performance.now();renderStats.explosions=0;renderStats.explosionBatches=0;renderStats.effectVertices=0;renderStats.drawCalls=0;renderStats.triangles=0;renderStats.lines=0;frameMeshes.clear();frameMaterials.clear();
+      var viewCamera = w ? w.camera : actorCamera;
       var vp = viewport(); if (vp.width < 1 || vp.height < 1) return;
       var dpr = Math.min(2, window.devicePixelRatio || 1)*(study?diagnostics.scale:1);
       var width = Math.round(vp.width * dpr), height = Math.round(vp.height * dpr);
@@ -775,11 +782,11 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       renderer.setClearColor(shadowPass?0xffffff:0x000000,shadowPass?1:0);renderer.clear();blending=THREE.NoBlending;depthWrite=true;
       renderStats.width=width;renderStats.height=height;renderStats.pixelRatio=dpr;
       if(study&&diagnostics.mode==='empty'){hud.clearRect(0,0,overlay.width,overlay.height);renderStats.meshes=0;renderStats.materials=0;renderStats.cpuMs=performance.now()-renderStart;return;}
-      setUniform('Opacity',1);setUniform('Flat',study&&diagnostics.flat?1:0);var v = view(w.camera, vp, orbit);
-      setUniform('Target', [w.camera.x, w.camera.y, orbit.height || 0]); setUniform('Right', v.right);
+      setUniform('Opacity',1);setUniform('Flat',study&&diagnostics.flat?1:0);var v = view(viewCamera, vp, orbit);
+      setUniform('Target', [viewCamera.x, viewCamera.y, orbit.height || 0]); setUniform('Right', v.right);
       setUniform('Up', v.up); setUniform('Back', v.back);
       setUniform('View', [v.distance, v.focal, vp.width / vp.height, 0]);
-      var portalTarget=[w.camera.x,w.camera.y,orbit.height||0];setUniform('PortalTarget',portalTarget);setUniform('PortalEye',portalTarget.map(function(p,k){return p+v.back[k]*v.distance;}));setUniform('PortalClip',[0,0,0,0]);setUniform('PortalPlane',[0,0,0,0]);
+      var portalTarget=[viewCamera.x,viewCamera.y,orbit.height||0];setUniform('PortalTarget',portalTarget);setUniform('PortalEye',portalTarget.map(function(p,k){return p+v.back[k]*v.distance;}));setUniform('PortalClip',[0,0,0,0]);setUniform('PortalPlane',[0,0,0,0]);
       camera.matrixAutoUpdate=false;
       camera.matrix.fromArray([v.right[0],v.right[1],v.right[2],0,v.up[0],v.up[1],v.up[2],0,v.back[0],v.back[1],v.back[2],0,v.back[0]*v.distance,v.back[1]*v.distance,v.back[2]*v.distance,1]);
       camera.matrixWorld.copy(camera.matrix);camera.matrixWorldInverse.copy(camera.matrix).invert();
@@ -813,33 +820,38 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       setUniform('ShadowPass',shadowPass?1:0);
       setUniform('WorkShadowEnabled',!shadowPass&&spotlightEnabled&&workShadowsEnabled&&workShadow?1:0);
       setUniform('WorkShadow',!shadowPass&&workShadow?workShadow.texture:blackEnvironment);
+      setUniform('SpotPower',[0,1]);
       /** @type {import('./types').RigLighting[]} */ var lightRigs=[];
       if(rigLightsEnabled && DW.miningLights){
         lightRigs=study?DW.miningLights.placedLights(studyActors):[];
         if(study&&!lightRigs.length)lightRigs=studyLightRigs.slice();
         // All fixtures stay visible; bound dynamic illumination to the nearest two rigs.
-        lightRigs.sort(function(a,b){return Math.hypot(a.origin[0]-w.camera.x,a.origin[1]-w.camera.y,a.origin[2]-(orbit.height||0))-Math.hypot(b.origin[0]-w.camera.x,b.origin[1]-w.camera.y,b.origin[2]-(orbit.height||0));});lightRigs=lightRigs.slice(0,2);
-        if(!study)w.platforms.forEach(function(p){
+        lightRigs.sort(function(a,b){return Math.hypot(a.origin[0]-viewCamera.x,a.origin[1]-viewCamera.y,a.origin[2]-(orbit.height||0))-Math.hypot(b.origin[0]-viewCamera.x,b.origin[1]-viewCamera.y,b.origin[2]-(orbit.height||0));});lightRigs=lightRigs.slice(0,2);
+        if(!study && w)w.platforms.forEach(function(p){
           if(lightRigs.length>=2 || (p.state!=='deployed' && p.state!=='setting-up' && p.state!=='packing-up'))return;
           var a=w.asteroids.find(function(a){return a.id===p.asteroidId;});if(!a)return;
           var surface=platformSurface(p,a);if(surface && surface.fit.valid && DW.miningLights)lightRigs.push(DW.miningLights.rig(platformSurfacePose(surface,p,a),surface.scale));
         });
       }
-      var lampUniforms=DW.miningLights?DW.miningLights.uniforms(lightRigs,[w.camera.x,w.camera.y,orbit.height || 0],0,1):null;
-      setUniform('RigProjected',0);setUniform('RigCount',lightRigs.length);
-      if(lampUniforms){setUniform('RigPower',lampUniforms.uRigPower);setUniform('RigOrigin',lampUniforms.uRigOrigin);setUniform('RigX',lampUniforms.uRigX);setUniform('RigY',lampUniforms.uRigY);setUniform('RigZ',lampUniforms.uRigZ);}
+      var lampUniforms=DW.miningLights?DW.miningLights.uniforms(lightRigs,[viewCamera.x,viewCamera.y,orbit.height || 0],0,1):null;
+      if(lampUniforms){
+        setUniform('RigProjected',0);setUniform('RigCount',lightRigs.length);
+        setUniform('RigPower',lampUniforms.uRigPower);setUniform('RigOrigin',lampUniforms.uRigOrigin);
+        setUniform('RigX',lampUniforms.uRigX);setUniform('RigY',lampUniforms.uRigY);setUniform('RigZ',lampUniforms.uRigZ);
+      }
+      if(w && box && grid){
       var owner=w.asteroids[0];
       if(spotlightEnabled && owner){
         var visual=visualFor(owner), cachedLamp=surfaceLamps[owner.id];
         if(!cachedLamp || cachedLamp.visual!==visual)cachedLamp=surfaceLamps[owner.id]={visual:visual,lamp:surfaceSpotlight(owner)};
-        var lamp=cachedLamp.lamp, lampFrame=workLightFrame(owner,lamp,w.camera,orbit.height||0);
+        var lamp=cachedLamp.lamp, lampFrame=workLightFrame(owner,lamp,viewCamera,orbit.height||0);
         setUniform('SpotPosition',lampFrame.position);setUniform('SpotDirection',lampFrame.direction);
         setUniform('SpotRight',lampFrame.right);setUniform('SpotUp',lampFrame.up);
         setUniform('SpotFrustum',[lampFrame.focal,lampFrame.near/lamp.range]);
         setUniform('SpotPower',[2,lamp.range]);
-      }else setUniform('SpotPower',[0,1]);
+      }
       w.asteroids.forEach(function (a) {
-        if(study&&diagnostics.mode==='boxes'){draw(box,[a.position.x,a.position.y,0],[a.radius,a.radius,a.radius*.78],a.rotation,[.45,.43,.4]);return;}
+        if(study&&diagnostics.mode==='boxes'){if(box)draw(box,[a.position.x,a.position.y,0],[a.radius,a.radius,a.radius*.78],a.rotation,[.45,.43,.4]);return;}
         var rock = rocks[a.id]; if (!rock) return;
         var values = rock.values;
         ['Bulk', 'FieldLow', 'FieldMed', 'Profile', 'Relief', 'FieldBlobs'].forEach(function (name) {
@@ -849,7 +861,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         setUniform('BlobMaterial', values.uBlobMaterial);
         setUniform('CraterCount', impactsFor(a).length); setUniform('CraterTextureWidth', 1440);
         setUniform('Heterogeneity', values.uHeterogeneity); setUniform('Seed', values.uSeed);
-        var center = project([a.position.x, a.position.y, 0], w.camera, vp, orbit);
+        var center = project([a.position.x, a.position.y, 0], viewCamera, vp, orbit);
         setUniform('RockDistance', center.depth);
         setUniform('PixelFootprint', Math.max(0.000001, 2 / (vp.height*v.focal*a.radius*dpr)));
         setUniform('Cut', a.excavation && a.excavation.level > 0 ? 1 : 0);
@@ -861,16 +873,16 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       hud.font = '11px system-ui'; hud.textAlign = 'center';
       /** @param {V3} a @param {V3} b @param {string} color */
       function line(a, b, color) {
-        var p = project(a, w.camera, vp, orbit), q = project(b, w.camera, vp, orbit);
+        var p = project(a, viewCamera, vp, orbit), q = project(b, viewCamera, vp, orbit);
         if (p.depth <= 0 || q.depth <= 0) return;
         hud.strokeStyle = color; hud.beginPath(); hud.moveTo(p.x, p.y); hud.lineTo(q.x, q.y); hud.stroke();
       }
       if (!study) {
       // Depth-tested lattice: rock and ships hide the plane beneath them.
       var gridZ = orbit.tilt > Math.PI / 2 ? 330 : -330;
-      var gridStep = Math.pow(10, Math.floor(Math.log10(180 / w.camera.zoom)));
-      var extent = Math.max(vp.width, vp.height) / w.camera.zoom * 1.5;
-      var gridX = Math.floor(w.camera.x / gridStep) * gridStep, gridY = Math.floor(w.camera.y / gridStep) * gridStep;
+      var gridStep = Math.pow(10, Math.floor(Math.log10(180 / viewCamera.zoom)));
+      var extent = Math.max(vp.width, vp.height) / viewCamera.zoom * 1.5;
+      var gridX = Math.floor(viewCamera.x / gridStep) * gridStep, gridY = Math.floor(viewCamera.y / gridStep) * gridStep;
       /** @type {number[]} */ var gridData = [];
       for (var i = -12; i <= 12; i++) {
         gridData.push(gridX + i * gridStep, gridY - extent, gridZ, 0, 0, 1, gridX + i * gridStep, gridY + extent, gridZ, 0, 0, 1,
@@ -883,7 +895,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         if (s.docked) return;
         var x = s.previousPosition.x + (s.position.x - s.previousPosition.x) * alpha;
         var y = s.previousPosition.y + (s.position.y - s.previousPosition.y) * alpha;
-        var scale = semanticScale(s.type, w.camera.zoom);
+        var scale = semanticScale(s.type, viewCamera.zoom);
         /** @type {V3} */ var color = s.disabled ? [0.28, 0.28, 0.29] : s.type === 'escort' ? [0.7, 0.28, 0.28] : s.type === 'tug' ? [0.28, 0.58, 0.76] : [0.72, 0.77, 0.79];
         var big = s.type === 'mothership', length = big ? 34 : s.type === 'tug' ? 18 : 10;
         if (big) drawMothership(x, y, scale, s.rotation, w.elapsedSeconds);
@@ -891,10 +903,10 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
           draw(box, [x, y, 0], [length * scale, 5 * scale, 3 * scale], s.rotation, color);
           draw(box, [x, y, 5 * scale], [4 * scale, 9 * scale, 2 * scale], s.rotation, color);
         }
-        var p = project([x, y, 0], w.camera, vp, orbit);
+        var p = project([x, y, 0], viewCamera, vp, orbit);
         if (p.depth <= 0) return;
         if (w.selectedShipIds.indexOf(s.id) >= 0) {
-          var size = Math.max(14, length * scale * w.camera.zoom * v.distance / p.depth + 7);
+          var size = Math.max(14, length * scale * viewCamera.zoom * v.distance / p.depth + 7);
           hud.strokeStyle = '#a2e6ef'; hud.strokeRect(p.x - size, p.y - size, size * 2, size * 2);
           hud.fillStyle = '#d6eef2'; hud.fillText(s.name, p.x, p.y - size - 8);
           var target = 'target' in s.order ? s.order.target : s.order.kind === 'defend' ? s.order.anchor : null;
@@ -905,7 +917,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         if (p.state !== 'deployed' && p.state !== 'setting-up' && p.state !== 'packing-up') return;
         var a = w.asteroids.find(function (a) { return a.id === p.asteroidId; });
         var z = platformHeight(p, a);
-        var scale = semanticScale('platform', w.camera.zoom);
+        var scale = semanticScale('platform', viewCamera.zoom);
         var surface=a?platformSurface(p,a,true):null;
         var fitted=surface && surface.fit.valid && DW.miningTerrain?surface:null;
         var deployment = p.state === 'deployed' ? 1 : p.state === 'setting-up'
@@ -950,21 +962,21 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
           draw(mesh,fittedPose?[0,0,0]:[p.position.x,p.position.y,z],fittedPose?[1,1,1]:[scale,scale,scale],0,colors[material]);
         });
         setFinish(0);
-        if(!shadowPass && fitted && fittedPose && w.camera.zoom*fitted.scale*32<8){
-          var marker=project(/** @type {V3} */ (fittedPose.world([0,0,8])),w.camera,vp,orbit);
+        if(!shadowPass && fitted && fittedPose && viewCamera.zoom*fitted.scale*32<8){
+          var marker=project(/** @type {V3} */ (fittedPose.world([0,0,8])),viewCamera,vp,orbit);
           hud.fillStyle='#d4a34a';hud.fillRect(marker.x-2,marker.y-2,4,4);
         }
       });
       w.wrecks.forEach(function (s) { draw(box, [s.position.x, s.position.y, 0], [10, 4, 3], s.rotation || 0, [0.3, 0.27, 0.24]); });
       w.combat.drones.forEach(function (d) {
-        var scale = semanticScale('escort', w.camera.zoom);
+        var scale = semanticScale('escort', viewCamera.zoom);
         draw(box, [d.previousPosition.x + (d.position.x - d.previousPosition.x) * alpha,
           d.previousPosition.y + (d.position.y - d.previousPosition.y) * alpha, 0], [9 * scale, 5 * scale, 4 * scale], Math.atan2(d.velocity.y, d.velocity.x), [0.86, 0.22, 0.16]);
       });
-      var ds = semanticScale('depot', w.camera.zoom);
+      var ds = semanticScale('depot', viewCamera.zoom);
       for (var stage = 0; stage < (study ? 0 : Math.max(1, w.depot.builtStages)); stage++) draw(box,
         [w.depot.position.x, w.depot.position.y + stage * 8 * ds, 0], [24 * ds, 3 * ds, 6 * ds], 0, [0.4, 0.55, 0.6]);
-      w.packets.forEach(function (p) { draw(box, [p.position.x, p.position.y, 0], [2 / w.camera.zoom, 2 / w.camera.zoom, 2 / w.camera.zoom], 0, [0.9, 0.75, 0.3]); });
+      w.packets.forEach(function (p) { draw(box, [p.position.x, p.position.y, 0], [2 / viewCamera.zoom, 2 / viewCamera.zoom, 2 / viewCamera.zoom], 0, [0.9, 0.75, 0.3]); });
       if (stress) for (var j = 0; j < 1000; j++) draw(box, [Math.sin(j * 12.3 + w.elapsedSeconds * 0.01) * 1600,
         Math.cos(j * 7.1) * 1200, 0], [3, 1, 1], j, [0.3, 0.5, 0.6]);
       if (!shadowPass) effects.forEach(function (fx) {
@@ -972,8 +984,9 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
         if (fx.event.kind === 'weapon-fired' && fx.event.source) line([fx.event.source.x, fx.event.source.y, 0], [fx.event.position.x, fx.event.position.y, 0], 'rgba(255,160,100,' + Math.max(0, 1 - fx.age / 0.2) + ')');
       });
       effects = effects.filter(function (fx) { return fx.age < (fx.event.kind==='ship-destroyed'?5.5:.5); });
-      var drag=input.drag;
+      var drag=input?.drag;
       if (drag && drag.mode === 'select') { hud.strokeStyle = '#b4e8ef'; hud.strokeRect(drag.start.x, drag.start.y, drag.last.x - drag.start.x, drag.last.y - drag.start.y); }
+      }
       if(study && diagnostics.actors && studyActors.length){
         setUniform('CraftFill',.18);
         setFinish(0);setUniform('Habitat',0);pickSpin=0;setUniform('AxialSpin',0);
@@ -981,7 +994,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
           if(!place(batch))return;
           if(!batch.vertices.length)return;
           if(batch.staticGeometry&&!bridgeRenderer&&!shadowPass&&!viewerEnabled){
-            var target=/** @type {V3} */([w.camera.x,w.camera.y,orbit.height||0]);
+            var target=/** @type {V3} */([viewCamera.x,viewCamera.y,orbit.height||0]);
             var visible=xrFrusta? !xrFrusta.length||xrFrusta.some(function(planes){return studyBatchVisible(batch,target,v,vp.width/vp.height,planes);}):studyBatchVisible(batch,target,v,vp.width/vp.height);
             if(!visible)return;
           }
@@ -1064,7 +1077,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
             draw(mesh,[0,0,0],[1,1,1],0,batch.color);
           });
         });
-        setFinish(0);setUniform('Spin',w.elapsedSeconds);setUniform('Flat',0);depthWrite=true;blending=THREE.NoBlending;
+        setFinish(0);setUniform('Spin',w?.elapsedSeconds || 0);setUniform('Flat',0);depthWrite=true;blending=THREE.NoBlending;
       }
       renderStats.bridgeObjectPaths=0;renderStats.bridgeObjectPatches=0;renderStats.bridgeObjectError=0;renderStats.bridgeObjectBad=0;renderStats.bridgeHistoryValid=0;renderStats.bridgeCaptures=0;renderStats.bridgeCpuMs=0;
       if(studySpaceFilter&&(!bridgeRenderer||registeredOptics&&vr&&vr.active()))drawPool.slice(0,drawIndex).forEach(function(entry){entry.object.visible=entry.object.visible&&(entry.region||0)===surfaceRegion;});
@@ -1086,7 +1099,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       }else{if(DW.gpuDiagnostics)DW.gpuDiagnostics.mark('three.direct');renderer.render(scene,camera);}
       renderStats.meshes=frameMeshes.size;renderStats.materials=frameMaterials.size;renderStats.cpuMs=performance.now()-renderStart;
       if (wallDt > 0) fps = fps * 0.9 + Math.min(240, 1 / wallDt) * 0.1;
-      if (DW.audio) DW.audio.setEngineThrust(Math.min(1, Math.max.apply(null, w.ships.map(function (s) { return s.disabled || s.docked ? 0 : Math.hypot(s.velocity.x - s.previousVelocity.x, s.velocity.y - s.previousVelocity.y) / Math.max(1, s.acceleration / 30); }))));
+      if (w && DW.audio) DW.audio.setEngineThrust(Math.min(1, Math.max.apply(null, w.ships.map(function (s) { return s.disabled || s.docked ? 0 : Math.hypot(s.velocity.x - s.previousVelocity.x, s.velocity.y - s.previousVelocity.y) / Math.max(1, s.acceleration / 30); }))));
     }
     return {
       setFlightAnimationLoop:/** @param {(time:number)=>void} callback */function(callback){renderer.setAnimationLoop(function(time,frame){if(vr)vr.frame(frame);callback(time);});},
@@ -1094,15 +1107,20 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       setSurfaceCamera: function(pose) {
         surfaceRegion=pose&&pose.region||0;
         if(!study)return;
-        if(input.viewerControls)input.viewerControls.reset();
+        if(input?.viewerControls)input.viewerControls.reset();
         if(!pose){delete orbit.surface;studyHeight=0;orbit.height=0;return;}
         orbit.surface={right:pose.right,up:pose.up,back:pose.back,distance:1,focal:FOCAL};
         studyHeight=pose.eye[2]-pose.back[2];orbit.height=studyHeight;
-        var w=getWorld();setWorld(Object.assign({},w,{camera:{x:pose.eye[0]-pose.back[0],y:pose.eye[1]-pose.back[1],zoom:w.camera.zoom}}));
+        if(actorsOnly){
+          actorCamera.x=pose.eye[0]-pose.back[0];
+          actorCamera.y=pose.eye[1]-pose.back[1];
+        }else{
+          var w=getWorld();setWorld(Object.assign({},w,{camera:{x:pose.eye[0]-pose.back[0],y:pose.eye[1]-pose.back[1],zoom:w.camera.zoom}}));
+        }
       },
       getOrbit: function () { return { yaw: orbit.yaw, tilt: orbit.tilt, height: studyHeight }; },
       /** @param {{yaw: number, tilt: number, height?: number}} value */
-      setOrbit: function (value) { if(input.viewerControls && (input.viewerControls.isFlying() || input.viewerControls.isPicking())){var savedCamera=getWorld().camera;input.viewerControls.reset();var resetWorld=getWorld();setWorld(Object.assign({},resetWorld,{camera:savedCamera}));} if(study && value.height!==undefined)studyHeight=value.height;else if(study && getWorld().camera.zoom<1)studyHeight=0; orbit.yaw = value.yaw; orbit.tilt = Math.max(.06, Math.min(Math.PI - .06, value.tilt)); },
+      setOrbit: function (value) { if(input?.viewerControls && (input.viewerControls.isFlying() || input.viewerControls.isPicking())){var savedCamera=getWorld().camera;input.viewerControls.reset();var resetWorld=getWorld();setWorld(Object.assign({},resetWorld,{camera:savedCamera}));} if(study && value.height!==undefined)studyHeight=value.height;else if(study && getWorld().camera.zoom<1)studyHeight=0; orbit.yaw = value.yaw; orbit.tilt = Math.max(.06, Math.min(Math.PI - .06, value.tilt)); },
       /** @param {import('../experiments/types').CapitalShieldFrame|null} frame @param {HTMLCanvasElement|null} sky */
       setStudyCapitalShield:function(frame,sky){capitalShieldFrame=frame;shieldSky=sky;if(!sky&&capitalShieldPass){capitalShieldPass.dispose();capitalShieldPass=null;}},
       /** @param {import('../experiments/types').ShieldDisc[]} discs @param {HTMLCanvasElement|null} sky */
@@ -1116,7 +1134,7 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       /** @param {import('./types').RigLighting[]} rigs */
       setStudyLightRigs:function(rigs){studyLightRigs=rigs.slice(0,2);},
       /** @param {boolean} enabled */
-      setRigLightsEnabled:function(enabled){input.setRigLightsEnabled(enabled);},
+      setRigLightsEnabled:function(enabled){if(input)input.setRigLightsEnabled(enabled);},
       // Upload one image per task while the fleet is loading, before publishing
       // textures to the combat renderer. No first-wreck upload or pixel processing.
       prepareStudyTextures: /** @param {HTMLImageElement[]} images */ async function(images){
@@ -1179,7 +1197,21 @@ uniform vec3 uTransitAxis,uTransitTangentX,uTransitTangentY;
       }
     };
   }
-  DW.scene3d = { rockSurfaceShader: function(){if(!DW.asteroidArt)throw new Error('Missing asteroid artwork');return DW.asteroidArt.shaderSource+ROCK_SURFACE_SHADER;}, create: create, project: project, unproject: unproject, view: view,
+  /** @param {HTMLElement} host @param {number} units */
+  function createActorStudy(host, units) {
+    /** @returns {never} */
+    function worldUnavailable() { throw new Error('Actor studies do not have a simulation world.'); }
+    var scene = create(host, worldUnavailable, worldUnavailable, {study:true,actorUnits:units});
+    return {
+      setSurfaceCamera:scene.setSurfaceCamera,
+      setStudyActors:scene.setStudyActors,
+      setStudyEffects:scene.setStudyEffects,
+      getRenderStats:scene.getRenderStats,
+      /** @param {number} [wallDt] */
+      draw:function(wallDt){scene.render(null,1,0,wallDt||0);}
+    };
+  }
+  DW.scene3d = { createActorStudy:createActorStudy, rockSurfaceShader: function(){if(!DW.asteroidArt)throw new Error('Missing asteroid artwork');return DW.asteroidArt.shaderSource+ROCK_SURFACE_SHADER;}, create: create, project: project, unproject: unproject, view: view,
     miningPlatformGeometry: miningPlatformGeometry,
     /** @param {number} deployment @param {number} panelOpen @param {string} interiorCut @param {{knee:number[],tip:number[],normal:number[]}[]} poses @param {number[]} [rampLimits] */
     /** @param {number} panelOpen */
