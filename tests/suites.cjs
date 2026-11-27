@@ -207,6 +207,7 @@ const suites = {
 // Non-entry modules are explicit so adding a new root-level check cannot quietly
 // leave it out of npm test. Fixtures and setup live in their own subdirectories.
 const helpers = {
+  'effects-bench-browser.cjs': 'development-only WebGL and interaction checks for the effects bench',
   'mecha-hull-browser.cjs': 'development-only hull walk and flight transition integration',
   'mecha-ai-browser.cjs': 'development-only capital-defense mecha integration',
   'mecha-flight-browser.cjs': 'development-only production mecha browser integration',

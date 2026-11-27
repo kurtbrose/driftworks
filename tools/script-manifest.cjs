@@ -32,6 +32,13 @@ const groups = {
 
 const profiles = {
   habCity: {entries: ['src/asset-versions.js', {imports:{three:'vendor/three/build/three.module.js'}}, 'experiments/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-system.js', 'src/impact-cues.js', 'src/sky-lighting.js', 'experiments/skybox.js', 'src/hab-camera.js', 'src/hab-city-sim.js', 'experiments/habitat-nation.js', 'src/hab-city-social.js', {src:'experiments/hab-city.js',type:'module'}]},
+  hullImpact: {entries: [
+    'src/asset-versions.js', '@simulation', 'vendor/three/build/three.global.js',
+    'src/asteroid-art.js', 'src/wormholes.js', 'src/scene3d.js',
+    'assets/ships/quaternius-ultimate-spaceships/meshes.js',
+    'src/ship-catalog.js', 'src/ship-assets.js', 'src/ship-render.js',
+    'experiments/guns.js', 'experiments/effects-orbit.js', 'experiments/hull-impact.js'
+  ]},
   objectViewer: {entries: [
     'src/asset-versions.js', 'vendor/three/build/three.global.js', 'src/asteroid-art.js', 'src/wormholes.js', 'src/scene3d.js',
     'assets/ships/quaternius-ultimate-spaceships/meshes.js', 'assets/ships/concept-trio/meshes.js',

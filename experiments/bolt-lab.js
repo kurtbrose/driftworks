@@ -128,6 +128,11 @@ void main(){
     renderer.render(scene,camera);el('stats').textContent=(paused?'PAUSED · ':'')+shots.length+' bolts · '+volley+' volleys / '+measuredFps.toFixed(0)+' fps / '+(measuredFps?1000/measuredFps:0).toFixed(1)+' ms / '+(measuredFps?+value('velocity')*+value('speed')/measuredFps:0).toFixed(1)+' m per frame';
     el('caption').textContent='3D / 70° FOV · '+value('velocity')+' m/s · '+(value('palette')==='all'?'CYAN / GREEN / RED / AMBER':names[+value('style')]);requestAnimationFrame(tick);
   }
+  function replay() {
+    clear();
+    time=0;next=0;volley=0;held=false;burst=6;paused=false;
+    el('pause').textContent='Pause';
+  }
   function pause() {paused=!paused;el('pause').textContent=paused?'Resume':'Pause';}
   canvas.addEventListener('pointermove',event=>{const r=canvas.getBoundingClientRect();aim={x:(event.clientX-r.left)/width*2-1,y:(event.clientY-r.top)/height*2-1};});
   canvas.addEventListener('pointerdown',event=>{held=true;canvas.setPointerCapture(event.pointerId);canvas.focus();});
@@ -142,5 +147,9 @@ void main(){
   el('distance').oninput=readouts;el('size').oninput=readouts;
   function loaded(){texture.needsUpdate=true;el('status').textContent='Round plasma atlas loaded · world-space ballistics, perspective scaling, depth occlusion. 12 m fighter silhouettes for scale.';}
   atlas.onload=loaded;atlas.onerror=()=>{el('status').textContent='Plasma atlas failed to load.';};if(atlas.complete&&atlas.naturalWidth)loaded();
-  window.addEventListener('resize',resize);readouts();resize();requestAnimationFrame(tick);
+  window.effectsView={
+    playing:()=>!paused,toggle:pause,replay:replay,resetCamera:()=>{aim={x:0,y:0};},
+    speed:/** @type {HTMLSelectElement} */ (el('speed'))
+  };
+  new ResizeObserver(resize).observe(canvas);readouts();resize();requestAnimationFrame(tick);
 })();

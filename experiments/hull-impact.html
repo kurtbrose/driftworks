@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hull impacts · Driftworks</title>
+<link rel="icon" href="../assets/favicon.svg?v=83fbfb94936a">
+<link rel="stylesheet" href="hull-impact.css?v=4e91c579606a">
+<link rel="stylesheet" href="effects-embed.css?v=d3903e2577d2">
+</head>
+<body class="effects-3d">
+<main>
+<aside>
+<a href="effects-bench.html#impacts" data-shared>Weapons &amp; Effects</a>
+<h1>Hull impacts</h1>
+<p>Production hit geometry on the Spitfire hull. Each take uses the same surface point and holds the camera still.</p>
+<label>Effect <select id="effect"><option value="current">Gun impact · current</option><option value="layered">Gun impact · layered study</option><option value="warhead">Missile warhead</option></select></label>
+<label><input id="loop" type="checkbox" checked> Loop</label>
+<div data-shared>
+<button type="button" id="replay">Replay</button>
+<button type="button" id="play">Pause</button>
+<button type="button" id="camera">Reset view</button>
+<label>Speed <select id="speed"><option value="1">1×</option><option value=".5">½×</option><option selected value=".25">¼×</option><option value=".1">⅒×</option></select></label>
+<label>Time <input type="range" id="timeline" min="0" max="1.4" step=".005" value="0"></label>
+</div>
+<p>Drag to orbit and scroll to zoom.</p>
+<p><a href="impact-cubemap-review.html">Orbital cubemap projection study</a></p>
+<p id="status" role="status">Loading Spitfire…</p>
+</aside>
+<div id="viewer" aria-label="3D Spitfire with a scripted hull impact"></div>
+</main>
+<script src="../src/asset-versions.js?v=d45487bcc8e6"></script>
+<!-- script-manifest:hullImpact -->
+<script src="../src/propulsion.js?v=fc0b16cad22a"></script>
+<script src="../src/combat.js?v=ce0e0e6eb149"></script>
+<script src="../src/mining-lights.js?v=ae2487ac46ba"></script>
+<script src="../src/mining-terrain.js?v=ed43e8f7cf82"></script>
+<script src="../src/mining-landing.js?v=f00997919474"></script>
+<script src="../src/logistics.js?v=9fbb6cae3bc9"></script>
+<script src="../src/formations.js?v=c6006cf590e5"></script>
+<script src="../src/sim.js?v=754fbebc4cb6"></script>
+<script src="../vendor/three/build/three.global.js?v=4bf2b130ade2"></script>
+<script src="../src/asteroid-art.js?v=48aad8996df8"></script>
+<script src="../src/wormholes.js?v=3fcf27c2c28c"></script>
+<script src="../src/scene3d.js?v=ad2d39a34b43"></script>
+<script src="../assets/ships/quaternius-ultimate-spaceships/meshes.js?v=1da423c13c1f"></script>
+<script src="../src/ship-catalog.js?v=b0863eab6fca"></script>
+<script src="../src/ship-assets.js?v=c4ac8b8a2539"></script>
+<script src="../src/ship-render.js?v=9fe6dc400f57"></script>
+<script src="guns.js?v=a265d9c190b4"></script>
+<script src="effects-orbit.js?v=a65ddd6e9887"></script>
+<script src="hull-impact.js?v=cccc05fcb79b"></script>
+<!-- /script-manifest -->
+</body>
+</html>

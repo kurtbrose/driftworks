@@ -7,6 +7,7 @@ const {hash} = require('./refresh-site-assets.cjs');
 const surfaces = [
   {file: 'experiments/hab-city.html', profile: 'habCity'},
   {file: 'experiments/object-viewer.html', profile: 'objectViewer'},
+  {file: 'experiments/hull-impact.html', profile: 'hullImpact'},
   {file: 'studies/convoy-guidance.html', profile: 'convoyGuidanceReview'},
   {file: 'experiments/capital-shields.html', profile: 'capitalShields'},
   {file: 'experiments/ellis-growth.html', profile: 'flightStudy'},

@@ -5,12 +5,24 @@
     var host=/** @type {HTMLElement} */(document.getElementById('viewer')),world=DW.sim.createInitialWorld(),units=DW.sim.METERS_PER_UNIT;
     world.asteroids=[];world.ships=[];world.platforms=[];world.wrecks=[];world.packets=[];world.combat.drones=[];world.selectedShipIds=[];world.camera={x:0,y:0,zoom:8};
     var scene=DW.scene3d.create(host,function(){return world;},function(w){world=w;},{study:true,viewer:true}),sky=DW.flightSkybox.create(host,{style:7,optics:false});
-    sky.setStyle(7);world.camera.zoom=host.clientWidth*.82/(1335.42/units);
-    scene.setStudyDiagnostics({mode:'normal',flat:false,scale:1,mothership:false,actors:true});scene.setOrbit({yaw:0,tilt:1.03,height:0});
+    var viewWidth=0;
+    sky.setStyle(7);resetCamera();
+    scene.setStudyDiagnostics({mode:'normal',flat:false,scale:1,mothership:false,actors:true});
+    new ResizeObserver(function(){
+        var width=Math.max(1,host.clientWidth);
+        if(width===viewWidth)return;
+        world.camera.zoom*=width/viewWidth;
+        viewWidth=width;
+    }).observe(host);
     try{await DW.aegisFlight.load();}catch(error){input('status').textContent=String(error);return;}
     var rig=DW.aegisFlight.create({opponent:{team:'enemy',position:[0,0,0],heading:0,velocity:[0,0,0],integrity:20000},unarmed:true,state:{team:'ally',position:[0,0,0],heading:0,velocity:[0,0,0],integrity:20000}});
     scene.setStudyActors(rig.geometry());
     var envelope=DW.aegisShieldEnvelope,time=0,last=0,next=0,randomState=29,busy=false,dropped=0;
+    function resetCamera(){
+        viewWidth=Math.max(1,host.clientWidth);
+        world.camera={x:0,y:0,zoom:viewWidth*.82/(1335.42/units)};
+        scene.setOrbit({yaw:0,tilt:1.03,height:0});
+    }
     /** @type {{anchor:number;born:number;heavy:boolean}[]} */var impacts=[];
     /** @type {import('./types').CapitalShieldFrame['impacts']|null} */var frozen=null;
     function random(){randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296;}
@@ -68,7 +80,14 @@
                 lines.push((batchComparison?(b?'BATCHED':'INDIVIDUAL'):patchComparison?(b?'PATCHES':'WHOLE'):(b?'ON':'OFF'))+': CPU '+pair('cpu')+' ms; synchronized '+pair('total')+' ms; cadence '+pair('cadence')+' ms; '+group[0].draws+' draws / '+group[0].triangles+' triangles');});lines.push('Median / p95. Synchronized includes 1px readback, CPU, driver + GPU wait; not GPU-only. Scripted frozen impacts, no AI.');input('results').textContent=lines.join('\n');
         }catch(error){input('results').textContent=String(error);}finally{frozen=null;busy=false;controls.forEach(function(c){if(c instanceof HTMLInputElement||c instanceof HTMLSelectElement||c instanceof HTMLButtonElement)c.disabled=false;});}
     };
-    /** @param {number} stamp */function frame(stamp){requestAnimationFrame(frame);var dt=Math.min(.05,(stamp-last)/1000||0);last=stamp;if(busy||!input('pixel-review').hidden)return;if(!input('pause').checked){time+=dt;impacts=impacts.filter(function(h){return time-h.born<(h.heavy?.65:.36);});if(input('barrage').checked){var emitted=0;while(time>=next&&emitted++<30){hit(false);next+=1/Number(input('rate').value);}}else next=time;}
+    /** @param {number} stamp */function frame(stamp){requestAnimationFrame(frame);var dt=Math.min(.05,(stamp-last)/1000||0);last=stamp;if(busy||!input('pixel-review').hidden)return;if(!input('pause').checked){time+=dt*(Number(input('replay-speed').value)||1);impacts=impacts.filter(function(h){return time-h.born<(h.heavy?.65:.36);});if(input('barrage').checked){var emitted=0;while(time>=next&&emitted++<30){hit(false);next+=1/Number(input('rate').value);}}else next=time;}
         var stats=render(dt),active=impacts.filter(function(h){return time>=h.born;}).length;input('pixel-compare').disabled=!sky.getLighting();input('bench').disabled=!sky.getLighting()||input('mode').value==='envelope';input('status').textContent='Aegis / original metre scale'+(stats.shieldFloat===0?' / glow fallback':'')+'\n'+envelope.indices.length/3+' envelope triangles; '+envelope.anchors.length+' patch anchors\n'+active+' active hits / '+dropped+' evicted\n'+stats.width+' x '+stats.height+'; '+stats.drawCalls+' main draws\n'+stats.triangles.toLocaleString()+' main triangles\n'+stats.cpuMs.toFixed(2)+' ms scene submission\n'+(sky.getLighting()?'Sky ready; benchmark available':'Warming local sky / lighting…');}
+    window.effectsView={
+        playing:function(){return !input('pause').checked;},
+        toggle:function(){input('pause').checked=!input('pause').checked;},
+        replay:function(){time=0;next=0;randomState=29;dropped=0;impacts=[];input('pause').checked=false;if(!input('barrage').checked)hit(false);},
+        resetCamera:resetCamera,speed:/** @type {HTMLSelectElement} */ (document.getElementById('replay-speed')),
+        busy:function(){return busy||!input('pixel-review').hidden;}
+    };
     requestAnimationFrame(frame);
 }());

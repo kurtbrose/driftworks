@@ -6,6 +6,28 @@ retain their specialized authoring and comparison roles.
 
 [Architecture overview](architecture.md) · [Script loading](script-loading.md) · [Test groups](testing.md)
 
+## Weapons & Effects bench
+
+Open [Weapons & Effects](../experiments/effects-bench.html) from the dashboard.
+The toolbar replays the active fixture, pauses playback, resets adjustable
+views, and provides speed and timeline controls where applicable. Changing
+comparisons opens a fresh fixture. Use **Open comparison full size** to keep
+two comparisons open at once.
+
+- **Projectiles** retains the bolt range's four appearances, distance and
+  trajectory comparisons, and optional cockpit motion.
+- **Impacts** uses production gun and warhead effects on a scripted Spitfire
+  surface hit at flight scale. The orbital plates remain a separate
+  comparison for painted environmental stages.
+- **Explosions** retains seeded presets, layer toggles, reverse scrubbing,
+  and recipe import/export.
+- **Shields** retains the fighter's fixed orthographic performance fixture
+  and the orbitable Aegis surface fixture, including A/B/B/A timings and
+  the capital's frozen refraction pixel comparison.
+
+Serve the repository and run `node tests/effects-bench-browser.cjs` to check
+the tabs, shared controls, and comparison views in Chrome.
+
 ## Experimental mecha liveries
 
 The [mecha study](../studies/mecha-blockouts.html) shares the Kestrel rig and

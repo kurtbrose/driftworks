@@ -67,6 +67,11 @@
         m.save();m.translate(w*.625,h*.525);m.scale(w*.255,h*.285);
         var gradient=m.createRadialGradient(0,0,0,0,0,1);gradient.addColorStop(0,'white');gradient.addColorStop(.72,'white');gradient.addColorStop(1,'transparent');
         m.fillStyle=gradient;m.fillRect(-1,-1,2,2);m.restore();
+        window.effectsView={
+            playing:function(){return playing;},toggle:toggle,
+            replay:function(){t=-5;if(!playing)toggle();},
+            resetCamera:function(){zoom=1;panX=panY=0;},speed:speed,timeline:slider
+        };
         element('error').textContent='';toggle();requestAnimationFrame(render);
     }).catch(/** @param {unknown} error */function(error){element('error').textContent=error instanceof Error?error.message:String(error);});
 }());

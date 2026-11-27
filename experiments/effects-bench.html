@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weapons &amp; Effects · Driftworks</title>
+<link rel="icon" href="../assets/favicon.svg?v=83fbfb94936a">
+<link rel="stylesheet" href="effects-bench.css?v=460bf94a2172">
+</head>
+<body>
+<header>
+<a href="../">Experiments</a>
+<h1>Weapons &amp; Effects</h1>
+<div id="tabs" role="tablist" aria-label="Effects studies">
+<button id="tab-projectiles" type="button" role="tab" aria-controls="panel" aria-selected="true">Projectiles</button>
+<button id="tab-impacts" type="button" role="tab" aria-controls="panel" aria-selected="false" tabindex="-1">Impacts</button>
+<button id="tab-explosions" type="button" role="tab" aria-controls="panel" aria-selected="false" tabindex="-1">Explosions</button>
+<button id="tab-shields" type="button" role="tab" aria-controls="panel" aria-selected="false" tabindex="-1">Shields</button>
+</div>
+</header>
+<main id="panel" role="tabpanel" aria-labelledby="tab-projectiles">
+<div id="transport" aria-label="Camera and replay controls">
+<label id="comparison-label" hidden>Comparison <select id="comparison"></select></label>
+<div class="buttons">
+<button id="replay" type="button" disabled>Replay</button>
+<button id="play" type="button" disabled>Pause</button>
+<button id="camera" type="button" disabled>Reset view</button>
+</div>
+<label id="speed-label" hidden>Speed <select id="speed"></select></label>
+<label id="timeline-label" hidden>Time <output id="elapsed"></output><input id="timeline" type="range"></label>
+<a id="standalone" href="bolt-lab.html">Open comparison full size</a>
+</div>
+<div id="fixture" aria-label="Active comparison"></div>
+<noscript><p><a href="bolt-lab.html">Projectiles</a> · <a href="hull-impact.html">Impacts</a> · <a href="explosion-lab.html">Explosions</a> · <a href="fighter-shields.html">Shields</a></p></noscript>
+</main>
+<script src="../src/asset-versions.js?v=d45487bcc8e6"></script>
+<script src="effects-bench.js?v=956ab820aea5"></script>
+</body>
+</html>

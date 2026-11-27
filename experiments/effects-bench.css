@@ -1,0 +1,28 @@
+:root { color-scheme:dark; font:14px/1.4 system-ui,sans-serif; color:#e1edf4; background:#08111a }
+* { box-sizing:border-box }
+body { margin:0; height:100dvh; display:flex; flex-direction:column }
+header { padding:12px clamp(12px,3vw,28px) 0; background:#0f1c28 }
+h1 { font-size:clamp(22px,4vw,30px); font-weight:600; margin:6px 0 12px }
+a { color:#9be5dc }
+#tabs, .buttons, #transport { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+button, select { font:inherit; background:#172a38; color:inherit; border:1px solid #425b6b; border-radius:4px; padding:7px 10px }
+button { cursor:pointer }
+button[aria-selected="true"], #replay:enabled { background:#9be5dc; color:#10242a; border-color:#9be5dc }
+button:disabled { opacity:.5; cursor:default }
+:focus-visible { outline:2px solid #ffd49e; outline-offset:3px }
+#tabs { padding-bottom:9px }
+main, #fixture { flex:1; display:flex; flex-direction:column; min-height:0 }
+#transport { gap:8px 15px; padding:10px clamp(12px,3vw,28px); border-block:1px solid #31495a }
+#transport label { display:flex; align-items:center; gap:6px }
+#timeline-label { flex:1 0 150px; max-width:310px }
+#timeline { min-width:0; width:100%; accent-color:#9be5dc }
+#elapsed { white-space:nowrap }
+#standalone { margin-left:auto; font-size:12px }
+[hidden] { display:none !important }
+iframe { flex:1; width:100%; min-height:0; display:block; border:0 }
+@media(max-width:620px) {
+    body { height:auto; min-height:100dvh }
+    #fixture { height:70svh; min-height:440px; flex:auto }
+    button, select { padding-inline:7px }
+    #standalone { margin-left:0 }
+}

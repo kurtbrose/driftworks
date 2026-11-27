@@ -78,7 +78,13 @@ vec2 displacement=slope/(1.+length(slope))*bend*edge;vec2 uv=clamp((gl_FragCoord
         catch(error){el('results').textContent=String(error);}finally{impacts=saved;updateHits();busy=false;controls.forEach(c=>{if(c instanceof HTMLInputElement||c instanceof HTMLSelectElement||c instanceof HTMLButtonElement)c.disabled=false;});}
     };
     /** @param {number} stamp */
-    function frame(stamp){requestAnimationFrame(frame);const cadence=(stamp-last)/1000||0,dt=Math.min(.05,cadence);last=stamp;if(busy)return;resize();if(!el('pause').checked)time+=dt;const n=Number(el('waves').value);if(el('auto').checked&&time>=nextHit){const a=time*2.39996;hit(Math.cos(a)*.8,Math.sin(a)*.8);nextHit=time+1.05/n;}impacts=impacts.filter(h=>time-h.start<1.2);updateHits();const mode=Number(el('mode').value);render(mode);const count=Number(el('count').value);el('status').textContent=`${canvas.width} × ${canvas.height} backing pixels\n${(cadence*1000).toFixed(1)} ms browser cadence\n${count} fighters · ${Math.min(n,impacts.length)} waves/shield\n${1+count+(mode?count:0)+(mode>=2?1+(mode===3?count:0):0)} draws/frame\n${(vertexCount/3*count*(mode===3?2:1)).toLocaleString()} hull triangles/frame`;
+    function frame(stamp){requestAnimationFrame(frame);const cadence=(stamp-last)/1000||0,dt=Math.min(.05,cadence);last=stamp;if(busy)return;resize();const playing=!el('pause').checked;if(playing)time+=dt*(Number(el('replay-speed')?.value)||1);const n=Number(el('waves').value);if(playing&&el('auto').checked&&time>=nextHit){const a=time*2.39996;hit(Math.cos(a)*.8,Math.sin(a)*.8);nextHit=time+1.05/n;}impacts=impacts.filter(h=>time-h.start<1.2);updateHits();const mode=Number(el('mode').value);render(mode);const count=Number(el('count').value);el('status').textContent=`${canvas.width} × ${canvas.height} backing pixels\n${(cadence*1000).toFixed(1)} ms browser cadence\n${count} fighters · ${Math.min(n,impacts.length)} waves/shield\n${1+count+(mode?count:0)+(mode>=2?1+(mode===3?count:0):0)} draws/frame\n${(vertexCount/3*count*(mode===3?2:1)).toLocaleString()} hull triangles/frame`;
     }
+    window.effectsView={
+        playing:()=>!el('pause').checked,toggle:()=>{el('pause').checked=!el('pause').checked;},
+        replay:()=>{time=0;nextHit=0;impacts=[];hit(.7,0);el('pause').checked=false;},
+        speed:/** @type {HTMLSelectElement} */ (document.getElementById('replay-speed')),
+        busy:()=>busy
+    };
     hit(.7,0);requestAnimationFrame(frame);
 }());
