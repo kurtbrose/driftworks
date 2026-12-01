@@ -14,6 +14,15 @@
     get('fly').disabled=true;get('fly').textContent='Loading ship textures...';
     get('status').textContent='Loading ship textures and preparing graphics...';
     var activeMission=DW.flightMissions.current();
+    if (activeMission.id === 'evacuation') {
+        try {
+            var evacuationModule = 'driftworks/evacuation-scenery';
+            await import(evacuationModule);
+        } catch (error) {
+            get('status').textContent = 'Evacuation scenery could not load: ' + String(error);
+            return;
+        }
+    }
     var asteroidPatrol=activeMission.id==='asteroid-patrol';
     if(asteroidPatrol){
         var patrolOption=new Option('Asteroid patrol · two hostiles','asteroid-patrol');

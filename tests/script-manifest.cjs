@@ -100,7 +100,8 @@ try {
   assert.equal(refresh(root), 0);
   assert.deepEqual(surfaces.map(surface => read(surface.file)), snapshots, 'Repeated refresh is byte-identical');
   assert.ok(read('experiments/flight.html').includes('"three":"../vendor/three/build/three.module.js?v='));
-  assert.ok(read('experiments/flight.html').includes('<script type="module" src="evacuation-scenery.js?v='));
+  assert.match(read('experiments/flight.html'), /"driftworks\/evacuation-scenery":"\.\/evacuation-scenery\.js\?v=[0-9a-f]{12}"/);
+  assert.ok(!flightScripts.includes('experiments/evacuation-scenery.js'), 'Only evacuation loads the scenery entry point');
   assert.ok(read('experiments/flight-study-worker.js').includes('"../src/propulsion.js"'));
   assert.ok(snapshots.every(text => !text.includes('\r')));
   for (const surface of surfaces) {

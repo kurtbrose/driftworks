@@ -52,6 +52,7 @@ package includes files referenced by import maps. A manifest import key starting
 with `./` names a repository-relative module URL. The generator makes the key
 relative to the consuming page and versions its target URL. This lets Ohio use
 a plain relative import for the shared roadside loader in browsers and Node.
+
 `src/ship-art.js` must follow
 simulation and asteroid geology and precede `src/game.js`; this is checked as a
 required dependency. `src/asteroid-terrain.js` follows simulation, geology and
@@ -85,3 +86,20 @@ batch placement helpers. The skybox follows Ellis optics, sky lighting and
 impact cues.
 `flightRuntime` includes numeric trajectory prediction, so it is available to
 headless consumers before the HUD loads.
+
+## Flight startup
+
+The flight page starts after its classic scripts have loaded. The launch button
+waits for ship textures, renderer texture preparation, and the selected sky.
+Convoy missions also wait for their scenery textures through the same readiness
+promise. Mission-specific imports can run before presentation mounts.
+
+Evacuation loads its scenery module through the flight import map. This keeps
+the depot decoder, refueling timeline, arm geometry, and scenery texture
+requests off patrol startup. The Evacuation runtime checks scenery readiness
+before advancing its scripted events.
+
+In a local Chrome comparison of Asteroid Patrol, the number of resource
+requests recorded by Ready fell from 198 to 191. The Evacuation module,
+its three direct imports, and the depot textures were absent from the
+changed patrol trace. These counts describe one run under each revision.

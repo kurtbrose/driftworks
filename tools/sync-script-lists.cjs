@@ -36,7 +36,10 @@ function render(root, surface) {
   const url = src => relative(src) + '?v=' + hash(fs.readFileSync(path.join(root, src)));
   const lines = manifest.resolve(surface.profile).filter(script => script.src !== 'src/asset-versions.js').map(script => {
     if (script.imports) {
-      const imports = Object.fromEntries(Object.entries(script.imports).map(([name, src]) => [importKey(name), url(src)]));
+      const imports = Object.fromEntries(Object.entries(script.imports).map(([name, src]) => {
+        const target = url(src);
+        return [importKey(name), target.startsWith('../') ? target : './' + target];
+      }));
       return '<script type="importmap">' + JSON.stringify({imports}) + '</script>';
     }
     return '<script' + (script.type ? ' type="' + script.type + '"' : '') + ' src="' + url(script.src) + '"></script>';

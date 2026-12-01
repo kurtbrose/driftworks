@@ -107,11 +107,10 @@ const profiles = {
     'src/sky-lighting.js', 'src/sky-system.js', 'src/impact-cues.js', 'experiments/skybox.js', 'experiments/retail-weapons.js', 'experiments/flight-hyperbolic.js', 'experiments/guns.js',
     'experiments/input.js', '@flightRuntime', 'experiments/performance.js',
     '@fleet', '@dialogue', 'experiments/evacuation-mission.js',
-    {src: 'experiments/evacuation-scenery.js', type: 'module'},
     'src/flight/flight-comms.js', 'experiments/comms-display.js', 'experiments/face-blend.js',
     'experiments/flight-portraits.js', 'experiments/flight-radio.js', 'experiments/target-camera.js',
     '@flightView', 'experiments/gpu-ui.js', 'experiments/flight-hud.js',
-    {imports: {three: 'vendor/three/build/three.module.js', 'driftworks/ohio-scenery': 'src/missions/ohio-scenery.js', './src/flight/roadside-scenery.js': 'src/flight/roadside-scenery.js'}},
+    {imports: {three: 'vendor/three/build/three.module.js', 'driftworks/evacuation-scenery': 'experiments/evacuation-scenery.js', 'driftworks/ohio-scenery': 'src/missions/ohio-scenery.js', './src/flight/roadside-scenery.js': 'src/flight/roadside-scenery.js'}},
     {src: 'assets/characters/quaternius-astronaut/poses.js', type: 'module'},
     '@flightAi', 'experiments/flight-watch.js',
     'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js', 'experiments/hyperbolic-battle.js', 'experiments/hyperbolic-flyby.js', 'experiments/flight-studies.js', {src:'experiments/multiplayer-flight.js',type:'module'}, 'experiments/flight.js'
