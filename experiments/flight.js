@@ -148,11 +148,35 @@
         function changeTether(){tetherParams.set('spin',spin.value);tetherParams.set('tether',size.value);tetherParams.set('start',start.value);location.search=tetherParams.toString();}
         size.onchange=changeTether;start.onchange=changeTether;spin.onchange=changeTether;
     }
+    /** @type {import('./types').FlightPresentationEnvironment['asteroidScenery']} */
+    var asteroidScenery;
+    if (activeMission.id === 'ohio') {
+        try {
+            // The flight import map gives this optional module a versioned local URL.
+            var ohioModule = 'driftworks/ohio-scenery';
+            var {createOhioScenery} = /** @type {typeof import('../src/missions/ohio-scenery.js')} */ (await import(ohioModule));
+            var assetUrl = /** @type {Required<DriftworksNamespace>['assetUrl']} */ (window.Driftworks.assetUrl);
+            asteroidScenery = createOhioScenery(activeMission.scenery, {
+                units: DW.sim.METERS_PER_UNIT,
+                meshBuilder: DW.meshBuilder,
+                loadSignImage: function (path) {
+                    var image = new Image();
+                    image.src = assetUrl(path);
+                    return image;
+                },
+                surfaceFrame: DW.scene3d.surfaceFrame,
+                createRoadside: DW.flightScenery.create
+            });
+        } catch (error) {
+            get('status').textContent = 'Ohio scenery could not load: ' + String(error);
+            return;
+        }
+    }
     var presentation = DW.flightPresentation.mount(host, function () {
         return session.snapshot().world;
     }, function (w) {
         session.setWorld(w);
-    }, {document: document, asteroidScenery: activeMission.id === 'ohio' ? DW.ohioScenery.create(activeMission.scenery) : undefined});
+    }, {document: document, asteroidScenery: asteroidScenery});
     var mechaModuleUrl='../studies/mecha-flight.js?v=b79f4cccb5f5';
     var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').FlightView)=>import('./types').Batch[];bodyBatches:(view:import('./types').FlightView)=>import('./types').Batch[];npcBatches:(view:import('./types').FlightView)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;

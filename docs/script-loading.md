@@ -45,7 +45,11 @@ describe every script loaded anywhere in the repository.
 Do not manually edit inside `script-manifest` comment markers. Inline page setup
 and the asset-version helper remain outside the generated HTML block. Module
 scripts and the flight import map are explicit profile entries. Node and classic
-worker loaders reject profiles containing either. `src/ship-art.js` must follow
+worker loaders reject profiles containing either. The flight page uses
+`import('driftworks/ohio-scenery')` when Ohio is selected. The flight import map
+resolves that name to the local, versioned ES module file. The static gameplay
+package includes files referenced by import maps.
+`src/ship-art.js` must follow
 simulation and asteroid geology and precede `src/game.js`; this is checked as a
 required dependency. `src/asteroid-terrain.js` follows simulation, geology and
 mining geometry. World-backed `scene3d` instances use that same terrain module.

@@ -20,8 +20,13 @@ for (const file of ['src/sim.js', 'src/game.js', 'src/tactical/input3d.js', 'src
 }
 assert.throws(() => manifest.files('flight'), /cannot execute module scripts or import maps/);
 assert.throws(() => manifest.files('unknown'), /Unknown script profile/);
-assert.equal(manifest.resolve('flight').filter(script => script.imports).length, 1);
+const flightMaps = manifest.resolve('flight').filter(script => script.imports);
+assert.equal(flightMaps.length, 1);
+const ohioModule = 'src/missions/ohio-scenery.js';
+assert.equal(flightMaps[0].imports['driftworks/ohio-scenery'], ohioModule);
+for (const profile of ['headless', 'studyWorker']) assert.ok(!manifest.files(profile).includes(ohioModule));
 const flightScripts = manifest.resolve('flight').map(script => script.src);
+assert.ok(!flightScripts.includes(ohioModule), 'Ohio loads scenery on demand through the import map');
 assert.ok(flightScripts.includes('experiments/gpu-ui.js'));
 assert.ok(flightScripts.indexOf('experiments/gpu-ui.js') < flightScripts.indexOf('experiments/flight-hud.js'));
 assert.deepEqual(manifest.resolve('flightStudy'), manifest.resolve('flight').filter(script => script.src !== 'experiments/flight.js'));

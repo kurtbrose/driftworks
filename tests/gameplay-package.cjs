@@ -6,7 +6,7 @@ const cp = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 cp.execFileSync(process.execPath, ['tools/package-gameplay.cjs'], {cwd: root, stdio: 'inherit'});
 const output = path.join(root, 'output/gameplay-site');
-for (const name of ['experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'assets/ships/industrial-kit/cargo-paint.js', 'assets/ships/industrial-kit/convoy-flight.bin', 'assets/ships/industrial-kit/convoy-flight.json', 'experiments/mumble-worker.js']) {
+for (const name of ['experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'assets/ships/industrial-kit/cargo-paint.js', 'assets/ships/industrial-kit/convoy-flight.bin', 'assets/ships/industrial-kit/convoy-flight.json', 'experiments/mumble-worker.js', 'src/missions/ohio-scenery.js']) {
   assert.deepEqual(fs.readFileSync(path.join(output, name)), fs.readFileSync(path.join(root, name)), name);
 }
 for (const name of ['tools', 'tests', 'docs', '.git', 'studies/object-viewer.html', 'assets/characters/quaternius-universal-animation-library/original']) assert.ok(!fs.existsSync(path.join(output, name)), name);

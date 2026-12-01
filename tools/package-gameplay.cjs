@@ -21,7 +21,9 @@ for (const name of inventory) {
   if (/^assets\/ships\//.test(name) && !/\/(source|original)\//.test(name) && /\.(js|json|bin|png|webp|jpg|svg)$/.test(name)) add(name);
   if (/^assets\/portraits\/.+\/runtime\//.test(name)) add(name);
 }
-for (const profile of ['flight', 'tactical']) require('./script-manifest.cjs').resolve(profile).forEach(s => add(s.src));
+for (const profile of ['flight', 'tactical']) require('./script-manifest.cjs').resolve(profile).forEach(entry => {
+  for (const name of entry.imports ? Object.values(entry.imports) : [entry.src]) add(name);
+});
 ['experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'styles.css', 'assets/favicon.svg'].forEach(add);
 // Follow complete local literals. Partial directory literals cover runtime filename construction.
 function reference(value, owner) {

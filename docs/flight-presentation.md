@@ -4,7 +4,8 @@
 
 ## Mission scenery
 
-The flight page selects Ohio's scenery provider from `src/missions/ohio-scenery.js`.
+The flight page imports `src/missions/ohio-scenery.js` when Ohio is selected.
+The flight import map supplies the versioned local URL.
 It passes the mission's sign and roadside definitions to the provider and
 supplies the resulting `asteroidScenery(asteroid)` callback when mounting flight
 presentation. The callback returns asteroid-local batches. Presentation applies
