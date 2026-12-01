@@ -1,21 +1,21 @@
 (function () {
     'use strict';
     /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
-    /** @typedef {import('../experiments/types').Vector} Vector */
+    /** @typedef {import('./flight-sim-types').Vector} Vector */
     /** @typedef {import('../experiments/types').Identity} Identity */
-    /** @typedef {import('../experiments/types').Combat} Combat */
-    /** @typedef {import('../experiments/types').RadioEvent} RadioEvent */
-    /** @typedef {import('../experiments/types').Pose} Pose */
-    /** @typedef {import('../experiments/types').FlightState} FlightState */
-    /** @typedef {import('../experiments/types').FlightInput} FlightInput */
-    /** @typedef {import('../experiments/types').Craft} Craft */
-    /** @typedef {import('../experiments/types').Weapon} Weapon */
-    /** @typedef {import('../experiments/types').Bolt} Bolt */
-    /** @typedef {import('../experiments/types').TerrainHit} TerrainHit */
-    /** @typedef {import('../experiments/types').Hit} Hit */
-    /** @typedef {import('../experiments/types').ArtCraft} ArtCraft */
+    /** @typedef {import('./flight-combat-types').Combat} Combat */
+    /** @typedef {import('./flight-combat-types').RadioEvent} RadioEvent */
+    /** @typedef {import('./flight-sim-types').Pose} Pose */
+    /** @typedef {import('./flight-sim-types').FlightState} FlightState */
+    /** @typedef {import('./flight-sim-types').FlightInput} FlightInput */
+    /** @typedef {import('./flight-combat-types').Craft} Craft */
+    /** @typedef {import('./flight-combat-types').Weapon} Weapon */
+    /** @typedef {import('./flight-combat-types').Bolt} Bolt */
+    /** @typedef {import('./flight-combat-types').TerrainHit} TerrainHit */
+    /** @typedef {import('./flight-combat-types').Hit} Hit */
+    /** @typedef {import('./flight-combat-types').ArtCraft} ArtCraft */
     /** @typedef {import('../experiments/types').Batch} Batch */
-    /** @typedef {import('../experiments/types').Guns} Guns */
+    /** @typedef {import('./flight-combat-types').Guns} Guns */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), U = DW.sim.METERS_PER_UNIT;
     var opponentPolicy=DW.flightOpponent;
     var intercept=opponentPolicy.intercept,steer=opponentPolicy.steer,trackAim=opponentPolicy.trackAim,decide=opponentPolicy.decide,progressFreeSpace=opponentPolicy.progressFreeSpace;
@@ -32,7 +32,7 @@
     var collisionRadius=collision.radius,collisionNearby=collision.nearby;
     /** @param {Combat} combat */
     function mission(combat){return DW.flightMissions.resolve(combat.mode);}
-    /** @param {Combat} t @returns {import('../experiments/types').ShotSpace} */
+    /** @param {Combat} t @returns {import('./flight-combat-types').ShotSpace} */
     function shotSpace(t){return t.wormholes&&t.wormholes.length?{links:t.wormholes,time:t.time}:t.player.pose.curvature||(mission(t).sky.thinShell?'thin-shell':!!mission(t).sky.wormhole);}
     /** @param {Combat} combat */
     function openingPending(combat){return DW.flightMissionRuntime.openingPending(combat);}
@@ -96,7 +96,7 @@
             until: 0, goal: pose.eye.slice(), guns: DW.flightGuns.create(), damagedAt: -100,
             hitFlash: 0, fire: false, targetId: null, retarget: 0 };
     }
-    /** @param {Craft} craft @param {import('../experiments/types').Demand} controls @param {number} dt */
+    /** @param {Craft} craft @param {import('./flight-sim-types').Demand} controls @param {number} dt */
     function stepInput(craft, controls, dt) {
         if (craft.hp <= 0) { craft.fire = false; return; }
         var state = craft.pose;
@@ -111,7 +111,7 @@
     /** Shared manual/duel tick: controlled movement, combat/NPCs, then controlled guns.
      * The optional observer samples metrics after combat and before controlled gun damage.
      * Scenery rotation, contact, audio, clocks and termination belong to the caller.
-     * @param {Combat} t @param {import('../experiments/types').Demand} controls @param {Weapon} weapon
+     * @param {Combat} t @param {import('./flight-sim-types').Demand} controls @param {Weapon} weapon
      * @param {number} dt @param {number} radius @param {TerrainHit} [terrainHit]
      * @param {() => void} [afterCombat] @param {() => void} [afterMovement] @param {TerrainHit} [sightHit] */
     function stepControlled(t, controls, weapon, dt, radius, terrainHit, afterCombat, afterMovement, sightHit) {
@@ -119,7 +119,7 @@
         var missilesBefore=DW.flightMissiles?DW.flightMissiles.rack(craft).fired:0;
         var convoyCraft=t.convoy?participants(t).map(function(c){return c.pose.eye.slice();}):null;
         var convoyShips=t.convoy?t.convoy.ships.map(function(s){return s.position.slice();}):null;
-        var travelers=/** @type {import('../experiments/types').Pose[]} */(t.wormholes?[pose,...t.enemies.map(function(c){return c.pose;}),...t.wrecks.map(function(c){return c.pose;})]:[]);
+        var travelers=/** @type {import('./flight-sim-types').Pose[]} */(t.wormholes?[pose,...t.enemies.map(function(c){return c.pose;}),...t.wrecks.map(function(c){return c.pose;})]:[]);
         var beforeTravel=travelers.map(function(p){return p.eye.slice();});
         DW.flightSim.stepInput(craft, controls, dt);
         var hullBefore = t.hull, shieldBefore = t.shield, hitBefore = t.lastHit;
@@ -184,12 +184,12 @@
         return t;
     }
     /** First supported default primary; unsupported subsystem weapons are not approximated.
-     * @param {import('../experiments/types').Profile} profile */
+     * @param {import('./flight-sim-types').Profile} profile */
     function defaultWeapon(profile) {
         var found = (profile.defaultWeapons || []).map(function (name) { return DW.retailWeapons.findIndex(function (w) { return w.name === name; }); }).find(function (i) { return i >= 0; });
         return found === undefined ? 0 : found;
     }
-    /** @param {Combat} t @param {import('../experiments/types').Profile} profile @param {boolean} [unshielded] */
+    /** @param {Combat} t @param {import('./flight-sim-types').Profile} profile @param {boolean} [unshielded] */
     function configure(t, profile, unshielded) {
         t.configured = true;
         t.player.profile = profile;
@@ -199,7 +199,7 @@
         t.hull = t.maxHull; t.shield = t.maxShield;
         if(DW.flightMissiles)DW.flightMissiles.reset(t.player);
     }
-    /** @param {Craft} e @param {import('../experiments/types').Profile} profile @param {number} weaponIndex @param {boolean} [unshielded] */
+    /** @param {Craft} e @param {import('./flight-sim-types').Profile} profile @param {number} weaponIndex @param {boolean} [unshielded] */
     function equip(e, profile, weaponIndex, unshielded) {
         e.profile = profile; e.maxHp = profile.hull === undefined ? 90 : profile.hull; e.hp = e.maxHp;
         e.maxShield = unshielded ? 0 : profile.shield || 0; e.shield = e.maxShield; e.weaponIndex = weaponIndex;

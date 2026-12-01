@@ -1,10 +1,25 @@
+import type { Asteroid, Ship, World, DriftworksNamespace } from '../src/types';
+import type { Vector, Pose, FlightState, Profile, FlightInput, Demand, PilotInput, OpponentStyle } from '../src/flight-sim-types';
+import type {
+    Weapon, Bolt, Impact, Guns, TerrainHit, Hit, HullHit, Scorch, ArtCraft,
+    CollisionShape, Craft, Wreck, RadioEvent, ShotSpace, Combat,
+} from '../src/flight-combat-types';
+import type { SessionEnvironment, Snapshot } from '../src/flight/flight-session-types';
+
+// Existing lab consumers can keep importing these types from this catalog.
+export type { Vector, Pose, FlightState, Profile, FlightInput, Demand, PilotInput, OpponentStyle } from '../src/flight-sim-types';
+export type {
+    Weapon, Bolt, Impact, Guns, TerrainHit, Hit, HullHit, Scorch, ArtCraft,
+    CollisionShape, Craft, Wreck, RadioEvent, ShotSpace, Combat,
+} from '../src/flight-combat-types';
+export type { SessionEnvironment, Snapshot } from '../src/flight/flight-session-types';
+
 export type OpticalRay={eye:number[];direction:number[];region:number;originRegion:number;active:boolean;l:number;p:number;b:number;phase:number;radial:number[];tangent:number[]};
 export type FiringSolution={direction:number[];distance:number;time:number;point:number[];region:number};
 export type JadeSystem={planetRadiusKm:number;planetMassKg:number;planeNormal:number[];observer:number[];frame:number[][];moons:{name:string;diameterKm:number;orbitKm:number;phaseDeg:number;position:number[]}[]};
 export type TargetStatus = {id: string; shield: number; hull: number; shieldTrail: number; hullTrail: number; shieldAge: number; hullAge: number; flash: number; time: number};
 export type ImpactCueSnapshot = {from:number;to:number;blend:number;stage:string;transitioning:boolean;queued:number;flashAge:number};
 export type SkyFrameState = {style:number;exposure:number;impactTime:number;impactMotion:number;gasTime:number;cueMode:boolean;cue:ImpactCueSnapshot};
-import type { Asteroid, Ship, World, DriftworksNamespace } from '../src/types';
 export type FlightMission = {
     version:1; id:string;
     emptySpace?:boolean; weaponsDisabled?:boolean; combatSandbox?:boolean;
@@ -31,8 +46,6 @@ export type MissionOverrides = {
     sky?:Partial<FlightMission['sky']>;scenery?:FlightMission['scenery'];
     encounter?:Partial<FlightMission['encounter']>;opening?:FlightMission['opening'];
 };
-/** Scene-space positions; velocities and engine targets are metres per second. */
-export type Vector = number[];
 export type AegisSurfaceFinish = {shader?:number;atlas?:string;uv:number[];color:[number,number,number];plainUV:[number,number]}|null;
 export type AegisFlightAsset = {
     name:string; lengthMeters:number; source:string;
@@ -82,75 +95,9 @@ export type FlightStudiesHost={
 export type AegisCapitalState={team:'ally'|'enemy';position:Vector;heading:number;velocity:Vector;integrity:number;region?:number;mainBatteryClear?:boolean};
 export type AegisBatteryTarget={id:string;position:Vector;velocity:Vector;region:number;integrity:number};
 export type AegisRigOptions={batteryTargets?:(combat:Combat)=>AegisBatteryTarget[];state:AegisCapitalState;opponent:AegisCapitalState;opponentRig?:AegisFlightRig;unarmed?:boolean;bridge?:boolean};
-export type Pose = {
-    curvature?:number;
-    spaceFrame?:number[][];
-    region?: number;
-    eye: Vector;
-    right: Vector;
-    up: Vector;
-    back: Vector;
-};
 export type MechaHullFrame={id:string;position:Vector;heading:number;velocity:Vector;angularVelocity?:number;integrity:number};
 export type MechaHullSurface={owner:string;point:Vector;normal:Vector;localPoint:Vector;localNormal:Vector};
 export type MechaHullEnvironment={frames:()=>MechaHullFrame[];query:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null;footQuery?:(frame:MechaHullFrame,a:Vector,b:Vector)=>MechaHullSurface|null;capture?:(frame:MechaHullFrame,state:FlightState,height:number)=>MechaHullSurface|null};
-export type FlightState = Pose & {
-    mechaBody?:Pick<Pose,'right'|'up'|'back'>&{slew?:number};
-    hullGrip?: {owner:string;point:Vector;normal:Vector;heading:Vector;pitch:number;aimYaw?:number;phase:'attached'|'launching';launchTime:number;hopTime?:number;distance:number;height:number;speed:number;footHeights?:number[]};
-    velocity: Vector;
-    rates: Vector;
-    ramp: Vector;
-    throttle: number;
-};
-export type Profile = {
-    mecha?: boolean;
-    mechaMuzzle?: Vector;
-    mechaGunLength?: number;
-    name: string;
-    role: string;
-    damp: number;
-    rotdamp: number;
-    maxVelocity: Vector;
-    rotationTime: Vector;
-    rearVelocity: number;
-    forwardAccel: number;
-    forwardDecel: number;
-    slideAccel: number;
-    slideDecel: number;
-    overclockSpeed: number;
-    afterburnerVelocity: Vector;
-    afterburnerAccel: number;
-    species?: string;
-    hull?: number;
-    shield?: number;
-    powerOutput?: number;
-    defaultWeapons?: string[];
-    afterburnerFuel?: number;
-    afterburnerBurnRate?: number;
-    afterburnerRecoveryRate?: number;
-    gunMounts?: number;
-    primaryBankMounts?: number[];
-    gunMountSource?: {model: string; sha256: string};
-};
-export type FlightInput = {
-    lookDelta?: number[];
-    side?: number;
-    vertical?: number;
-    pitch?: number;
-    yaw?: number;
-    roll?: number;
-    boost?: boolean;
-};
-export type Demand = FlightInput & {
-    throttle: number | null;
-    throttleRate: number;
-    stop?: boolean;
-    fire: boolean;
-    secondary?:boolean; countermeasure?:boolean; nextMissileBank?:boolean;
-};
-/** Complete legal control request shared by evaluation pilots and replay. */
-export type PilotInput = Required<Omit<FlightInput, 'lookDelta'>> & { throttle: number; fire: boolean };
-export type OpponentStyle = 'baseline'|'aggressor'|'interceptor'|'passer'|'fso-pursuit'|'fso-breaker';
 export type DuelOptions = {
     allyHull?: string; enemyHull?: string;
     opponentStyle?: OpponentStyle;
@@ -195,148 +142,7 @@ export type StudyRow = {id:string;options:Required<DuelOptions>;summary:DuelSumm
 export type StudyManifest = {policy:string;cadence:number;replaySchema:number;hashes:Record<string,string>};
 export type StudyMessage = {kind:'ready';total:number;manifest:StudyManifest}|{kind:'rows';rows:StudyRow[]}|{kind:'done'}|{kind:'error';message:string};
 export type StudyWorkerScope = {window:unknown;DRIFTWORKS_TEST_MODE:boolean;importScripts:(...files:string[])=>void;onmessage:((event:MessageEvent<StudyConfig>)=>void)|null;postMessage:(message:StudyMessage)=>void};
-export type Weapon = {
-    flags?: string[];
-    name: string;
-    speed: number;
-    fireWait: number;
-    lifetime: number;
-    damage: number;
-    shieldFactor: number;
-    armorFactor: number;
-    length: number;
-    headRadius: number;
-    tailRadius: number;
-    energyConsumed: number;
-    color: Vector;
-    color2: Vector;
-};
-export type Bolt = {
-    visibilityProbe?:boolean;
-    missile?:boolean;
-    trail?:{position:Vector;region:number;age:number}[];
-    curvature?:number;
-    opticalRay?: OpticalRay;
-    region?: number;
-    position: Vector;
-    direction: Vector;
-    weapon: Weapon;
-    age: number;
-    team?: string;
-};
-export type Impact = {
-    trail?:{position:Vector;region:number;age:number}[];
-    warhead?:boolean;
-    region?: number;
-    destruction?: boolean;
-    velocity?: Vector;
-    position: Vector;
-    age: number;
-    scale?: number;
-};
 export type GunVisualOptions={mode:string;radius:number;exposure:number;compactHeads?:boolean;wakes?:boolean;layeredImpacts?:boolean;barrelHeat?:boolean;impactLight?:boolean};
-export type Guns = {
-    bolts: Bolt[];
-    impacts: Impact[];
-    cooldown: number;
-    fired: number;
-    hits: number;
-};
-export type TerrainHit = ((start: Vector, end: Vector, bolt?:Bolt) => Vector | null) & {allRegions?:boolean;onImpact?:(point:Vector,bolt:Bolt,combat:Combat)=>void};
-export type Hit = {
-    fraction: number;
-    point: Vector;
-    model?: Model;
-    local?: Vector;
-    normal?: Vector;
-};
-export type HullHit = Hit & {
-    model: Model;
-    local: Vector;
-    normal: Vector;
-};
-export type Scorch = {
-    modelId: string;
-    layers: number[][];
-};
-export type ArtCraft = {
-    convoyModel?:string;
-    modelId?:string;
-    index: number;
-    pose: Pose & {
-        velocity: Vector;
-        throttle: number;
-    };
-    team?: string;
-    artWave?: number;
-    scorches?: Scorch[];
-    hp?: number;
-    age?: number;
-};
-export type CollisionShape = { kind: 'sphere'; radiusM: number } | { kind: 'model'; modelId: string };
-export type Craft = ArtCraft & {
-    missileRack?:import('./missile-types').MissileRack;
-    convoyBattle?:{front:number;wing:number;slot:number};
-    convoyRaider?:{breakUntil?:number;commitUntil?:number;wing:number;slot:number;role:'strike'|'cover';cargoId:string;stage:'form'|'attack'|'defend'|'extend';holdUntil:number;runAt:number;fired:number};
-    plotArmor?: boolean;
-    battleZone?: {id:number;center:Vector;radiusM:number;returning?:boolean};
-    hangarLaunch?:{remaining:number};
-    controller: 'input' | 'ai';
-    collision: CollisionShape;
-    hitFlash?: number;
-    id: string;
-    callsign: string;
-    pose: FlightState;
-    profile: Profile;
-    mechaDefender?: {home:Vector;anchorId?:string;homeOffset?:Vector;phase:number;targetTimer:number;retreatUntil:number};
-    mechaAim?: FlightState;
-    hp: number;
-    maxHp: number;
-    shield?: number;
-    maxShield?: number;
-    weaponIndex?: number;
-    pilot: string;
-    skill: number;
-    mode: string;
-    opponentStyle?: OpponentStyle;
-    extensionGoal?: Vector;
-    gunGoal?: Vector;
-    gunValid?: boolean;
-    reentryGoal?: Vector;
-    opportunityHold?: number;
-    noProgress?: number;
-    maneuverAt?: number;
-    breakCooldown?: number;
-    breakReason?: string;
-    separations?: number;
-    progressEscapes?: number;
-    decision: number;
-    until: number;
-    goal: Vector;
-    guns: Guns;
-    damagedAt: number;
-    wingEngagedUntil?: number;
-    fire: boolean;
-    targetId: string | null;
-    retarget: number;
-    nearMissAt?: number;
-};
-export type Wreck = ArtCraft & {
-    id: string;
-    axis: Vector;
-    spin: number;
-    age: number;
-};
-export type RadioEvent = {
-    kind: string;
-    victim: string;
-    team: string;
-    index?: number;
-    killer?: string | null;
-    serial: number;
-    time: number;
-    wave: number;
-};
 export type EvacuationState = {scene:number;line:number;wait:number;elapsed:number;quiet:number;departure:number;complete:boolean;reserve:Craft[];origin:[number,number,number]};
 export type ConvoyHit = {shipIndex:number;shipId:string;fraction:number;point:Vector;normal:Vector};
 export type ConvoyAsset = {variants:Record<string,{collision?:Model['hullIndex'];manifest:string[];tankerPods?:number;cargoSlots?:number;engineMouths?:number[][];batches:{offset:number;count:number;color:[number,number,number];textured:boolean;roughness:number;metallic:number;emissive:number[];emissiveIntensity:number}[]}>};
@@ -350,54 +156,7 @@ export type ConvoyRaid={id:number;phase:'hold'|'approach'|'engage'|'regroup'|'wi
 export type ConvoyBattleOrder={id:string;kind:'assist'|'intercept'|'escort';front:number|null;packet:number;targetId:string;position:Vector;label:string;priority:number;since:number};
 export type ConvoyBattleState={fronts:{id:number;name:string;offset:Vector;center:Vector;packet:number;radiusM:number;allies:number;enemies:number;alliedHull:number;released:boolean}[];nextAssessment:number;nextDispatch:number;order:ConvoyBattleOrder|null;pending:boolean;lastCall:number};
 export type ConvoyState = {evacuation?:FleetEvacuation;navigation?:import("../src/types").FleetFormation;coverage?:Record<string,number[]>;nextCoverage?:number;elapsed:number;speedMps:number;destinationY:number;complete:boolean;raidStarted:boolean;arrivalPortal?:ConvoyPortal;battle?:ConvoyBattleState;arrivalFleet:ConvoyReceptionShip[];raids:ConvoyRaid[];director:{attention:DirectorAttention;phase:'opening'|'patrol'|'contact'|'threatened'|'under-fire'|'recovery';raids:number;reservePlanned:boolean;overload:number;withdrawn:number;events:{wing:number;kind:string}[];nextRaidAt:number;pressure:number;lastHull:number;lastDamageAt:number;quietSince:number;patrol:number;stationAt:number;waypoint:{kind:'patrol'|'intercept'|'assist'|'escort';label?:string;front?:number|null;packet:number;position:Vector;targetId:string|null}|null};radio:{wait:number;opening:number;said:string[];phase:'arrival'|'cruise'|'combat'|'damage-report'|'complete';report:number;chat:number;chatTurn:number};ships:{id:string;packet:number;callsign:string;model:string;slot:Vector;position:Vector;velocity:Vector;forward?:Vector;hull:number;maxHull:number;arrived:boolean}[]};
-export type ShotSpace=boolean|'thin-shell'|number|{links:WormholeLink[];time:number};
 export type PortalSkyView={position:Vector;radius:number;sky?:number|string;localSky?:number|string;other?:PortalSkyView};
-export type Combat = {
-    missilesEnabled?:boolean;
-    missileState?:import('./missile-types').MissileState;
-    wormholes?:WormholeLink[];
-    convoy?:ConvoyState;
-    scramble?:{beat:number;radio:number};
-    evacuation?:EvacuationState;
-    rosterNext?:{ally:number;enemy:number};
-    replacementSerial?:number;
-    reinforcementOrigin?:Vector;
-    reinforcementDirection?:Vector;
-    hangarSupport?:boolean;
-    openingStep: number;
-    opponentStyle?: OpponentStyle;
-    player: Craft;
-    configured: boolean;
-    useHullModels?: boolean;
-    hullModels?: { ally: string; enemy: string };
-    mode: string;
-    roundOver: boolean;
-    enabled: boolean;
-    time: number;
-    wave: number;
-    countdown: number;
-    enemies: Craft[];
-    wrecks: Wreck[];
-    kills: number;
-    shield: number;
-    hull: number;
-    maxHull?: number;
-    maxShield?: number;
-    lastHit: number;
-    hitFlash: number;
-    dead: boolean;
-    targetId: string | null;
-    targetLocked?: boolean;
-    slots: string[];
-    slotTimer: number;
-    flashes: Impact[];
-    radioEvents: RadioEvent[];
-    radioSerial: number;
-    playerKills: number;
-    nearMissAt?: number;
-    terrainScorches?: Vector[];
-    onTerrainImpact?: (point: Vector) => void;
-};
 export type HullTree = {min:number[];max:number[];offsets:number[]|null;left:HullTree|null;right:HullTree|null};
 export type Model = {
     hullIndex?: {version:1;vertexCount:number;sourceHash:string;radius:number;tree:HullTree};
@@ -571,25 +330,6 @@ export type ControlEnvironment = {
     document: Document;
     window: Window;
     navigator: Navigator;
-};
-export type SessionEnvironment = {
-    preparePlayerStep?:(state:FlightState,controls:Demand,dt:number)=>void;
-    /** Optional seed for a reproducible mission asteroid. */
-    seed?: number;
-    terrainHit: TerrainHit;
-    visibilityHit?:TerrainHit;
-    /** Direction and returned normalized point are in the asteroid body frame. */
-    surfaceFrame: (asteroid: Asteroid, direction: Vector) => {
-        point: Vector;
-    };
-    onGunshot: () => void;
-    onMissileLaunch?:()=>void;
-    onImpact: () => void;
-};
-export type Snapshot = FlightView & {
-    asteroid: Asteroid;
-    mothership: Ship;
-    contact: boolean;
 };
 export type RadarContact = {
     point: Vector;

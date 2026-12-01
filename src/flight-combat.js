@@ -1,21 +1,21 @@
 (function () {
     'use strict';
     /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
-    /** @typedef {import('../experiments/types').Vector} Vector */
+    /** @typedef {import('./flight-sim-types').Vector} Vector */
     /** @typedef {import('../experiments/types').Identity} Identity */
-    /** @typedef {import('../experiments/types').Combat} Combat */
-    /** @typedef {import('../experiments/types').RadioEvent} RadioEvent */
-    /** @typedef {import('../experiments/types').Pose} Pose */
-    /** @typedef {import('../experiments/types').FlightState} FlightState */
-    /** @typedef {import('../experiments/types').FlightInput} FlightInput */
-    /** @typedef {import('../experiments/types').Craft} Craft */
-    /** @typedef {import('../experiments/types').Weapon} Weapon */
-    /** @typedef {import('../experiments/types').Bolt} Bolt */
-    /** @typedef {import('../experiments/types').TerrainHit} TerrainHit */
-    /** @typedef {import('../experiments/types').Hit} Hit */
-    /** @typedef {import('../experiments/types').ArtCraft} ArtCraft */
+    /** @typedef {import('./flight-combat-types').Combat} Combat */
+    /** @typedef {import('./flight-combat-types').RadioEvent} RadioEvent */
+    /** @typedef {import('./flight-sim-types').Pose} Pose */
+    /** @typedef {import('./flight-sim-types').FlightState} FlightState */
+    /** @typedef {import('./flight-sim-types').FlightInput} FlightInput */
+    /** @typedef {import('./flight-combat-types').Craft} Craft */
+    /** @typedef {import('./flight-combat-types').Weapon} Weapon */
+    /** @typedef {import('./flight-combat-types').Bolt} Bolt */
+    /** @typedef {import('./flight-combat-types').TerrainHit} TerrainHit */
+    /** @typedef {import('./flight-combat-types').Hit} Hit */
+    /** @typedef {import('./flight-combat-types').ArtCraft} ArtCraft */
     /** @typedef {import('../experiments/types').Batch} Batch */
-    /** @typedef {import('../experiments/types').Guns} Guns */
+    /** @typedef {import('./flight-combat-types').Guns} Guns */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), U = DW.sim.METERS_PER_UNIT;
     var collision = DW.flightCollision;
     var collisionRadius=collision.radius, collisionNearby=collision.nearby;

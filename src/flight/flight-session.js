@@ -1,11 +1,11 @@
 (function () {
     'use strict';
     /** @typedef {import('../types').DriftworksNamespace} DriftworksNamespace */
-    /** @typedef {import('../../experiments/types').SessionEnvironment} SessionEnvironment */
-    /** @typedef {import('../../experiments/types').Snapshot} Snapshot */
-    /** @typedef {import('../../experiments/types').Profile} Profile */
-    /** @typedef {import('../../experiments/types').Demand} Demand */
-    /** @typedef {import('../../experiments/types').Weapon} Weapon */
+    /** @typedef {import('./flight-session-types').SessionEnvironment} SessionEnvironment */
+    /** @typedef {import('./flight-session-types').Snapshot} Snapshot */
+    /** @typedef {import('../flight-sim-types').Profile} Profile */
+    /** @typedef {import('../flight-sim-types').Demand} Demand */
+    /** @typedef {import('../flight-combat-types').Weapon} Weapon */
     /** @typedef {import('../types').World} World */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks), model = DW.arcade;
     // Six-hour principal-axis spin; vectors use the renderer's +Z axis.
@@ -48,7 +48,7 @@
         DW.flightSim.bindPlayer(combat, state).guns = guns;
         var bridgeVector=DW.wormholes.transport,crossBridge=DW.flightGuns.crossBridge;
         var activeProfile = model.profiles[0], remainder = 0,curvatureOverride=0;
-        /** @type {import('../../experiments/types').Craft|null} */var remotePilot=null;
+        /** @type {import('../flight-combat-types').Craft|null} */var remotePilot=null;
         /** @param {boolean} guest */
         function prepareMultiplayer(guest){
             setCombat(combat.mode,false);remotePilot=null;
@@ -67,7 +67,7 @@
             remotePilot.modelId=pilot.model;remotePilot.fire=pilot.fire;
             DW.flightSim.collisionChanged(combat,remotePilot);
         }
-        var opponentStyle = /** @type {import('../../experiments/types').OpponentStyle} */ ('baseline');
+        var opponentStyle = /** @type {import('../flight-sim-types').OpponentStyle} */ ('baseline');
         var hulls = /** @type {{ally: string; enemy: string} | null} */ (null);
         function configureCombat() {
             combat.opponentStyle = opponentStyle;
@@ -98,7 +98,7 @@
             grounded = false;
             remainder = 0;
         }
-        /** @param {import('../../experiments/types').OpponentStyle} style */
+        /** @param {import('../flight-sim-types').OpponentStyle} style */
         function setOpponentStyle(style) {
             opponentStyle = style;
             combat.opponentStyle = style;
@@ -283,7 +283,7 @@
             return snapshot();
         }
         return {prepareMultiplayer:prepareMultiplayer,setRemotePilot:setRemotePilot, prepareCinematicObserver:prepareCinematicObserver, prepareAegisStudy:prepareAegisStudy, snapshot: snapshot, reset: reset, setCombat: setCombat, advance: advance,
-            respawn:/** @param {import('../../experiments/types').FlightState} pose */function(pose){
+            respawn:/** @param {import('../flight-sim-types').FlightState} pose */function(pose){
                 state=pose;guns=DW.flightGuns.create();DW.flightSim.bindPlayer(combat,state).guns=guns;
                 DW.flightSim.configure(combat,activeProfile);combat.player.damagedAt=combat.time;combat.player.hitFlash=0;combat.player.fire=false;
                 combat.targetId=null;combat.targetLocked=false;contact=false;grounded=false;remainder=0;

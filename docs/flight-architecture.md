@@ -363,9 +363,15 @@ All authored `src/**/*.js` and `experiments/**/*.js` scripts run through the
 same strict TypeScript/JSDoc check and unchecked-`any` audit. The checker also
 compares the configured files with both directories, and rejects scripts that
 disable checking, so experiments cannot silently drop out of coverage.
-`experiments/types.d.ts` owns lab contracts and augments the shared namespace;
-production simulation types do not import the experiment contracts. Its vectors
-use scene units for positions and SI metres/seconds for velocity and engine ramps.
+`src/flight-sim-types.d.ts` owns flight poses, motion state and inputs.
+`src/flight-combat-types.d.ts` owns craft, weapons and combat state.
+`src/flight/flight-session-types.d.ts` owns the session environment and snapshot.
+The declarations are used by JSDoc and require no runtime loading or compilation.
+`experiments/types.d.ts` re-exports them for existing lab consumers and augments
+the shared namespace. Combat and session declarations still reference types
+for shared views, assets, and mission state from that catalog.
+Flight vectors use scene units for positions and SI metres/seconds for velocity
+and engine ramps.
 `dom.js` supplies typed control lookups for the experiment HTML entry points and
 reports missing IDs immediately. Load it before browser adapters, including the
 standalone voice and ship previews.
