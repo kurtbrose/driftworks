@@ -316,6 +316,46 @@
         t.targetId = target ? target.id : null;
         t.targetLocked = false;
     }
+    /** Cleared battle wings wait briefly, then reinforce a nearby less crowded front.
+     * Timers are transient policy state, never part of serialized craft data. */
+    var clearedSince=new WeakMap();
+    /** @param {Combat} t @param {Craft[]} roster */
+    function reinforceBattleZones(t,roster){
+        if(t.mode!=='battle'||t.convoy||mission(t).combatSandbox)return;
+        /** @type {Map<string,Craft[]>} */var groups=new Map();
+        roster.forEach(function(c){
+            if(c.hp<=0||!c.battleZone||c.controller==='input'||c.mechaDefender||c.hangarLaunch)return;
+            var key=c.team+':'+(c.pose.region||0)+':'+c.battleZone.id;
+            var group=groups.get(key)||[];group.push(c);groups.set(key,group);
+        });
+        groups.forEach(function(members){
+            var own=members[0],region=own.pose.region||0;const zone=own.battleZone;if(!zone)return;
+            var hostiles=roster.filter(function(c){return c.hp>0&&c.team!==own.team&&(c.pose.region||0)===region;});
+            if(hostiles.some(function(c){return length(sub(c.pose.eye,zone.center))*U<=zone.radiusM;})){
+                members.forEach(function(c){clearedSince.delete(c);});return;
+            }
+            members.forEach(function(c){if(!clearedSince.has(c))clearedSince.set(c,t.time);});
+            if(members.some(function(c){return t.time-clearedSince.get(c)<5;}))return;
+            var center=members.reduce(function(sum,c){return add(sum,c.pose.eye);},[0,0,0]).map(function(v){return v/members.length;});
+            /** @type {NonNullable<Craft["battleZone"]>|null} */var best=null;
+            var bestScore=Infinity,seen=new Set();
+            for(var target of hostiles){
+                var front=target.battleZone;
+                if(!front||front.id===zone.id||seen.has(front.id))continue;seen.add(front.id);
+                // Count prior reservations too: separate cleared wings need not all pick the same fight.
+                var frontId=front.id;
+                var friends=roster.filter(function(c){return c.hp>0&&c.team===own.team&&(c.pose.region||0)===region&&c.battleZone&&c.battleZone.id===frontId;}).length;
+                var score=length(sub(front.center,center))*U+friends*600;
+                if(score<bestScore){best=front;bestScore=score;}
+            }
+            if(!best)return;var destination=best;
+            members.forEach(function(c){
+                c.battleZone={id:destination.id,center:destination.center.slice(),radiusM:destination.radiusM};
+                c.targetId=null;c.retarget=0;c.decision=0;c.until=0;c.gunGoal=undefined;c.wingEngagedUntil=0;
+                clearedSince.delete(c);opponentPolicy.forget(c);
+            });
+        });
+    }
     /** Zone ownership limits pursuit; real opponents inside a neighboring zone's
      * overlap (including the player) remain eligible. @param {Craft} own @param {Craft} other */
     function zoneEligible(own,other) {
@@ -493,6 +533,7 @@
         }
         /** @param {Craft} craft @param {Craft} other */function linkedNeighbors(craft,other){return !!t.wormholes&&t.wormholes.some(function(link){return DW.wormholes.phase(t.time,link.lifecycle).traversable&&link.mouths.some(function(m){return m.space===(craft.pose.region||0);})&&link.mouths.some(function(m){return m.space===(other.pose.region||0);});});}
         var neighbors=separationGrid(living), roster=participants(t).concat(t.convoy?DW.convoyMission.targets(t):[]), byId=new Map(((t.mode==='battle'||mission(t).combatSandbox)||t.convoy?roster:living).map(function(craft){return [craft.id,craft];}));
+        reinforceBattleZones(t,roster);
         // Snapshot wing decisions before moving any fighter, so handoff does not
         // depend on roster order. Existing raid/escort/withdrawal directors own
         // their missions; this covers ordinary free-space and battle-screen travel.

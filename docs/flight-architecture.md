@@ -934,3 +934,16 @@ Those live encounters evolved differently (including visible triangle/effect
 counts), so they establish a reproduced improvement rather than a controlled
 whole-game speedup. GPU execution was not measured. Projectile/effect geometry
 and uploads remain prominent; this is not a 60 FPS readiness claim.
+
+### Battle fighter reinforcement
+
+Ordinary battle fighters keep bounded combat zones while local enemies remain.
+After five seconds without a living hostile inside the zone, survivors reassign
+as a wing to another hostile fighter front in the same region. Destination
+scoring adds 600 m per friendly fighter already assigned to the front to travel
+distance. Reservations count immediately so cleared wings favor less crowded
+fights. The new zone retains its normal pursuit boundary. Existing wing travel
+and steering move survivors physically; lone survivors also reassign. The
+player counts as local opposition. Convoy directors, defensive mecha and weapon
+sandboxes retain their own policies. Timers are transient AI state. Focused
+checks: `node tests/battle-zones.cjs` and `node tests/wing-travel.cjs`.
