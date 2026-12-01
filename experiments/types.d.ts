@@ -20,6 +20,12 @@ export type JadeSystem={planetRadiusKm:number;planetMassKg:number;planeNormal:nu
 export type TargetStatus = {id: string; shield: number; hull: number; shieldTrail: number; hullTrail: number; shieldAge: number; hullAge: number; flash: number; time: number};
 export type ImpactCueSnapshot = {from:number;to:number;blend:number;stage:string;transitioning:boolean;queued:number;flashAge:number};
 export type SkyFrameState = {style:number;exposure:number;impactTime:number;impactMotion:number;gasTime:number;cueMode:boolean;cue:ImpactCueSnapshot};
+export type LaunchRadioCue = {at:number;text:string;speaker:string;portraitIndex:number;afterLoss?:number};
+export type LaunchOpening = {
+    wing:{startSeconds:number[];acceleration:number;maxSpeed:number;clearance:number};
+    radio:LaunchRadioCue[];
+    holdPlayerWeapons:boolean;
+};
 export type FlightMission = {
     version:1; id:string;
     emptySpace?:boolean; weaponsDisabled?:boolean; combatSandbox?:boolean;
@@ -32,6 +38,7 @@ export type FlightMission = {
     asteroidBulk?:[number,number,number,number];
     scenery:MissionScenery[];
     encounter:{reinforcements?:{launchModel:string;rosterSplit:number;launchSeconds:number;launchSpeed:number}|null;craftModels?:string[];kind:string;count:number;immediate:boolean;callsigns:string[];spawn:{backRadii:number;altitudeMeters:number}};
+    launchOpening?:LaunchOpening;
     opening:{text:string;speakerIndex:number;channel:string}[];
 };
 export type MissionScenery={kind:string;asset:string;scale?:number;anchor?:[number,number];offset?:[number,number];placements?:{model:string;x:number;y:number;size:number;yaw:number;decal?:{asset:string;centerZ:number;radius:[number,number];height:number;arc:number}}[]};
@@ -44,7 +51,7 @@ export type MissionOverrides = {
     comms?:Partial<FlightMission['comms']>;portraits?:Partial<FlightMission['portraits']>;
     asteroidBulk?:FlightMission['asteroidBulk'];
     sky?:Partial<FlightMission['sky']>;scenery?:FlightMission['scenery'];
-    encounter?:Partial<FlightMission['encounter']>;opening?:FlightMission['opening'];
+    encounter?:Partial<FlightMission['encounter']>;opening?:FlightMission['opening'];launchOpening?:LaunchOpening;
 };
 export type AegisSurfaceFinish = {shader?:number;atlas?:string;uv:number[];color:[number,number,number];plainUV:[number,number]}|null;
 export type AegisFlightAsset = {
@@ -623,8 +630,9 @@ export type ExperimentModules = {
     };
     flightMissionRuntime:{openingPending:(combat:Combat)=>boolean;
         openingCue:(combat:Combat,busy:boolean)=>{index:number;line:FlightMission['opening'][number];craft:Craft}|null;
-        scramblePending:(combat:Combat)=>boolean;
-        scrambleCue:(combat:Combat,busy:boolean)=>{text:string;speaker:string;index:number}|null|undefined;};
+        launchRadioPending:(combat:Combat)=>boolean;
+        launchWeaponsHeld:(combat:Combat)=>boolean;
+        launchRadioCue:(combat:Combat,busy:boolean)=>LaunchRadioCue|null;};
     flightStudies:{mount:(host:FlightStudiesHost)=>{readonly benchmarking:boolean;readonly enabled:boolean;beforeRender:(time:number)=>void;afterRender:()=>void}};
     flightBlockout:Pick<ExperimentModules['flightSim'],'geometry'>;
     flightOpponent:Pick<ExperimentModules['flightSim'],'intercept'|'steer'> & {

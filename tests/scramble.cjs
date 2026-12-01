@@ -37,6 +37,7 @@ for(const controls of [{stop:true},{boost:true,throttle:1,yaw:.7,pitch:.4}]){
  assert(f.transcript.some(l=>l.text.includes('ALL FIGHTERS')));
  assert.equal(c.playerKills||0,0,'Scripted attacker owns the kill');
  f.reset();assert.equal(f.snapshot().combat.scramble.beat,0);
+ assert.equal(f.snapshot().combat.launchRadioStep,0);
  assert(f.snapshot().combat.enemies[0].hp>0);
 }
 // Negative control: removing the actual incoming shots must prevent the loss.
@@ -50,4 +51,33 @@ for(const controls of [{stop:true},{boost:true,throttle:1,yaw:.7,pitch:.4}]){
  assert(f.snapshot().combat.enemies[0].hp>0,'No incoming bolt means no unexplained explosion');
  assert.equal(gun.hits,0);
 }
-console.log('PASS SCRAMBLE: one left / two right, staggered launch, real bolt/hull destruction independent of player controls, impact and reset');
+{
+ const f=createFlight({mission:'scramble',seed:29});
+ const {combat,guns}=f.snapshot(),runtime=f.DW.flightMissionRuntime;
+ const missiles=f.DW.flightMissiles.rack(combat.player);
+ const fire={throttle:null,throttleRate:0,stop:true,fire:true,secondary:true};
+ missiles.banks=[{name:'Tempest',ammo:2,capacity:200}];
+ f.session.advance(dt,fire,f.config);
+ assert.equal(guns.fired,0);
+ assert.equal(missiles.fired,0);
+ combat.time=8.1;
+ assert.equal(runtime.launchRadioCue(combat,true),null);
+ assert.match(runtime.launchRadioCue(combat,false).text,/ALL FIGHTERS/);
+ assert.match(runtime.launchRadioCue(combat,false).text,/Plunging fire/);
+ assert.equal(runtime.launchRadioCue(combat,false),null,'Loss cue waits for the casualty');
+ combat.enemies[0].hp=0;
+ assert.match(runtime.launchRadioCue(combat,false).text,/Two is gone/);
+ assert.equal(runtime.launchRadioCue(combat,false).speaker,'LANCER THREE');
+ assert.match(runtime.launchRadioCue(combat,false).text,/weapons free/);
+ assert.equal(runtime.launchRadioCue(combat,true),null);
+ assert.equal(runtime.launchWeaponsHeld(combat),true,'Hold lasts through the final call');
+ f.session.advance(dt,fire,f.config);
+ assert.equal(guns.fired,0);
+ assert.equal(missiles.fired,0);
+ assert.equal(runtime.launchRadioCue(combat,false),null);
+ assert.equal(runtime.launchWeaponsHeld(combat),false);
+ f.session.advance(dt,fire,f.config);
+ assert(guns.fired>0);
+ assert(missiles.fired>0);
+}
+console.log('PASS SCRAMBLE: staggered launch, real bolt/hull destruction, ordered radio, weapon release and reset');

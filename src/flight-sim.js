@@ -133,7 +133,7 @@
         if (afterCombat) afterCombat();
         var firedBefore = guns.fired, hitsBefore = guns.hits;
         // Finish the gun tick after death to age existing bolts; suppress new fire.
-        collisionBatch(t,function(){DW.flightGuns.step(guns, pose, weapon, !mission(t).weaponsDisabled && !t.dead && !openingPending(t) && controls.fire, dt, function (start, end, bolt) {
+        collisionBatch(t,function(){DW.flightGuns.step(guns, pose, weapon, !mission(t).weaponsDisabled && !t.dead && !openingPending(t) && !DW.flightMissionRuntime.launchWeaponsHeld(t) && controls.fire, dt, function (start, end, bolt) {
             return DW.flightSim.trace(t, start, end, bolt, 'player', terrainHit, pose);
         }, function () { return DW.flightSim.convergencePoint(t, craft, weapon, terrainHit); }, craft.profile.gunMounts, DW.flightSim.gunAnchors(craft), shotSpace(t));});
         return { playerDamaged: playerDamaged, fired: guns.fired > firedBefore || !!DW.flightMissiles&&DW.flightMissiles.rack(craft).fired>missilesBefore,
@@ -295,10 +295,11 @@
             e.collision = { kind: 'model', modelId: DW.shipPackModels.craftModel(e, selection, t.wave).id };
         });
         if(t.hangarSupport)t.enemies=t.enemies.filter(function(e){return e.team!=='ally';}).concat(retainedAllies);
+        t.launchRadioStep=mission(t).launchOpening?.radio.length ? 0 : undefined;
         if(t.mode==='scramble'){
             player.eye=[-103.5/U,-25/U,1200];player.velocity=[0,0,0];player.ramp=[0,0,0];player.throttle=1;
             player.right=[1,0,0];player.up=[0,0,1];player.back=[0,-1,0];
-            t.scramble={beat:0,radio:0};
+            t.scramble={beat:0};
             t.enemies.forEach(function(e,i){
                 e.team=i<3?'ally':'enemy';
                 e.pose.eye=[(-103.5+(i===0?-12:i===1?12:28))/U,(i<3?-16:1100+(i-3)*160)/U,1200+(i<3?0:220)/U];
@@ -557,14 +558,16 @@
                 members.forEach(function(c){wingPlans.set(c.id,opponentPolicy.wingTravel(c,members,destination));});
             }});
         }
+        var launchWing=mission(t).launchOpening?.wing;
         collisionBatch(t,function(){t.enemies.forEach(function (e) {
             if (e.controller !== 'input') e.fire = false;
             if(e.hp>0&&e.hangarLaunch){
-                if(t.scramble&&e.team==='ally'){
-                    var launchAge=Math.max(0,t.time-[.2,.55,.95][e.index]);
-                    e.pose.velocity=[0,Math.min(90,launchAge*180),0];
+                var launchAt=launchWing?.startSeconds[e.index];
+                if(launchWing&&launchAt!==undefined&&e.team==='ally'){
+                    var launchAge=Math.max(0,t.time-launchAt);
+                    e.pose.velocity=[0,Math.min(launchWing.maxSpeed,launchAge*launchWing.acceleration),0];
                     e.pose.ramp=[0,0,e.pose.velocity[1]];
-                    if(e.pose.eye[1]*U>60)e.hangarLaunch.remaining=0;
+                    if(e.pose.eye[1]*U>launchWing.clearance)e.hangarLaunch.remaining=0;
                 }
                 e.pose.eye=add(e.pose.eye,scale(e.pose.velocity,dt/U));
                 e.hangarLaunch.remaining-=dt;e.fire=false;

@@ -125,7 +125,7 @@ const dependencies = {
   'experiments/freighter-flight.js': ['experiments/convoy-scenery.js', 'src/freighter-sim.js'],
   'src/flight-collision.js': ['src/sim.js'],
   'src/flight-combat.js': ['src/flight-collision.js'],
-  'src/flight-missiles.js': ['src/flight-combat.js', 'experiments/retail-missiles.js'],
+  'src/flight-missiles.js': ['src/flight-combat.js', 'src/flight-mission-runtime.js', 'experiments/retail-missiles.js'],
   'src/convoy-mission.js': ['src/fleet-guidance.js', 'src/convoy-battle.js'],
   'src/flight-sim.js': ['src/missions/flight-missions.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js'],
   'src/sim.js': ['src/propulsion.js', 'src/combat.js', 'src/logistics.js', 'src/formations.js'],

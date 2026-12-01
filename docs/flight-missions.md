@@ -578,7 +578,11 @@ the authored dive passes until ten seconds. The melee starts from an irregular
 pilots already attacking, breaking, evading or recovering; it uses no mirrored
 formation or synchronized maneuver clock.
 Pause freezes the timeline; sortie reset replays it. Radio cues wait for the
-channel; the loss report also waits for actual destruction.
+channel, and the loss report waits for actual destruction. The mission's
+`launchOpening` data declares the wing launch timings, ordered radio calls,
+and player weapon hold. The shared runtime releases player guns and missiles
+when the final call clears the channel. Flight controls and NPC combat stay
+active through the opening.
 The capital uses the existing static material batches / immutable GPU geometry.
 
 SCRAMBLE launch-camera readiness measurement (2026-10-25): existing Aegis

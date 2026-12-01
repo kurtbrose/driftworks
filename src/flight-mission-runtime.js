@@ -15,18 +15,32 @@
         }
         return null;
     }
-    /** @param {Combat} combat @param {boolean} busy */
-    function scrambleCue(combat,busy){
-        if(combat.scramble){
-            var cue=combat.scramble.radio,at=[.1,.8,2.1,3.2,8],texts=['ALL FIGHTERS, SCRAMBLE! SCRAMBLE! Clear the flight deck!','Incoming! Plunging fire, high twelve!','Two is gone! Keep accelerating!','Three hit! Still flying. Go, go!','Flight, weapons free. Take the fight to them!'];
-            if(cue<at.length){
-                if(busy||combat.time<at[cue]||(cue===2&&combat.enemies[0].hp>0))return null;
-                combat.scramble.radio++;
-                return {text:texts[cue],speaker:cue===3?'LANCER THREE':'FLIGHT CONTROL',index:cue===3?1:2};
-            }
-        }
-        return null;
+    /** @param {Combat} combat */
+    function launchRadioPending(combat) {
+        var opening=DW.flightMissions.resolve(combat.mode).launchOpening;
+        return !!opening && combat.launchRadioStep!==undefined && combat.launchRadioStep<=opening.radio.length;
     }
-    /** @param {Combat} combat */function scramblePending(combat){return !!combat.scramble&&combat.scramble.radio<5;}
-    DW.flightMissionRuntime={openingPending:openingPending,openingCue:openingCue,scramblePending:scramblePending,scrambleCue:scrambleCue};
+
+    /** @param {Combat} combat */
+    function launchWeaponsHeld(combat) {
+        return !!DW.flightMissions.resolve(combat.mode).launchOpening?.holdPlayerWeapons && launchRadioPending(combat);
+    }
+
+    /** Mark completion only after the last transmission leaves the channel.
+     * @param {Combat} combat @param {boolean} busy */
+    function launchRadioCue(combat,busy) {
+        var opening=DW.flightMissions.resolve(combat.mode).launchOpening, step=combat.launchRadioStep;
+        if(!opening || step===undefined || step>opening.radio.length || busy)return null;
+        var cue=opening.radio[step];
+        if(cue && combat.time<cue.at)return null;
+        if(cue && cue.afterLoss!==undefined) {
+            var casualty=combat.enemies[cue.afterLoss];
+            if(!casualty || casualty.hp>0)return null;
+        }
+        combat.launchRadioStep=step+1;
+        return cue || null;
+    }
+
+    DW.flightMissionRuntime={openingPending:openingPending,openingCue:openingCue,
+        launchRadioPending:launchRadioPending,launchRadioCue:launchRadioCue,launchWeaponsHeld:launchWeaponsHeld};
 }());

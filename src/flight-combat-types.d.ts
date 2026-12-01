@@ -152,7 +152,8 @@ export type Combat = {
     missileState?:MissileState;
     wormholes?:WormholeLink[];
     convoy?:ConvoyState;
-    scramble?:{beat:number;radio:number};
+    scramble?:{beat:number};
+    launchRadioStep?:number;
     evacuation?:EvacuationState;
     rosterNext?:{ally:number;enemy:number};
     replacementSerial?:number;

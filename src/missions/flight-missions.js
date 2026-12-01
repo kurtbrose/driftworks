@@ -38,6 +38,18 @@
         if(reserve&&(!Number.isInteger(reserve.rosterSplit)||reserve.rosterSplit<1||result.encounter.count<2||result.encounter.count%2||result.encounter.count>reserve.rosterSplit*2||result.encounter.callsigns.length<reserve.rosterSplit*2||!(reserve.launchSeconds>0)||!(reserve.launchSpeed>0)))throw new Error('Invalid reinforcement roster or launch');
         if(!(result.encounter.spawn.backRadii>0)||!Number.isFinite(result.encounter.spawn.altitudeMeters))throw new Error('Invalid spawn');
         if(result.opening.some(function(line){return !Number.isInteger(line.speakerIndex)||line.speakerIndex<0||(result.encounter.count>0&&line.speakerIndex>=result.encounter.count);}))throw new Error('Invalid opening speaker');
+        var launch=result.launchOpening;
+        if(launch){
+            var wing=launch.wing, radio=launch.radio, count=result.encounter.count;
+            /** @param {number} slot */
+            function validSlot(slot){return Number.isInteger(slot)&&slot>=0&&slot<count;}
+            if(wing.startSeconds.length>count||wing.startSeconds.some(function(seconds){return !(seconds>=0);})||
+                !(wing.acceleration>0&&wing.maxSpeed>0&&wing.clearance>0))throw new Error('Invalid opening launch');
+            if(result.opening.length||!radio.length||radio.some(function(cue,index){
+                return !(cue.at>=0)||(index>0&&cue.at<radio[index-1].at)||!validSlot(cue.portraitIndex)||
+                    (cue.afterLoss!==undefined&&!validSlot(cue.afterLoss));
+            }))throw new Error('Invalid launch radio sequence');
+        }
         freeze(result);definitions[id]=result;return result;
     }
     define('default',{
@@ -48,7 +60,19 @@
         portraits:{folder:'dogfight',cast:'standard'},sky:{kind:'selectable',features:[]},scenery:[],
         encounter:{kind:'training',count:0,immediate:false,callsigns:['Rook','Jinx','Flint','Echo','Mako','Sable','Patch','Nova','Viper','Wraith','Razor','Hex','Talon','Knell','Cinder','Shade'],spawn:{backRadii:2.6,altitudeMeters:300}},opening:[]
     });
-    define('scramble',{title:'SCRAMBLE! / Driftworks',heading:'DRIFTWORKS / SCRAMBLE!',subtitle:'SCRIPTED EVENTS / COMBAT LAUNCH',hint:'Launch begins as soon as textures are ready. One wingman left, two right. Fly immediately: W/S throttle / hold W at max / double-tap W boost / Esc pause.',encounter:{kind:'furball',count:6,immediate:true,callsigns:['Lancer Two','Lancer Three','Lancer Four','Raider One','Raider Two','Raider Three']}});
+    define('scramble',{title:'SCRAMBLE! / Driftworks',heading:'DRIFTWORKS / SCRAMBLE!',subtitle:'SCRIPTED EVENTS / COMBAT LAUNCH',hint:'Launch begins as soon as textures are ready. One wingman left, two right. Fly immediately: W/S throttle / hold W at max / double-tap W boost / Esc pause.',encounter:{kind:'furball',count:6,immediate:true,callsigns:['Lancer Two','Lancer Three','Lancer Four','Raider One','Raider Two','Raider Three']},
+        launchOpening:{
+            wing:{startSeconds:[.2,.55,.95],acceleration:180,maxSpeed:90,clearance:60},
+            radio:[
+                {at:.1,text:'ALL FIGHTERS, SCRAMBLE! SCRAMBLE! Clear the flight deck!',speaker:'FLIGHT CONTROL',portraitIndex:2},
+                {at:.8,text:'Incoming! Plunging fire, high twelve!',speaker:'FLIGHT CONTROL',portraitIndex:2},
+                {at:2.1,text:'Two is gone! Keep accelerating!',speaker:'FLIGHT CONTROL',portraitIndex:2,afterLoss:0},
+                {at:3.2,text:'Three hit! Still flying. Go, go!',speaker:'LANCER THREE',portraitIndex:1},
+                {at:8,text:'Flight, weapons free. Take the fight to them!',speaker:'FLIGHT CONTROL',portraitIndex:2}
+            ],
+            holdPlayerWeapons:true
+        }
+    });
     define('furball',{encounter:{kind:'furball',count:16}});
     define('hyperbolic',{emptySpace:true,title:'Hyperbolic flight / Driftworks',heading:'DRIFTWORKS / HYPERBOLIC FLIGHT',subtitle:'NEGATIVE CURVATURE / CAPITAL SHIP BATTLE',hint:'Two armed Aegis carriers fight each other and the opposing fighters. Launch from the friendly hangar; death returns you there while the battle continues. Curvature defaults to 400 m; compare other radii in Settings.',sky:{hyperbolic:400},encounter:{immediate:true}},'furball');
     define('battle',{title:'Battle background / Driftworks',heading:'DRIFTWORKS / BATTLE PROTOTYPE',subtitle:'CAPITAL ENGAGEMENT / SQUADRON ZONE DEFENSE',encounter:{count:30,immediate:true}},'furball');

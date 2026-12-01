@@ -187,6 +187,7 @@
             var r=rack(c);r.cooldown=Math.max(0,r.cooldown-dt);r.cmCooldown=Math.max(0,r.cmCooldown-dt);r.salvoWait-=dt;
             if(c.hp<=0){r.salvo=0;clearLock(r);return;}
             if(r.cycle&&!r.cycleHeld){r.bank=(r.bank+1)%Math.max(1,r.banks.length);r.salvo=0;clearLock(r);}r.cycleHeld=r.cycle;
+            var held=c===t.player&&DW.flightMissionRuntime.launchWeaponsHeld(t);
             var threats=incoming(t,c);
             if(!disabled&&(r.decoy||c.controller==='ai'&&threats.some(function(m){return Math.hypot.apply(null,sub(m.position,c.pose.eye))*U<m.speed*2;})))deploy(t,c);
             if(c.controller==='ai'&&r.banks.length&&r.banks[r.bank].ammo<=0){var next=r.banks.findIndex(function(b){return b.ammo>0&&!!find(b.name);});if(next>=0&&next!==r.bank){r.bank=next;clearLock(r);}}
@@ -197,14 +198,14 @@
             var bank=r.banks[r.bank],targetDistance=target?Math.hypot.apply(null,spaceDelta(c.pose.eye,target.pose.eye,c.pose.curvature))*U:Infinity;
             var ai=c.controller==='ai'&&target&&targetDistance<w.speed*w.lifetime*.8&&targetDistance>w.outerRadius+DW.flightCollision.radius(c)*U&&dot(norm(spaceDelta(c.pose.eye,target.pose.eye,c.pose.curvature)),c.pose.back)<-.9;
             var trigger=c.controller==='ai'?ai:r.secondary;
-            if(!disabled&&trigger&&bank.ammo>0&&r.cooldown<=1e-8&&!r.salvo){
+            if(!disabled&&!held&&trigger&&bank.ammo>0&&r.cooldown<=1e-8&&!r.salvo){
                 var locked=w.homing==='aspect'&&r.locked;
                 // Aspect missiles can dumbfire, except explicitly prohibited bombs.
                 if((c.controller!=='ai'||w.homing!=='aspect'||locked)&&(!w.flags.includes('no dumbfire')||locked)){
                     r.salvo=Math.min(w.swarm,bank.ammo);r.salvoWait=0;r.salvoTarget=locked||w.homing==='heat'&&target?target?target.id:null:null;r.cooldown=w.fireWait;
                 }
             }
-            if(!disabled&&r.salvo>0&&r.salvoWait<=1e-8&&bank.ammo>0){launch(t,c,w,r.salvoTarget,w.homing==='aspect'&&!!r.salvoTarget);bank.ammo--;r.salvo--;r.salvoWait=.15;}
+            if(!disabled&&!held&&r.salvo>0&&r.salvoWait<=1e-8&&bank.ammo>0){launch(t,c,w,r.salvoTarget,w.homing==='aspect'&&!!r.salvoTarget);bank.ammo--;r.salvo--;r.salvoWait=.15;}
         });
         /** @type {{position:Vector;region:number;team:string}[]} */var decoyDetonations=[];
         s.missiles=s.missiles.filter(function(m){

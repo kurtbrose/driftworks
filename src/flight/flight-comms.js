@@ -297,10 +297,10 @@
     /** @param {CommsState} state @param {number} dt @param {Combat} combat @param {boolean} busy @param {(() => number)} [random] @param {FlightState} [player] @returns {Line | null} */
     function step(state, dt, combat, busy, random, player) {
         var mission=DW.flightMissions.resolve(combat.mode);
-        if(DW.flightMissionRuntime.scramblePending(combat)){
-            var story=DW.flightMissionRuntime.scrambleCue(combat,busy);
+        if(DW.flightMissionRuntime.launchRadioPending(combat)){
+            var story=DW.flightMissionRuntime.launchRadioCue(combat,busy);
             if(!story)return null;
-            return {text:story.text,speaker:story.speaker,voice:'Scout',hostile:false,seed:101,radioSeed:7919,voiceSettings:pilotVoice(combat.enemies[story.index]),portraitIndex:story.index,craftId:'scramble-control',event:'scrambleStory'};
+            return {text:story.text,speaker:story.speaker,voice:'Scout',hostile:false,seed:101,radioSeed:7919,voiceSettings:pilotVoice(combat.enemies[story.portraitIndex]),portraitIndex:story.portraitIndex,craftId:mission.id+'-control',event:'scrambleStory'};
         }
         if(combat.mode==='evacuation')return DW.evacuationMission.step(combat,Math.max(0,dt),busy);
         if((combat.mode==='convoy'||combat.mode==='fleet-evacuation'))return DW.convoyMission.radio(combat,Math.max(0,dt),busy);
