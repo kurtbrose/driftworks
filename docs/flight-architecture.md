@@ -973,7 +973,12 @@ reduce churn, releasing it immediately when the target dies or leaves range.
 The existing `battleZone` is now a moving pursuit envelope for these orders,
 not a fixed station. Its center moves with the capital, heading and threat;
 normal steering, wing travel, personal separation and gun tracking still move
-and fight the ships. Orders never place a fighter's pose. Objective teams are
+and fight the ships. Travel follows the objective envelope, including when no
+hostile is currently inside it, and works for single survivors. Nearby combat
+inside the envelope takes priority over regrouping. An eligible team focus wins
+over the older per-fighter roster choice; travel toward a predicted target is
+clamped inside the envelope. Interceptors place the envelope within 600 m of
+their threat's radial distance so distant acquired threats remain reachable. Orders never place a fighter's pose. Objective teams are
 excluded from the cleared-static-zone relocation policy. A lost subject releases
 the old envelope and permits reassignment to another same-team subject; absent
 one, ordinary fighter pursuit takes over. Mecha, player craft and hangar launch

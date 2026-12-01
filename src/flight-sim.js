@@ -349,7 +349,6 @@
                 var score=Infinity;focus=undefined;
                 for(var c of threats){
                     var distance=length(sub(c.pose.eye,subject.position))*U;
-                    if(order.role==='close-guard'&&distance>1700)continue;
                     var defending=order.role==='reserve'&&roster.some(function(friend){return friend.hp>0&&friend.team===own.team&&friend.id===c.targetId;});
                     var value=distance+(assigned.get(c.id)||0)*900-(defending?1400:0);
                     if(value<score){score=value;focus=c;}
@@ -360,7 +359,7 @@
             var forward=[-Math.cos(subject.heading),-Math.sin(subject.heading),0],side=[-forward[1],forward[0],0];
             var toward=focus?unit(sub(add(focus.pose.eye,scale(focus.pose.velocity,2/U)),subject.position)):forward;
             var distance=focus?length(sub(focus.pose.eye,subject.position))*U:0;
-            var reach=order.role==='close-guard'?0:order.role==='screen'?Math.min(1200,distance*.45):order.role==='interceptor'?Math.min(2800,distance*.85):Math.min(1700,distance*.6);
+            var reach=order.role==='close-guard'?0:order.role==='screen'?Math.min(1200,distance*.45):order.role==='interceptor'?Math.max(0,distance-600):Math.min(1700,distance*.6);
             var flank=order.wing===1?-850:order.wing===2?850:order.role==='close-guard'?-650:order.role==='reserve'?450:0;
             // Stay above the capital's broad hull. Screen offsets rotate with its heading.
             var center=add(subject.position,add(scale(toward,reach/U),add(scale(side,flank/U),[0,0,(order.role==='interceptor'?650:450)/U])));
@@ -601,10 +600,21 @@
                 var list=wings.get(key)||[];list.push(c);wings.set(key,list);
             });
             wings.forEach(function(list){for(var start=0;start<list.length;start+=3){
-                var members=list.slice(start,start+3).filter(function(c){return c.hp>0;});if(members.length<2)continue;
+                var members=list.slice(start,start+3).filter(function(c){return c.hp>0;});if(!members.length||members.length<2&&!members[0].fighterOrder)continue;
                 var center=members.reduce(function(sum,c){return add(sum,c.pose.eye);},[0,0,0]).map(function(v){return v/members.length;});
                 var opponents=participants(t).filter(function(c){return c.hp>0&&c.team!==members[0].team&&(c.pose.region||0)===(members[0].pose.region||0)&&(!members[0].battleZone||length(sub(c.pose.eye,members[0].battleZone.center))*U<members[0].battleZone.radiusM);});
                 var target=opponents.reduce(function(best,c){return !best||length(sub(c.pose.eye,center))<length(sub(best.pose.eye,center))?c:best;},/** @type {Craft|undefined} */(undefined));
+                const order=members[0].fighterOrder,zone=members[0].battleZone;
+                if(order&&zone){
+                    // Travel to the job even when its threats are not yet in gun/pursuit range.
+                    // Once inside, preserve ordinary combat handoff and local separation.
+                    var fromObjective=length(sub(center,zone.center))*U;
+                    if(fromObjective>zone.radiusM||!target&&fromObjective>zone.radiusM*.65){
+                        members.forEach(function(c){wingPlans.set(c.id,opponentPolicy.wingTravel(c,members,zone.center));});continue;
+                    }
+                    var focused=opponents.find(function(c){return c.id===order.focusId;});
+                    if(focused)target=focused;
+                }
                 if(!target)continue;
                 var nearest=Infinity;
                 members.forEach(function(c){opponents.forEach(function(other){nearest=Math.min(nearest,length(sub(c.pose.eye,other.pose.eye))*U);});});
@@ -614,6 +624,7 @@
                     members.forEach(function(c){if(c.mode==='wing-travel'){c.decision=0;c.retarget=0;c.until=0;c.gunGoal=undefined;opponentPolicy.forget(c);}});continue;
                 }
                 var destination=add(target.pose.eye,scale(target.pose.velocity,2/U));
+                if(order&&zone){var delta=sub(destination,zone.center),reach=length(delta)*U;if(reach>zone.radiusM*.65)destination=add(zone.center,scale(unit(delta),zone.radiusM*.65/U));}
                 members.forEach(function(c){wingPlans.set(c.id,opponentPolicy.wingTravel(c,members,destination));});
             }});
         }
@@ -663,7 +674,7 @@
                             while(at<choices.length&&choices[at].distance<=distance)at++;
                             if(at<3){choices.splice(at,0,{craft:other,distance:distance});if(choices.length>3)choices.pop();}
                         });
-                        var choice=choices[e.index % choices.length];
+                        var choice=e.fighterOrder&&choices.find(function(option){return option.craft.id===e.fighterOrder?.focusId;})||choices[e.index % choices.length];
                         target = choice ? choice.craft : undefined;
                         e.targetId = target ? target.id : null;
                         e.retarget = 2.5 + (e.index % 3) * .7;

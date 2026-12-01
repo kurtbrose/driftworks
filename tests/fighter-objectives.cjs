@@ -35,3 +35,26 @@ assert.equal(c.fighterObjectives.length,2);const before=c.fighterObjectives[0].p
 battle.step(.1,f.snapshot());assert.notDeepEqual(c.fighterObjectives[0].position,before);
 assert.deepEqual(Array.from(c.fighterObjectives[0].position),Array.from(battle.telemetry().capitals[0].position),'escort subject is the rendered capital position');
 console.log('PASS fighter objectives: separate roles, moving subject and threats, physical steering, focus release, replacement and production capital inputs');
+
+// A lone interceptor travels with its objective and takes the team's chosen target.
+const soloFlight=createFlight({mission:'battle',seed:31}),{combat:sc,state:ss}=soloFlight.snapshot(),SU=soloFlight.DW.sim.METERS_PER_UNIT;
+const base=ss.eye.slice(),solo=sc.enemies.find(e=>e.team==='ally'&&e.battleZone.id===3),hostiles=sc.enemies.filter(e=>e.team==='enemy').slice(0,2);
+sc.enemies.forEach(e=>e.hp=0);[solo,...hostiles].forEach(e=>{e.hp=e.maxHp=100000;e.shield=0;});sc.wave=0;ss.eye=[10000,10000,10000];sc.player.hp=1e9;
+sc.fighterObjectives=[{id:'moving-carrier',team:'ally',position:base.slice(),velocity:[25,0,0],heading:0,region:0,active:true}];
+solo.pose.eye=base.slice();solo.pose.velocity=[0,0,0];solo.index=9;
+hostiles.forEach((e,i)=>{e.pose.eye=base.map((v,k)=>v+(k===0?4000/SU:k===1?i*100/SU:0));e.controller='input';e.pose.velocity=[0,0,0];});
+soloFlight.advance(.05,{stop:true});assert.equal(solo.mode,'wing-travel','single interceptor travels as a team of one');
+const area=solo.battleZone,focusCraft=hostiles.find(e=>e.id===solo.fighterOrder.focusId);
+assert(Math.hypot(...focusCraft.pose.eye.map((v,k)=>(v-area.center[k])*SU))<area.radiusM,'distant intercept focus remains inside its moving pursuit area');
+solo.pose.eye=area.center.slice();solo.pose.velocity=[0,0,0];solo.retarget=0;solo.decision=0;
+soloFlight.advance(.05,{stop:true});assert.equal(solo.targetId,focusCraft.id,'eligible team focus wins over per-fighter roster selection');
+solo.pose.eye=area.center.map((v,k)=>v+(k===0?1000/SU:0));solo.decision=0;solo.retarget=0;
+soloFlight.advance(.05,{stop:true});assert.notEqual(solo.mode,'wing-travel','nearby combat inside the pursuit envelope does not require regrouping first');
+focusCraft.hp=0;sc.time+=.6;soloFlight.advance(.05,{stop:true});
+assert.notEqual(solo.fighterOrder.focusId,focusCraft.id,'survivor finds another live engagement');
+assert.notEqual(solo.targetId,focusCraft.id,'dead team focus cannot remain the gun target');
+// With no threat in its current envelope, a displaced team still travels to its escort job.
+hostiles.forEach(e=>e.hp=0);solo.fighterOrder.role='close-guard';solo.fighterOrder.wing=0;
+solo.pose.eye=base.map((v,k)=>v+(k===0?3000/SU:0));sc.time+=.6;
+soloFlight.advance(.05,{stop:true});assert.equal(solo.mode,'wing-travel','escort relocation works without a nearby enemy');
+console.log('PASS objective travel: lone survivors, distant intercept reach, focus-to-gun handoff, resolved engagement release and unopposed escort relocation');
