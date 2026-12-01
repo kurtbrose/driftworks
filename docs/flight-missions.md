@@ -486,9 +486,9 @@ window.Driftworks.flightMissions.define('county-fair', {
 - `sky`: selectable shared sky by default. The `landmarks` handler currently
   accepts exactly two authored tangent-space images (planet and sun), using the
   existing single background pass and independent crisp stars.
-- `scenery`: authored renderer descriptors. The initial built-in handler is
-  `highway-sign`; its local image path comes from the definition. The `roadside`
-  handler loads a local normalized mesh catalog and accepts `placements` with
+- `scenery`: authored renderer descriptors. Ohio's scenery provider builds the
+  `highway-sign` from its local image path and delegates `roadside` to the shared
+  catalog loader. The loader accepts `placements` with
   `model`, `x`, `y`, `size` (maximum dimension in metres), and `yaw` (radians).
   Optional `scale` and `anchor` shrink the entire layout together; `offset`
   translates it in asteroid-local metres after scaling. The settlement

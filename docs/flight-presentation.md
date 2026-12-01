@@ -2,6 +2,16 @@
 
 [Architecture overview](architecture.md) · [Script loading](script-loading.md) · [Test groups](testing.md)
 
+## Mission scenery
+
+The flight page selects Ohio's scenery provider from `src/missions/ohio-scenery.js`.
+It passes the mission's sign and roadside definitions to the provider and
+supplies the resulting `asteroidScenery(asteroid)` callback when mounting flight
+presentation. The callback returns asteroid-local batches. Presentation applies
+the asteroid's current position and rotation and submits them with the scene's
+other actors. The shared roadside loader handles catalog and decal loading and
+terrain fitting. Mining rigs and surface crews are shared asteroid scenery.
+
 ## Flight visual reviews
 
 Use a real 3D scene for ship, weapon and effect comparisons: perspective,

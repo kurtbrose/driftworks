@@ -152,7 +152,7 @@
         return session.snapshot().world;
     }, function (w) {
         session.setWorld(w);
-    });
+    }, {document: document, asteroidScenery: activeMission.id === 'ohio' ? DW.ohioScenery.create(activeMission.scenery) : undefined});
     var mechaModuleUrl='../studies/mecha-flight.js?v=b79f4cccb5f5';
     var mechaModule=mechaMode||mechaAiMode?/** @type {{createMechaFlight:(dw:Required<DriftworksNamespace>)=>{eyeHeight:number;deckBatches:(frame:import('./types').MechaHullFrame)=>import('./types').Batch[];batches:(view:import('./types').FlightView)=>import('./types').Batch[];bodyBatches:(view:import('./types').FlightView)=>import('./types').Batch[];npcBatches:(view:import('./types').FlightView)=>import('./types').Batch[]}}} */(await import(mechaModuleUrl)):null;
     var mechaArt=mechaModule?mechaModule.createMechaFlight(DW):null;
