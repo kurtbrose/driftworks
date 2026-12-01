@@ -22,6 +22,8 @@ assert.throws(() => manifest.files('flight'), /cannot execute module scripts or 
 assert.throws(() => manifest.files('unknown'), /Unknown script profile/);
 const flightMaps = manifest.resolve('flight').filter(script => script.imports);
 assert.equal(flightMaps.length, 1);
+const multiplayerModule = 'experiments/multiplayer-flight.js';
+assert.equal(flightMaps[0].imports['driftworks/multiplayer-flight'], multiplayerModule);
 const ohioModule = 'src/missions/ohio-scenery.js';
 const roadsideModule = 'src/flight/roadside-scenery.js';
 assert.equal(flightMaps[0].imports['driftworks/ohio-scenery'], ohioModule);
@@ -31,6 +33,7 @@ for (const profile of ['headless', 'studyWorker']) {
 }
 const flightScripts = manifest.resolve('flight').map(script => script.src);
 assert.ok(!flightScripts.includes(ohioModule), 'Ohio loads scenery on demand through the import map');
+assert.ok(!flightScripts.includes(multiplayerModule), 'Solo flight does not load the multiplayer entry point');
 assert.ok(flightScripts.includes('experiments/gpu-ui.js'));
 assert.ok(flightScripts.indexOf('experiments/gpu-ui.js') < flightScripts.indexOf('experiments/flight-hud.js'));
 assert.deepEqual(manifest.resolve('flightStudy'), manifest.resolve('flight').filter(script => script.src !== 'experiments/flight.js'));

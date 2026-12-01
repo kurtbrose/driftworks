@@ -141,7 +141,3 @@ export function mount(session,loadout,actions) {
     }
   };
 }
-if(typeof window!=='undefined'){
-  const DW=/** @type {import('../src/types').DriftworksNamespace} */(window.Driftworks);
-  DW.multiplayerFlight={mount};window.dispatchEvent(new Event('multiplayer-flight-ready'));
-}

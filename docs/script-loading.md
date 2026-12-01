@@ -94,6 +94,10 @@ waits for ship textures, renderer texture preparation, and the selected sky.
 Convoy missions also wait for their scenery textures through the same readiness
 promise. Mission-specific imports can run before presentation mounts.
 
+Multiplayer flight imports its entry point only for `?multiplayer=1`.
+The entry point and its client and protocol imports are absent from solo
+patrol requests.
+
 Evacuation loads its scenery module through the flight import map. This keeps
 the depot decoder, refueling timeline, arm geometry, and scenery texture
 requests off patrol startup. The Evacuation runtime checks scenery readiness
@@ -103,3 +107,10 @@ In a local Chrome comparison of Asteroid Patrol, the number of resource
 requests recorded by Ready fell from 198 to 191. The Evacuation module,
 its three direct imports, and the depot textures were absent from the
 changed patrol trace. These counts describe one run under each revision.
+
+A cold local Chrome run of Asteroid Patrol recorded 4.07 MB of response bodies
+across the astronaut GLB, the pose script, GLTFLoader, and the two Three.js
+module files. The GLB accounted for 1.94 MB. The pose script published its two
+10,558-triangle poses about 222 ms after the GLB response ended. That interval
+includes decoding, sampling, and browser scheduling. It does not measure a
+delay to the Ready gate, and the Three.js module files can have other consumers.

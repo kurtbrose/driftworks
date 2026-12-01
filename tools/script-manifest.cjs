@@ -110,10 +110,10 @@ const profiles = {
     'src/flight/flight-comms.js', 'experiments/comms-display.js', 'experiments/face-blend.js',
     'experiments/flight-portraits.js', 'experiments/flight-radio.js', 'experiments/target-camera.js',
     '@flightView', 'experiments/gpu-ui.js', 'experiments/flight-hud.js',
-    {imports: {three: 'vendor/three/build/three.module.js', 'driftworks/evacuation-scenery': 'experiments/evacuation-scenery.js', 'driftworks/ohio-scenery': 'src/missions/ohio-scenery.js', './src/flight/roadside-scenery.js': 'src/flight/roadside-scenery.js'}},
+    {imports: {three: 'vendor/three/build/three.module.js', 'driftworks/multiplayer-flight': 'experiments/multiplayer-flight.js', 'driftworks/evacuation-scenery': 'experiments/evacuation-scenery.js', 'driftworks/ohio-scenery': 'src/missions/ohio-scenery.js', './src/flight/roadside-scenery.js': 'src/flight/roadside-scenery.js'}},
     {src: 'assets/characters/quaternius-astronaut/poses.js', type: 'module'},
     '@flightAi', 'experiments/flight-watch.js',
-    'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js', 'experiments/hyperbolic-battle.js', 'experiments/hyperbolic-flyby.js', 'experiments/flight-studies.js', {src:'experiments/multiplayer-flight.js',type:'module'}, 'experiments/flight.js'
+    'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js', 'experiments/hyperbolic-battle.js', 'experiments/hyperbolic-flyby.js', 'experiments/flight-studies.js', 'experiments/flight.js'
   ]}
 };
 

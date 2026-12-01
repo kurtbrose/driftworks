@@ -33,7 +33,17 @@
     if(hullTrial&&activeMission.id!=='battle')hullTrial=false;
     var multiplayerMode=new URLSearchParams(location.search).get('multiplayer')==='1';
     /** @type {ReturnType<typeof import('./multiplayer-flight').mount>|null} */var multiplayer=null;
-    if(multiplayerMode&&!DW.multiplayerFlight)await new Promise(/** @param {(value:void)=>void} resolve */function(resolve){window.addEventListener('multiplayer-flight-ready',function(){resolve();},{once:true});});
+    /** @type {typeof import('./multiplayer-flight.js') | null} */
+    var net = null;
+    if (multiplayerMode) {
+        try {
+            var multiplayerModule = 'driftworks/multiplayer-flight';
+            net = await import(multiplayerModule);
+        } catch (error) {
+            get('status').textContent = 'Multiplayer could not load: ' + String(error);
+            return;
+        }
+    }
     if(['convoy','fleet-evacuation'].includes(activeMission.id))host.setAttribute('aria-label','Convoy escort / intercept raiders and protect thirty freighters');
     var battleMode=activeMission.id==='battle'||!!activeMission.combatSandbox;
     if(hullTrial)get('combat-toggle').checked=false;
@@ -703,8 +713,7 @@
         }
     }catch(error){importError='Could not load study case: '+(error instanceof Error?error.message:String(error));}
     reset();
-    if(multiplayerMode){
-        const net=DW.multiplayerFlight;
+    if(net){
         multiplayer=net.mount(session,()=>({profile:Number(select.value),weapon:DW.retailWeapons.indexOf(weapon()),model:DW.shipCatalog.craftModel(session.snapshot().combat.player,presentation.appearance().allyArt,0).id}),{resume:resume,pause:pause,ready:()=>texturesReady&&!flightError});
         get('watch-panel').hidden=true;get('combat-toggle').checked=false;get('combat-toggle').disabled=true;get('combat-mode').disabled=true;get('diameter').disabled=true;
         const networkHeading=document.querySelector('header h1');if(networkHeading)networkHeading.textContent='DRIFTWORKS / MULTIPLAYER FLIGHT';
