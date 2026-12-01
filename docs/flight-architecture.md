@@ -937,7 +937,8 @@ and uploads remain prominent; this is not a 60 FPS readiness claim.
 
 ### Battle fighter reinforcement
 
-Ordinary battle fighters keep bounded combat zones while local enemies remain.
+Battle fighters without live escort objectives keep bounded combat zones while
+local enemies remain.
 After five seconds without a living hostile inside the zone, survivors reassign
 as a wing to another hostile fighter front in the same region. Destination
 scoring adds 600 m per friendly fighter already assigned to the front to travel
@@ -947,3 +948,38 @@ and steering move survivors physically; lone survivors also reassign. The
 player counts as local opposition. Convoy directors, defensive mecha and weapon
 sandboxes retain their own policies. Timers are transient AI state. Focused
 checks: `node tests/battle-zones.cjs` and `node tests/wing-travel.cjs`.
+
+### Objective-driven capital fighter teams
+
+In the ordinary capital battle, `aegis-battle.js` publishes live
+`Combat.fighterObjectives` on reset and after capital stepping. Each objective
+has an ID, team, scene-unit position, m/s velocity, heading, region and active
+flag. These inputs describe the actual capital transforms; they contain no
+renderer references. The flight simulation reads the most recent inputs at its
+next step. A mission can supply another moving escort subject through the same
+interface; convoy missions currently keep their existing screen/raid director.
+
+`flight-sim.js` assigns each side five loose teams, initially three fighters per
+team: close guard, port screen, starboard screen, interceptor and reserve.
+`Craft.fighterOrder` stores the wing, role, objective ID, hostile focus ID and
+reassessment time. Reinforcements fill depleted teams. Every half second the
+simulation derives movement envelopes from the escorted ship and real hostile
+fighters in the same region. Guard stays beside and above the hull; screens
+flank the threat direction; interceptors push farther toward predicted hostile
+positions; reserves prefer hostiles attacking friendly craft. Threat selection
+penalizes other teams' commitments and holds a focus for up to six seconds to
+reduce churn, releasing it immediately when the target dies or leaves range.
+
+The existing `battleZone` is now a moving pursuit envelope for these orders,
+not a fixed station. Its center moves with the capital, heading and threat;
+normal steering, wing travel, personal separation and gun tracking still move
+and fight the ships. Orders never place a fighter's pose. Objective teams are
+excluded from the cleared-static-zone relocation policy. A lost subject releases
+the old envelope and permits reassignment to another same-team subject; absent
+one, ordinary fighter pursuit takes over. Mecha, player craft and hangar launch
+clearance retain their own controllers. Weapon sandboxes stay unchanged.
+
+Focused checks: `node tests/fighter-objectives.cjs`, `node tests/battle-zones.cjs`,
+`node tests/wing-travel.cjs` and `node tests/convoy-battle.cjs`. Browser integration
+captures belong under `output/fighter-objectives/`; role balance and battle pacing
+still require longer gameplay evaluation.

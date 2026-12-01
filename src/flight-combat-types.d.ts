@@ -86,6 +86,7 @@ export type Craft = ArtCraft & {
     convoyBattle?:{front:number;wing:number;slot:number};
     convoyRaider?:{breakUntil?:number;commitUntil?:number;wing:number;slot:number;role:'strike'|'cover';cargoId:string;stage:'form'|'attack'|'defend'|'extend';holdUntil:number;runAt:number;fired:number};
     plotArmor?: boolean;
+    fighterOrder?:{wing:number;role:'close-guard'|'screen'|'interceptor'|'reserve';objectiveId:string;focusId:string|null;reassessAt:number};
     battleZone?: {id:number;center:Vector;radiusM:number;returning?:boolean};
     hangarLaunch?:{remaining:number};
     controller: 'input' | 'ai';
@@ -147,7 +148,11 @@ export type RadioEvent = {
 
 export type ShotSpace=boolean|'thin-shell'|number|{links:WormholeLink[];time:number};
 
+/** Live mission inputs: positions in scene units, velocity in m/s, heading in radians.
+ * Refreshed by the capital runtime; orders refer to these by ID. */
+export type FighterObjective={id:string;team:string;position:Vector;velocity:Vector;heading:number;region:number;active:boolean};
 export type Combat = {
+    fighterObjectives?:FighterObjective[];
     missilesEnabled?:boolean;
     missileState?:MissileState;
     wormholes?:WormholeLink[];

@@ -17,6 +17,12 @@
         var configs=states.map(function(state,i){return {state:state,bridge:!!(options&&options.bridge),opponent:states[1-i],opponentRig:/** @type {import('../experiments/types').AegisFlightRig|undefined} */(undefined)};});
         var rigs=configs.map(function(config){return DW.aegisFlight.create(config);});configs.forEach(function(config,i){config.opponentRig=rigs[1-i];});
         var renderBatches=rigs.flatMap(function(rig){return rig.geometry();});
+        /** Publish live escort subjects, never renderer objects or fixed stations.
+         * @param {import('../experiments/types').Combat} combat */
+        function fighterObjectives(combat){
+            if(!(options&&options.battlefield)||DW.flightMissions.resolve(combat.mode).combatSandbox)return;
+            combat.fighterObjectives=states.map(function(s){return {id:'capital-'+s.team,team:s.team,position:s.position.slice(),velocity:s.velocity.slice(),heading:s.heading,region:s.region||0,active:s.integrity>0};});
+        }
         /** @param {import('../experiments/types').Combat} [combat] */function reset(combat){
             seconds=0;motion=[0,0];angularRates=[0,0];
             if(combat&&DW.flightMissiles)DW.flightMissiles.state(combat).missiles=DW.flightMissiles.state(combat).missiles.filter(function(m){return m.owner!=='capital-ally'&&m.owner!=='capital-enemy';});
@@ -32,6 +38,7 @@
                 starts[1].heading=bearing+Math.PI/9;
             }
             states.forEach(function(s,i){s.position.splice(0,3,...starts[i].position);s.heading=starts[i].heading;s.velocity=[0,0,0];s.integrity=20000;s.mainBatteryClear=true;rigs[i].reset(i===0&&!(options&&options.battlefield)?combat:undefined);});
+            if(combat)fighterObjectives(combat);
         }
         /** @param {number} elapsed @param {FlightView} view */function step(elapsed,view){
             if(!Number.isFinite(elapsed)||elapsed<=0)return;var dt=Math.min(.1,elapsed);seconds+=dt;var previousHeadings=states.map(function(s){return s.heading;});
@@ -58,7 +65,7 @@
                 var opposition=Math.cos(-Math.PI+(motion[0]+motion[1])*.006),clear=opposition<-.25;
                 states.forEach(function(s){s.mainBatteryClear=clear;});
             }
-            angularRates=states.map(function(s,i){return Math.atan2(Math.sin(s.heading-previousHeadings[i]),Math.cos(s.heading-previousHeadings[i]))/dt;});rigs.forEach(function(rig){rig.step(dt,view);});
+            angularRates=states.map(function(s,i){return Math.atan2(Math.sin(s.heading-previousHeadings[i]),Math.cos(s.heading-previousHeadings[i]))/dt;});rigs.forEach(function(rig){rig.step(dt,view);});fighterObjectives(view.combat);
         }
         /** @param {Vector} a @param {Vector} b @param {import('../experiments/types').Bolt} [bolt] */function hit(a,b,bolt){var best=/** @type {Vector|null} */(null),distance=Infinity;rigs.forEach(function(rig){var point=rig.hit(a,b,bolt);if(point){var d=Math.hypot.apply(null,sub(point,a));if(d<distance){distance=d;best=point;}}});return best;}
         /** @param {Vector} point @param {number} amount @param {import('../experiments/types').Combat} combat */

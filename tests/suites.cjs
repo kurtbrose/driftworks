@@ -39,6 +39,7 @@ const suites = {
     "flight-aim-tracking.cjs",
     "flight-module-boundaries.cjs",
     "battle-zones.cjs",
+    "fighter-objectives.cjs",
     "scramble.cjs",
     "flight-evasion.cjs",
     "flight-separation.cjs",

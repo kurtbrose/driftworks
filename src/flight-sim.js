@@ -316,6 +316,60 @@
         t.targetId = target ? target.id : null;
         t.targetLocked = false;
     }
+    /** @type {WeakMap<Combat,number>} */var nextTeamAssessment=new WeakMap();
+    /** Objectives steer loose teams, not actors. Existing dogfight steering owns combat.
+     * @param {Combat} t @param {Craft[]} roster */
+    function objectiveTeams(t,roster){
+        if(t.mode!=='battle'||t.convoy||mission(t).combatSandbox||!t.fighterObjectives)return;
+        if(t.time<(nextTeamAssessment.get(t)||0))return;nextTeamAssessment.set(t,t.time+.5);
+        var objectives=t.fighterObjectives.filter(function(o){return o.active;});
+        /** @type {Map<string,Craft[]>} */var teams=new Map();
+        roster.forEach(function(c){
+            if(c.hp<=0||c.controller==='input'||c.mechaDefender||c.hangarLaunch)return;
+            var subjects=objectives.filter(function(o){return o.team===c.team&&o.region===(c.pose.region||0);});
+            if(!subjects.length){if(c.fighterOrder){delete c.fighterOrder;delete c.battleZone;c.decision=0;c.retarget=0;}return;}
+            if(!c.fighterOrder){
+                // Initial roster forms five independent teams. Reinforcements fill casualties first.
+                var counts=[0,0,0,0,0];roster.forEach(function(other){if(other.hp>0&&other.team===c.team&&other.fighterOrder)counts[other.fighterOrder.wing]++;});
+                var wing=c.battleZone?c.battleZone.id%5:counts.indexOf(Math.min.apply(null,counts));
+                var subject=subjects.reduce(function(a,b){return length(sub(a.position,c.pose.eye))<length(sub(b.position,c.pose.eye))?a:b;});
+                c.fighterOrder={wing:wing,role:wing===0?'close-guard':wing<3?'screen':wing===3?'interceptor':'reserve',objectiveId:subject.id,focusId:null,reassessAt:0};
+            }
+            var key=c.team+':'+(c.pose.region||0)+':'+c.fighterOrder.wing;
+            var team=teams.get(key)||[];team.push(c);teams.set(key,team);
+        });
+        /** @type {Map<string,number>} */var assigned=new Map();
+        teams.forEach(function(members){
+            const order=members[0].fighterOrder;if(!order)return;
+            var own=members[0],region=own.pose.region||0;
+            const subject=objectives.find(function(o){return o.id===order.objectiveId&&o.region===region;})||objectives.find(function(o){return o.team===own.team&&o.region===region;});if(!subject)return;
+            var threats=roster.filter(function(c){return c.hp>0&&c.team!==own.team&&(c.pose.region||0)===region&&length(sub(c.pose.eye,subject.position))*U<(order.role==='close-guard'?1700:4500);});
+            var focus=threats.find(function(c){return c.id===order.focusId;});
+            if(!focus||t.time>=order.reassessAt){
+                var score=Infinity;focus=undefined;
+                for(var c of threats){
+                    var distance=length(sub(c.pose.eye,subject.position))*U;
+                    if(order.role==='close-guard'&&distance>1700)continue;
+                    var defending=order.role==='reserve'&&roster.some(function(friend){return friend.hp>0&&friend.team===own.team&&friend.id===c.targetId;});
+                    var value=distance+(assigned.get(c.id)||0)*900-(defending?1400:0);
+                    if(value<score){score=value;focus=c;}
+                }
+                order.focusId=focus?focus.id:null;order.reassessAt=t.time+6;
+            }
+            if(focus)assigned.set(focus.id,(assigned.get(focus.id)||0)+members.length);
+            var forward=[-Math.cos(subject.heading),-Math.sin(subject.heading),0],side=[-forward[1],forward[0],0];
+            var toward=focus?unit(sub(add(focus.pose.eye,scale(focus.pose.velocity,2/U)),subject.position)):forward;
+            var distance=focus?length(sub(focus.pose.eye,subject.position))*U:0;
+            var reach=order.role==='close-guard'?0:order.role==='screen'?Math.min(1200,distance*.45):order.role==='interceptor'?Math.min(2800,distance*.85):Math.min(1700,distance*.6);
+            var flank=order.wing===1?-850:order.wing===2?850:order.role==='close-guard'?-650:order.role==='reserve'?450:0;
+            // Stay above the capital's broad hull. Screen offsets rotate with its heading.
+            var center=add(subject.position,add(scale(toward,reach/U),add(scale(side,flank/U),[0,0,(order.role==='interceptor'?650:450)/U])));
+            members.forEach(function(c){
+                c.fighterOrder=Object.assign({},order,{objectiveId:subject.id});
+                var previous=c.battleZone;c.battleZone={id:order.wing,center:center.slice(),radiusM:order.role==='close-guard'?1000:1400,returning:previous&&previous.returning};
+            });
+        });
+    }
     /** Cleared battle wings wait briefly, then reinforce a nearby less crowded front.
      * Timers are transient policy state, never part of serialized craft data. */
     var clearedSince=new WeakMap();
@@ -324,7 +378,7 @@
         if(t.mode!=='battle'||t.convoy||mission(t).combatSandbox)return;
         /** @type {Map<string,Craft[]>} */var groups=new Map();
         roster.forEach(function(c){
-            if(c.hp<=0||!c.battleZone||c.controller==='input'||c.mechaDefender||c.hangarLaunch)return;
+            if(c.hp<=0||!c.battleZone||c.fighterOrder||c.controller==='input'||c.mechaDefender||c.hangarLaunch)return;
             var key=c.team+':'+(c.pose.region||0)+':'+c.battleZone.id;
             var group=groups.get(key)||[];group.push(c);groups.set(key,group);
         });
@@ -533,6 +587,7 @@
         }
         /** @param {Craft} craft @param {Craft} other */function linkedNeighbors(craft,other){return !!t.wormholes&&t.wormholes.some(function(link){return DW.wormholes.phase(t.time,link.lifecycle).traversable&&link.mouths.some(function(m){return m.space===(craft.pose.region||0);})&&link.mouths.some(function(m){return m.space===(other.pose.region||0);});});}
         var neighbors=separationGrid(living), roster=participants(t).concat(t.convoy?DW.convoyMission.targets(t):[]), byId=new Map(((t.mode==='battle'||mission(t).combatSandbox)||t.convoy?roster:living).map(function(craft){return [craft.id,craft];}));
+        objectiveTeams(t,roster);
         reinforceBattleZones(t,roster);
         // Snapshot wing decisions before moving any fighter, so handoff does not
         // depend on roster order. Existing raid/escort/withdrawal directors own
@@ -604,7 +659,7 @@
                         (e.battleZone||t.convoy&&e.team==='enemy'?roster:living).forEach(function(other){
                             if(coverage&&length(sub(other.pose.eye,coverage.map(function(v){return v/U;})))*U>2200)return;
                             if(!(other.hp>0)||other.team===e.team||((other.pose.region||0)!==(e.pose.region||0)&&(t.mode!=='cinematic'&&t.mode!=='thin-shell')&&!linkedNeighbors(e,other))||!zoneEligible(e,other))return;
-                            var distance=length(spaceDelta(e.pose,other.pose.eye))+((other.pose.region||0)===(e.pose.region||0)?0:100000),at=0;
+                            var distance=length(spaceDelta(e.pose,other.pose.eye))-(e.fighterOrder&&e.fighterOrder.focusId===other.id?1500/U:0)+((other.pose.region||0)===(e.pose.region||0)?0:100000),at=0;
                             while(at<choices.length&&choices[at].distance<=distance)at++;
                             if(at<3){choices.splice(at,0,{craft:other,distance:distance});if(choices.length>3)choices.pop();}
                         });

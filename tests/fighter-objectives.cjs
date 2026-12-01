@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const {createFlight}=require('../tools/headless.cjs');
+const f=createFlight({mission:'battle',seed:29}),{combat:c,state}=f.snapshot(),D=f.DW,U=D.sim.METERS_PER_UNIT;
+const origin=state.eye.slice();
+state.eye=[10000,10000,10000];c.player.hp=c.player.maxHp=1e9;c.wave=0;
+c.enemies.forEach(e=>e.plotArmor=true);
+const objective=(team,x)=>({id:'capital-'+team,team,position:[origin[0]+x/U,origin[1]+1800/U,origin[2]+300/U],velocity:[30,0,0],heading:0,region:0,active:true});
+c.fighterObjectives=[objective('ally',-1100),objective('enemy',1100)];
+f.advance(.05,{stop:true});
+const allies=c.enemies.filter(e=>e.team==='ally');
+assert.equal(new Set(allies.map(e=>e.fighterOrder.wing)).size,5);
+assert.equal(new Set(allies.map(e=>e.fighterOrder.role)).size,4);
+assert(allies.every(e=>e.fighterOrder.objectiveId==='capital-ally'));
+assert.equal(new Set(allies.map(e=>JSON.stringify(e.battleZone.center))).size,5,'roles maneuver separately');
+const guard=allies.find(e=>e.fighterOrder.role==='close-guard'),home=guard.battleZone.center.slice(),pose=guard.pose.eye.slice();
+c.fighterObjectives[0].position[0]+=500/U;c.time+=.6;f.advance(.05,{stop:true});
+assert(Math.abs((guard.battleZone.center[0]-home[0])*U-500)<1e-6,'guard follows the moving objective');
+assert(Math.hypot(...guard.pose.eye.map((v,k)=>(v-pose[k])*U))<30,'changing objective never teleports fighters');
+const intercept=allies.find(e=>e.fighterOrder.role==='interceptor'),old=intercept.battleZone.center.slice();
+const focus=c.enemies.find(e=>e.id===intercept.fighterOrder.focusId);
+assert(focus,'interceptors acquire real threats');focus.pose.eye[1]+=1000/U;c.time+=.6;f.advance(.05,{stop:true});
+assert.notDeepEqual(intercept.battleZone.center,old,'intercept area follows threat motion');
+focus.hp=0;c.time+=.6;f.advance(.05,{stop:true});assert.notEqual(intercept.fighterOrder.focusId,focus.id,'resolved fights release their focus');
+// A disabled or departed escort subject releases orders; same-team replacement can take over.
+c.fighterObjectives[0].active=false;c.time+=.6;f.advance(.05,{stop:true});
+assert(allies.every(e=>!e.fighterOrder&&!e.battleZone),'loss of subject releases the old tether');
+c.fighterObjectives.push({...objective('ally',-500),id:'relief-capital'});c.time+=.6;f.advance(.05,{stop:true});
+assert(allies.every(e=>e.fighterOrder.objectiveId==='relief-capital'),'teams can escort a new subject');
+// Production capital motion publishes the same input, including reset and disabled status.
+const ctx=vm.createContext({window:{Driftworks:D},Float32Array,Map,WeakMap,Math});
+for(const file of ['assets/ships/aegis-kit/flight-rig.js','src/aegis-sim.js','src/aegis-visual.js','src/aegis-battle.js','experiments/aegis-flight.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),ctx,{filename:file});
+const battle=D.aegisBattle.createBattle({battlefield:true});battle.reset(c);
+assert.equal(c.fighterObjectives.length,2);const before=c.fighterObjectives[0].position.slice();
+battle.step(.1,f.snapshot());assert.notDeepEqual(c.fighterObjectives[0].position,before);
+assert.deepEqual(Array.from(c.fighterObjectives[0].position),Array.from(battle.telemetry().capitals[0].position),'escort subject is the rendered capital position');
+console.log('PASS fighter objectives: separate roles, moving subject and threats, physical steering, focus release, replacement and production capital inputs');
