@@ -1,19 +1,19 @@
 (function () {
     'use strict';
-    /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
-    /** @typedef {import('./types').Emotion} Emotion */
-    /** @typedef {import('./types').CommsState} CommsState */
-    /** @typedef {import('./types').Craft} Craft */
-    /** @typedef {import('./types').Combat} Combat */
-    /** @typedef {import('./types').Identity} Identity */
-    /** @typedef {import('./types').FlightState} FlightState */
-    /** @typedef {import('./types').Candidate} Candidate */
-    /** @typedef {import('./types').Contact} Contact */
-    /** @typedef {import('./types').SituationCraft} SituationCraft */
-    /** @typedef {import('./types').Speaker} Speaker */
-    /** @typedef {import('./types').LineData} LineData */
-    /** @typedef {import('./types').Line} Line */
-    /** @typedef {import('./types').Choices} Choices */
+    /** @typedef {import('../types').DriftworksNamespace} DriftworksNamespace */
+    /** @typedef {import('../../experiments/types').Emotion} Emotion */
+    /** @typedef {import('../../experiments/types').CommsState} CommsState */
+    /** @typedef {import('../../experiments/types').Craft} Craft */
+    /** @typedef {import('../../experiments/types').Combat} Combat */
+    /** @typedef {import('../../experiments/types').Identity} Identity */
+    /** @typedef {import('../../experiments/types').FlightState} FlightState */
+    /** @typedef {import('../../experiments/types').Candidate} Candidate */
+    /** @typedef {import('../../experiments/types').Contact} Contact */
+    /** @typedef {import('../../experiments/types').SituationCraft} SituationCraft */
+    /** @typedef {import('../../experiments/types').Speaker} Speaker */
+    /** @typedef {import('../../experiments/types').LineData} LineData */
+    /** @typedef {import('../../experiments/types').Line} Line */
+    /** @typedef {import('../../experiments/types').Choices} Choices */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks);
     var dialogue = DW.flightDialogue;
     var lines = dialogue.lines, calls = dialogue.calls, emotionalLines = dialogue.emotionalLines, emotionalReplies = dialogue.emotionalReplies, emotionStrength = dialogue.emotionStrength, pilotVoice = dialogue.pilotVoice, voiceOptions = dialogue.voiceOptions, numberWords = dialogue.numberWords, compose = dialogue.compose, pickLine = dialogue.pickLine, contactData = dialogue.contactData;

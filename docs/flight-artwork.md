@@ -109,7 +109,7 @@ not GPU timing or a whole-mission benchmark. Visual checks covered Aegis stern
 and close views, all three convoy variants, and both liner meshes. Scratch
 captures and measurements live under ignored `output/capital-flames/`.
 
-Flight lab communications live in `experiments/flight-comms.js`. The pure
+Flight lab communications live in `src/flight/flight-comms.js`. The pure
 `create`/`step` scheduler consumes active flight seconds and living training
 combatants. `mount` owns subtitles and a gesture-unlocked Web Audio context,
 using `mumble.js` synthesis and radio processing. Only one voice plays at a

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const context={window:{Driftworks:{},location:{search:'?mission=ohio'}}};vm.createContext(context);
-for(const file of ['experiments/flight-missions.js','experiments/mission-ohio.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
+for(const file of ['src/missions/flight-missions.js','src/missions/mission-ohio.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 const api=context.window.Driftworks.flightMissions,defaults=api.resolve(),ohio=api.current();
 assert.equal(ohio.id,'ohio');assert.equal(api.resolve('unknown'),defaults);
 assert.equal(ohio.units.speedLabel,'mph');assert.equal(ohio.units.distanceLabel,'yd');

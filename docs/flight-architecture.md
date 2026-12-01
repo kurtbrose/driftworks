@@ -146,8 +146,9 @@ interfaces remain compatible with existing consumers and diagnostic wrappers.
 | `experiments/flight-studies.js` | Shield previews and frozen shield, stretching and capital/fleet benchmark controls |
 | `experiments/flight.js` | Browser composition and frame orchestration, with explicit study hooks |
 
-Mission definitions remain configuration in `experiments/flight-missions.js` and
-mission scripts. Communications asks `flightMissionRuntime` for the next cue,
+The shared mission registry and Ohio configuration live in `src/missions/`.
+The flight lab, study worker and headless runner load that same registry.
+Communications asks `flightMissionRuntime` for the next cue,
 supplying whether the previous transmission is still occupying the channel.
 Only that lifecycle module advances opening/script cue state. The final opening
 transmission must finish before the weapon gate opens; radio still owns speech,
@@ -476,7 +477,8 @@ through contacts, distress, combat events and lifecycle changes, and compare
 seeded live sessions with and without comms after every tick, including resets.
 
 
-`experiments/flight-session.js` owns the lab world fixture and mutable sortie,
+`src/flight/` houses the shared session, input controls and communications.
+`src/flight/flight-session.js` owns the lab world fixture and mutable sortie,
 combat and gun state. `reset(config)` replaces those three states and optionally
 spawns combat; it retains the world, body size and elapsed clock. `setCombat`
 replaces only combat, preserving the toggle's existing delayed-spawn behavior.
@@ -553,7 +555,7 @@ fresh session references and presentation/input values each frame; it does not
 retain sortie references or control simulation. Both ordinary scripts load before
 `flight.js`; the existing radar and target-camera modules remain subordinate.
 
-`experiments/flight-controls.js` mounts keyboard, pointer-lock, mouse and gamepad
+`src/flight/flight-controls.js` mounts keyboard, pointer-lock, mouse and gamepad
 input. Flight lab and mission pages mount this same adapter and composition root.
 Input mode, mouse sensitivity, and preferred device ID persist across pages in
 localStorage, alongside per-device bindings, steering preset and rumble. Device

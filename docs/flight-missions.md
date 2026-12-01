@@ -428,9 +428,9 @@ when creating study batches, preserving the authored safety-orange bands. The la
 frozen-camera ABBA comparison, with 20 warm-up and 90 recorded frames per block.
 Its CPU submission/frame median and p95 exclude GPU completion timing.
 
-The flight lab loads `experiments/flight-missions.js` before its consumers, then
+The flight lab loads `src/missions/flight-missions.js` before its consumers, then
 loads ordinary local scripts that register definitions. Ohio is defined in
-`experiments/mission-ohio.js`. No fetch, build step, engine copy or external
+`src/missions/mission-ohio.js`. No fetch, build step, engine copy or external
 runtime dependency is required. Worker/headless entry points load the same files.
 
 `flightMissions.define(id, overrides, parentId)` inherits `default` unless another

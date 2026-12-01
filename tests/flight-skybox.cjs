@@ -9,7 +9,7 @@ const canvas={dataset:{},setAttribute(){},getContext:()=>gl};
 class Image{set src(value){this.url=value;requests.push(value);this.width=this.height=1024;pending.push(()=>this.onload());}get src(){return this.url;}}
 const context={window:{Driftworks:{assetUrl:s=>s,sim:{METERS_PER_UNIT:20}},location:{href:"http://localhost:8000/experiments/flight.html",search:"?mission=fleet-evacuation"},fetch:async url=>({ok:true,json:async()=>String(url).includes("catalog")?baked:{version:1,families:{},styles:{}}}),devicePixelRatio:1},document:{createElement:()=>canvas,getElementById:()=>null},Image,Float32Array,Uint8Array,URL,URLSearchParams,performance,console};
 const D=context.window.Driftworks;
-for(const f of ["experiments/flight-missions.js","experiments/ellis-optics.js","src/sky-lighting.js","src/impact-cues.js","experiments/skybox.js"])vm.runInNewContext(fs.readFileSync(f,"utf8"),context,{filename:f});
+for(const f of ["src/missions/flight-missions.js","experiments/ellis-optics.js","src/sky-lighting.js","src/impact-cues.js","experiments/skybox.js"])vm.runInNewContext(fs.readFileSync(f,"utf8"),context,{filename:f});
 const host={clientWidth:800,clientHeight:600,prepend(){}},pose={eye:[1,2,3],right:[1,0,0],up:[0,0,1],back:[0,-1,0]};
 async function flush(){await new Promise(setImmediate);pending.splice(0).forEach(f=>f());await new Promise(setImmediate);}
 (async()=>{

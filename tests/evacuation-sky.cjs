@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('experiments/refueling-depot.html','utf8'),context={window:{Driftworks:{}}};
-vm.runInNewContext(fs.readFileSync('experiments/flight-missions.js','utf8'),context);
+vm.runInNewContext(fs.readFileSync('src/missions/flight-missions.js','utf8'),context);
 const mission=context.window.Driftworks.flightMissions.resolve('evacuation');
 assert.equal(mission.sky.cubeStages,'planet-hero-orbital-v2/animation-cube-v1/');assert.equal(mission.sky.cubeFaces.length,6);assert.equal(mission.sky.bakedImpact,true);
 assert.ok(html.includes("location.pathname+'?mission=evacuation'"));assert.ok(!html.includes('planet-impact.js'));assert.ok(!html.includes('DW.planetImpact'));assert.ok(!html.includes('setPlanetImage'));

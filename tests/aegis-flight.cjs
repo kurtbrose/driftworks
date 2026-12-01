@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),cp=require('node:child_process');
 const root=path.join(__dirname,'..'),DW={sim:{METERS_PER_UNIT:10000/600}},ctx=vm.createContext({window:{Driftworks:DW},Float32Array,Map,Math,console});
 cp.execFileSync(process.execPath,[path.join(root,'tools/bake-aegis-flight.cjs'),'--check'],{stdio:'pipe'});
-for(const file of ['experiments/retail-profiles.js','experiments/flight-model.js','experiments/retail-weapons.js','experiments/guns.js','experiments/flight-missions.js','experiments/mission-ohio.js','src/flight-collision.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'src/flight-sim.js', 'src/ship-catalog.js','src/ship-assets.js','src/ship-render.js','assets/ships/aegis-kit/flight-rig.js','src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
+for(const file of ['experiments/retail-profiles.js','experiments/flight-model.js','experiments/retail-weapons.js','experiments/guns.js','src/missions/flight-missions.js','src/missions/mission-ohio.js','src/flight-collision.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'src/flight-sim.js', 'src/ship-catalog.js','src/ship-assets.js','src/ship-render.js','assets/ships/aegis-kit/flight-rig.js','src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
 const U=DW.sim.METERS_PER_UNIT;
 function position(x,y,z){return [x/U,y/U,1200+z/U];}
 function fixture(targetZ=250){
@@ -216,7 +216,7 @@ const cappedLaunches=bayRig.telemetry().launches;bayView.combat.enabled=false;fo
 bayView.combat.enabled=true;firstLaunch.hp=0;for(let i=0;i<240;i++)bayRig.step(1/60,bayView);assert.equal(bayRig.telemetry().launches,cappedLaunches+1,'lost wingman gets a replacement');
 const bayPause=bayRig.telemetry();bayRig.step(0,bayView);assert.deepEqual(bayRig.telemetry(),bayPause);
 // Use the real training loop to hold a launched ship straight until clear, then hand off to AI.
-vm.runInContext(fs.readFileSync(path.join(root,'experiments/flight-missions.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'src/missions/flight-missions.js'),'utf8'),ctx);
 const launchCombat=DW.flightSim.create('furball');launchCombat.wave=1;launchCombat.hangarSupport=true;launchCombat.enabled=true;DW.flightSim.bindPlayer(launchCombat,bayView.state);
 firstLaunch.hp=firstLaunch.maxHp;firstLaunch.pose.eye=position(cx,0,cz);firstLaunch.pose.velocity=[0,-60,0];firstLaunch.hangarLaunch={remaining:2.2};firstLaunch.fire=false;
 const passive=DW.flightSim.createCraft('passive',DW.arcade.create(0),'enemy');passive.pose.eye=position(10000,0,200);passive.controller='input';

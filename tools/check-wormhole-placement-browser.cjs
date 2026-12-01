@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.DRIFTWORKS_BROWSER_MODULES||process.cwd()]}));
 const root=path.resolve(__dirname,'..'),scratch=path.join(root,'.scratch/wormhole-placement'),output=path.join(root,'output/wormhole-placement');
 fs.mkdirSync(scratch,{recursive:true});fs.mkdirSync(output,{recursive:true});
-const scripts=[...new Set(require('./script-manifest.cjs').files('threeTests').concat(['src/asset-versions.js','experiments/flight-missions.js','experiments/ellis-optics.js','experiments/thin-shell-optics.js','experiments/ellis-renderer.js','src/sky-lighting.js','src/sky-system.js','src/impact-cues.js','experiments/skybox.js']))];
+const scripts=[...new Set(require('./script-manifest.cjs').files('threeTests').concat(['src/asset-versions.js','src/missions/flight-missions.js','experiments/ellis-optics.js','experiments/thin-shell-optics.js','experiments/ellis-renderer.js','src/sky-lighting.js','src/sky-system.js','src/impact-cues.js','experiments/skybox.js']))];
 const html=`<!doctype html><base href="/experiments/"><style>html,body{margin:0;background:black}#view{width:640px;height:480px}</style><div id="view"></div><script>window.DRIFTWORKS_TEST_MODE=true;</script>${scripts.map(f=>`<script src="../../${f}"></script>`).join('\n')}`;
 fs.writeFileSync(path.join(scratch,'browser.html'),html);
 (async()=>{

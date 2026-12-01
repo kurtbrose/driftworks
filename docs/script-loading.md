@@ -40,7 +40,7 @@ describe every script loaded anywhere in the repository.
    another module during initialization.
 2. Run `npm run refresh:assets`. It updates the marked script blocks, the worker
    array, and asset versions. Commit the generated files with the manifest.
-3. Run focused checks for the affected consumers, then `npm run check`.
+3. Run `npm run check:scripts` and focused checks for the affected consumers.
 
 Do not manually edit inside `script-manifest` comment markers. Inline page setup
 and the asset-version helper remain outside the generated HTML block. Module

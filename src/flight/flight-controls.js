@@ -1,9 +1,9 @@
 (function () {
     'use strict';
-    /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
-    /** @typedef {import('./types').ControlActions} ControlActions */
-    /** @typedef {import('./types').ControlEnvironment} ControlEnvironment */
-    /** @typedef {import('./types').Mapping} Mapping */
+    /** @typedef {import('../types').DriftworksNamespace} DriftworksNamespace */
+    /** @typedef {import('../../experiments/types').ControlActions} ControlActions */
+    /** @typedef {import('../../experiments/types').ControlEnvironment} ControlEnvironment */
+    /** @typedef {import('../../experiments/types').Mapping} Mapping */
     var DW = /** @type {Required<DriftworksNamespace>} */ (window.Driftworks);
     /** Shared UI component: flight pages need no touch-specific markup.
      * @param {Document} document @param {HTMLSelectElement} inputMode */

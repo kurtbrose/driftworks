@@ -11,7 +11,7 @@ const groups = {
   session: ['src/population.js', 'src/session.js', 'src/tactical/camera.js', 'src/wormholes.js'],
   audio: ['src/engine-audio.js', 'src/audio-mixer.js', 'src/ohio-soundtrack.js', 'src/audio.js', 'src/hud.js'],
   meshes: ['src/mesh-builder.js', 'src/mining-rig.js'],
-  missions: ['experiments/flight-missions.js', 'experiments/mission-ohio.js'],
+  missions: ['src/missions/flight-missions.js', 'src/missions/mission-ohio.js'],
   fleet: [
     'assets/ships/quaternius-ultimate-spaceships/meshes.js',
     'assets/ships/concept-trio/meshes.js', 'assets/ships/ohio-vehicles/meshes.js',
@@ -26,12 +26,12 @@ const groups = {
   flightView: [
     'experiments/flight-vr.js',
     'experiments/convoy-scenery.js', 'experiments/freighter-flight.js', 'experiments/combat-shields.js', 'experiments/flight-shields.js', 'experiments/shield-pixel-diff.js', 'experiments/flight-presentation.js', 'experiments/flight-diagnostics.js',
-    'experiments/flight-controls.js', 'experiments/flight-session.js'
+    'src/flight/flight-controls.js', 'src/flight/flight-session.js'
   ]
 };
 
 const profiles = {
-  habCity: {entries: ['src/asset-versions.js', {imports:{three:'vendor/three/build/three.module.js'}}, 'experiments/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-system.js', 'src/impact-cues.js', 'src/sky-lighting.js', 'experiments/skybox.js', 'src/hab-camera.js', 'src/hab-city-sim.js', 'experiments/habitat-nation.js', 'src/hab-city-social.js', {src:'experiments/hab-city.js',type:'module'}]},
+  habCity: {entries: ['src/asset-versions.js', {imports:{three:'vendor/three/build/three.module.js'}}, 'src/missions/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-system.js', 'src/impact-cues.js', 'src/sky-lighting.js', 'experiments/skybox.js', 'src/hab-camera.js', 'src/hab-city-sim.js', 'experiments/habitat-nation.js', 'src/hab-city-social.js', {src:'experiments/hab-city.js',type:'module'}]},
   hullImpact: {entries: [
     'src/asset-versions.js', '@simulation', 'vendor/three/build/three.global.js',
     'src/asteroid-art.js', 'src/wormholes.js', 'src/scene3d.js',
@@ -43,7 +43,7 @@ const profiles = {
     'src/asset-versions.js', 'vendor/three/build/three.global.js', 'src/asteroid-art.js', 'src/wormholes.js', 'src/scene3d.js',
     'assets/ships/quaternius-ultimate-spaceships/meshes.js', 'assets/ships/concept-trio/meshes.js',
     'src/ship-catalog.js', 'src/ship-assets.js', 'src/ship-render.js', 'src/aegis-visual.js',
-    'experiments/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-effects.js',
+    'src/missions/flight-missions.js', 'experiments/ellis-optics.js', 'src/sky-effects.js',
     'src/sky-lighting.js', 'src/impact-cues.js', 'experiments/skybox.js',
     {src:'studies/object-viewer.js',type:'module'}
   ]},
@@ -67,7 +67,7 @@ const profiles = {
     'experiments/retail-profiles.js', '@missions', 'experiments/retail-weapons.js',
     'experiments/ellis-optics.js', 'experiments/thin-shell-optics.js', 'experiments/flight-hyperbolic.js', 'experiments/guns.js', '@flightRuntime',
     'experiments/flight-model.js', '@fleet', '@dialogue', 'experiments/evacuation-mission.js',
-    'experiments/flight-comms.js', 'experiments/flight-session.js', '@flightAi', 'experiments/flight-study.js'
+    'src/flight/flight-comms.js', 'src/flight/flight-session.js', '@flightAi', 'experiments/flight-study.js'
   ]},
   sharedTests: {entries: [
     'src/asset-versions.js', '@simulation', 'src/asteroid-art.js', '@session', '@audio',
@@ -77,7 +77,7 @@ const profiles = {
     'experiments/retail-weapons.js', 'experiments/flight-hyperbolic.js', 'experiments/guns.js', '@flightRuntime',
     'experiments/performance.js', 'experiments/input.js', 'experiments/flight-model.js',
     'experiments/radar.js', '@fleet', 'experiments/target-camera.js', '@dialogue',
-    'experiments/evacuation-mission.js', 'experiments/flight-comms.js', 'experiments/flight-radio.js',
+    'experiments/evacuation-mission.js', 'src/flight/flight-comms.js', 'experiments/flight-radio.js',
     '@flightView', 'experiments/flight-hud.js', '@flightAi', 'experiments/flight-watch.js',
     'experiments/flight-study.js', 'tests/shared-harness.js', 'tests/shared/fixtures.js',
     'tests/shared/simulation.js', 'tests/shared/flight.js', 'tests/shared/rendering.js', 'tests/shared/assets.js', 'tests/shared/artwork.js', 'tests/shared/audio.js', 'tests/shared/tooling.js',
@@ -108,7 +108,7 @@ const profiles = {
     'experiments/input.js', '@flightRuntime', 'experiments/performance.js',
     '@fleet', '@dialogue', 'experiments/evacuation-mission.js',
     {src: 'experiments/evacuation-scenery.js', type: 'module'},
-    'experiments/flight-comms.js', 'experiments/comms-display.js', 'experiments/face-blend.js',
+    'src/flight/flight-comms.js', 'experiments/comms-display.js', 'experiments/face-blend.js',
     'experiments/flight-portraits.js', 'experiments/flight-radio.js', 'experiments/target-camera.js',
     'experiments/flight-scenery.js', '@flightView', 'experiments/gpu-ui.js', 'experiments/flight-hud.js',
     {imports: {three: 'vendor/three/build/three.module.js'}},
@@ -120,13 +120,14 @@ const profiles = {
 
 // Required load-time boundaries. Optional renderer resources stay profile-owned.
 const dependencies = {
+  'src/missions/mission-ohio.js': ['src/missions/flight-missions.js'],
   'src/freighter-sim.js': ['src/fleet-guidance.js', 'src/freighter-physics.js', 'src/freighter-geometry.js'],
   'experiments/freighter-flight.js': ['experiments/convoy-scenery.js', 'src/freighter-sim.js'],
   'src/flight-collision.js': ['src/sim.js'],
   'src/flight-combat.js': ['src/flight-collision.js'],
   'src/flight-missiles.js': ['src/flight-combat.js', 'experiments/retail-missiles.js'],
   'src/convoy-mission.js': ['src/fleet-guidance.js', 'src/convoy-battle.js'],
-  'src/flight-sim.js': ['src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js'],
+  'src/flight-sim.js': ['src/missions/flight-missions.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js'],
   'src/sim.js': ['src/propulsion.js', 'src/combat.js', 'src/logistics.js', 'src/formations.js'],
   'src/asteroid-terrain.js': ['src/sim.js', 'src/asteroid-art.js', 'src/mining-rig.js'],
   'src/scene3d.js': ['src/asteroid-art.js', 'src/wormholes.js'],
@@ -143,10 +144,10 @@ const dependencies = {
   'experiments/ship-packs.js': ['src/ship-catalog.js', 'src/ship-hulls.js', 'src/ship-assets.js', 'src/ship-render.js', 'assets/ships/quaternius-ultimate-spaceships/meshes.js', 'assets/ships/concept-trio/meshes.js'],
   'experiments/convoy-scenery.js': ['src/ship-render.js'],
   'experiments/flight-scenery.js': ['src/roadside-layout.js'],
-  'experiments/flight-session.js': ['src/roadside-layout.js','src/sim.js', 'experiments/flight-model.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'experiments/retail-missiles.js', 'src/flight-missiles.js', 'src/flight-sim.js', 'experiments/flight-comms.js'],
+  'src/flight/flight-session.js': ['src/roadside-layout.js','src/sim.js', 'experiments/flight-model.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'experiments/retail-missiles.js', 'src/flight-missiles.js', 'src/flight-sim.js', 'src/flight/flight-comms.js'],
   'experiments/aegis-flight.js': ['src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js'],
   'experiments/hyperbolic-battle.js': ['experiments/flight-hyperbolic.js', 'src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js'],
-    'experiments/hyperbolic-flyby.js': ['experiments/flight-hyperbolic.js', 'experiments/flight-session.js', 'experiments/flight-presentation.js'],
+    'experiments/hyperbolic-flyby.js': ['experiments/flight-hyperbolic.js', 'src/flight/flight-session.js', 'experiments/flight-presentation.js'],
   'experiments/flight-duel.js': ['experiments/flight-ai.js'],
   'experiments/flight-study.js': ['experiments/flight-duel.js']
 };

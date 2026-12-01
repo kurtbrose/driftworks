@@ -1,6 +1,6 @@
 (function(){
     'use strict';
-    var DW=/** @type {Required<import('../src/types').DriftworksNamespace>} */(window.Driftworks);
+    var DW=/** @type {Required<import('../types').DriftworksNamespace>} */(window.Driftworks);
     /** @type {Record<string, string[]>} */
     var calls = {
     "support": [

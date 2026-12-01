@@ -1,7 +1,7 @@
 (function(){
     'use strict';
-    var DW=/** @type {Required<import('../src/types').DriftworksNamespace>} */(window.Driftworks);
-    /** @typedef {import('./types').FlightMission} Mission */
+    var DW=/** @type {Required<import('../types').DriftworksNamespace>} */(window.Driftworks);
+    /** @typedef {import('../../experiments/types').FlightMission} Mission */
     /** @typedef {{[key:string]:unknown}} Data */
     /** @param {unknown} value @returns {value is unknown[]} */
     function isList(value){return Array.isArray(value);}
@@ -25,7 +25,7 @@
     /** @param {unknown} value */
     function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}}
     /** @type {Record<string,Mission>} */var definitions=Object.create(null);
-    /** @param {string} id @param {import('./types').MissionOverrides} overrides @param {string} [parent] */
+    /** @param {string} id @param {import('../../experiments/types').MissionOverrides} overrides @param {string} [parent] */
     function define(id,overrides,parent){
         if(!/^[a-z][a-z0-9-]*$/.test(id)||definitions[id])throw new Error('Invalid or duplicate mission ID: '+id);
         if(parent&&!definitions[parent])throw new Error('Unknown parent mission: '+parent);
@@ -54,7 +54,7 @@
     define('battle',{title:'Battle background / Driftworks',heading:'DRIFTWORKS / BATTLE PROTOTYPE',subtitle:'CAPITAL ENGAGEMENT / SQUADRON ZONE DEFENSE',encounter:{count:30,immediate:true}},'furball');
     define('weapons-sandbox',{combatSandbox:true,emptySpace:true,title:'Weapons sandbox / Driftworks',heading:'DRIFTWORKS / WEAPONS SANDBOX',subtitle:'INVULNERABLE CAPITALS + FIGHTERS',hint:'Two capitals exchange fire while fighters dogfight between them. All ships are invulnerable. Fly normally; F3 opens projectile experiments.',encounter:{count:24}},'battle');
     /** Frozen fictional system in planet-centered km; all moon centers share one plane.
-     * @param {boolean} nearMoon @returns {import('./types').JadeSystem} */
+     * @param {boolean} nearMoon @returns {import('../../experiments/types').JadeSystem} */
     function jadeSystem(nearMoon){
         var tilt=25*Math.PI/180,e1=[-Math.cos(tilt),0,Math.sin(tilt)],normal=[Math.sin(tilt),0,Math.cos(tilt)];
         var moons=[{name:'Cinder',diameterKm:3620,orbitKm:390000,phaseDeg:110},

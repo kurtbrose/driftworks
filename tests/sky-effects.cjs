@@ -35,7 +35,7 @@ for(const pitch of [30,35]){
 console.log('PASS source coverage: distant/hero suns, placement-derived landmark suns, hidden sources and angular scaling');
 
 const missions={window:{Driftworks:{}}};vm.createContext(missions);
-for(const file of ['flight-missions.js','mission-ohio.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../experiments',file),'utf8'),missions);
+for(const file of ['src/missions/flight-missions.js','src/missions/mission-ohio.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),missions);
 for(const id of ['ohio','planet-hero','planet-hero-80','planet-hero-140','planet-impact-baked','planet-impact-watch']){
  const mission=missions.window.Driftworks.flightMissions.resolve(id);
  const sources=api.fromFeatures(mission.sky.features,catalog.assets);

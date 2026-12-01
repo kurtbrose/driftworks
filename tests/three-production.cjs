@@ -280,7 +280,7 @@ for(const t of [2.99,3.01,4.49,4.51,14.99,15.01,16.49,16.51]){
 console.log('PASS Ellis pursuit rendering: intact single hull before/after both leader and follower crossings');
 
 // Exercise the actual seven-material capital asset and its real patrol crossing.
-for(const file of ['experiments/retail-profiles.js','experiments/flight-model.js','experiments/retail-weapons.js','experiments/guns.js','experiments/flight-missions.js','experiments/mission-ohio.js','src/flight-collision.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'src/flight-sim.js', 'assets/ships/aegis-kit/flight-rig.js','src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
+for(const file of ['experiments/retail-profiles.js','experiments/flight-model.js','experiments/retail-weapons.js','experiments/guns.js','src/missions/flight-missions.js','src/missions/mission-ohio.js','src/flight-collision.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'src/flight-sim.js', 'assets/ships/aegis-kit/flight-rig.js','src/aegis-sim.js', 'src/aegis-visual.js', 'src/aegis-battle.js', 'experiments/aegis-flight.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 for(const geometry of ['full','objects'])for(const observerSide of [0,1])for(const stretching of [false,true])for(const returning of [false,true]){
  viewer.setStudyBridge(false);context.location.search='?mission=ellis&bridgeGeometry='+geometry+(stretching?'&bridgeShips=warped':'');viewer.setStudyBridge(true);
  const capital=DW.aegisFlight.createEllisPatrol();let clock=0,previousFrame,previousTime,previousPoints;
@@ -457,7 +457,7 @@ for(const range of [66,101,150,220])for(const side of [0,1]){
 console.log('PASS Ellis HUD/image agreement: 66/101/150/220 m, both charts, rigid and stretched ship origins');
 
 // Thin shell defaults to finite-source object rendering: no Ellis depth marcher.
-for(const file of ['flight-missions.js','thin-shell-optics.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../experiments',file),'utf8'),context);
+for(const file of ['src/missions/flight-missions.js','experiments/thin-shell-optics.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
 viewer.setStudyBridge(false);context.location.search='?mission=thin-shell';viewer.setStudyBridge(true);viewer.setStudyShipStretching(false);
 viewer.setStudyEffects([]);viewer.setStudyExplosions([]);
 for(const region of [0,1]){

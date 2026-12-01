@@ -138,9 +138,10 @@ approved from a few spot checks.
 
 | Change | Inspect first |
 | --- | --- |
-| Flight session and browser orchestration | `experiments/flight.js`; `docs/flight-architecture.md` |
+| Flight session and browser orchestration | `src/flight/flight-session.js`, `experiments/flight.js`; `docs/flight-architecture.md` |
+| Mission presets and Ohio content | `src/missions/flight-missions.js`, `src/missions/mission-ohio.js`; `docs/flight-missions.md` |
 | 3D scene, camera and rendering | `src/scene3d.js`, `src/model-viewer.js`; `docs/rendering-reference.md` |
-| Flight presentation, HUD and input | `experiments/flight-presentation.js`, `experiments/flight-hud.js`, `experiments/flight-controls.js`; `docs/flight-presentation.md` |
+| Flight presentation, HUD and input | `experiments/flight-presentation.js`, `experiments/flight-hud.js`, `src/flight/flight-controls.js`; `docs/flight-presentation.md` |
 | Flight projectiles and weapon appearance | `experiments/guns.js`, `experiments/retail-weapons.js`, effect materials in `src/scene3d.js`; `docs/flight-artwork.md` |
 | Flight collision, combat and stepping | `src/flight-collision.js`, `src/flight-combat.js`, `src/flight-sim.js`; opponent policies in `src/flight-opponent.js`, mission gates in `src/flight-mission-runtime.js` |
 | Flight ship catalog/art/hulls | `src/ship-catalog.js`, `src/ship-render.js`, `src/ship-assets.js`, `src/ship-hulls.js`; legacy facade in `experiments/ship-packs.js` |

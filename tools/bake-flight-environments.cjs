@@ -23,7 +23,7 @@ const catalog = { version: 1, size: 1024, styles: Array.from({ length: 13 }, (_,
 fs.mkdirSync(scratch, { recursive: true });
 fs.mkdirSync(assets, { recursive: true });
 fs.mkdirSync(path.join(assets, "recipes"), { recursive: true });
-const scripts = ["src/asset-versions.js", "experiments/flight-missions.js", "experiments/mission-ohio.js", "experiments/ellis-optics.js", "experiments/thin-shell-optics.js", "src/sky-lighting.js", "src/sky-system.js", "src/impact-cues.js", "tools/skybox-source.js"];
+const scripts = ["src/asset-versions.js", "src/missions/flight-missions.js", "src/missions/mission-ohio.js", "experiments/ellis-optics.js", "experiments/thin-shell-optics.js", "src/sky-lighting.js", "src/sky-system.js", "src/impact-cues.js", "tools/skybox-source.js"];
 fs.writeFileSync(path.join(scratch, "bake.html"), `<!doctype html><base href="/experiments/"><style>html,body{margin:0;background:black}#view{width:1024px;height:1024px}</style><div id="view"></div>${scripts.map(s => `<script src="../${s}"></script>`).join("\n")}<script type="module">import * as weather from "./gas-giant-weather.js";Driftworks.gasGiantWeather=weather;window.bakeModulesReady=true;</script>`);
 (async () => { const browser = await chromium.launch({ channel:process.env.DRIFTWORKS_BROWSER_CHANNEL||(process.platform==="win32"?"chrome":undefined),headless:true }); try {
     for (const recipe of recipes) {

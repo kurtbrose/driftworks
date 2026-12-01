@@ -17,7 +17,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   box.URL=URL; box.document.baseURI='http://localhost:8000/experiments/flight.html';
   box.document.currentScript={getAttribute:()=> '../src/asset-versions.js'};
   vm.runInContext(fs.readFileSync('src/asset-versions.js','utf8'),box);
-  for(const file of ['experiments/mumble.js','experiments/comms-display.js','experiments/face-blend.js','experiments/flight-missions.js','experiments/mission-ohio.js','experiments/flight-portraits.js'])vm.runInContext(fs.readFileSync(file,'utf8'),box);
+  for(const file of ['experiments/mumble.js','experiments/comms-display.js','experiments/face-blend.js','src/missions/flight-missions.js','src/missions/mission-ohio.js','experiments/flight-portraits.js'])vm.runInContext(fs.readFileSync(file,'utf8'),box);
   const DW=window.Driftworks,api=DW.flightPortraits;
   for(let i=0;i<6;i++)assert.equal(api.slot({civilianPortraitIndex:i,portraitIndex:0}),17+i);
   for(let i=0;i<6;i++)assert.equal(api.slot({runwayPortraitIndex:i,portraitIndex:0}),23+i);

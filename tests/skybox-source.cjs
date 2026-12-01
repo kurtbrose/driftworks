@@ -26,8 +26,8 @@ const context = {window: {Driftworks: {}, devicePixelRatio: 2, localStorage: {ge
 context.URL=URL; context.document.baseURI='http://localhost:8000/experiments/flight.html';
 context.document.currentScript={getAttribute:()=> '../src/asset-versions.js'};
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../src/asset-versions.js'), 'utf8'), context);
-vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/flight-missions.js'),'utf8'),context);
-vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/mission-ohio.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/flight-missions.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/mission-ohio.js'),'utf8'),context);
 vm.runInNewContext(['src/sky-lighting.js','src/sky-system.js','src/impact-cues.js','tools/skybox-source.js'].map(file=>fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8')).join('\n'), context);
 const sky = context.window.Driftworks.flightSkybox.create({clientWidth: 800, clientHeight: 600, prepend() {}},{preserveDrawingBuffer:true,styleControls:true});
 assert.equal(skyContextOptions.preserveDrawingBuffer,true,'XR sky sampling must retain the completed WebGL image');
@@ -73,8 +73,8 @@ async function testHeroComposition() {
   context.window.localStorage.getItem=()=>null;
   const imageUrls=[];
   context.Image=class {set src(value){imageUrls.push(value);queueMicrotask(()=>this.onload());}};
-  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/flight-missions.js'),'utf8'),context);
-  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/mission-ohio.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/flight-missions.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/mission-ohio.js'),'utf8'),context);
   vm.runInNewContext(skyRuntimeSource,context);
   selector.children.length=0;
   const api=context.window.Driftworks.flightSkybox;
@@ -124,8 +124,8 @@ async function testOhioSky() {
     document:{...context.document,createElement:name=>name==='canvas'?ohioCanvas:{}},
     Image:class {set src(value){images.push(value);queueMicrotask(()=>this.onload&&this.onload());}}};
   vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/asset-versions.js'),'utf8'),ohioContext);
-  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/flight-missions.js'),'utf8'),ohioContext);
-  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../experiments/mission-ohio.js'),'utf8'),ohioContext);
+  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/flight-missions.js'),'utf8'),ohioContext);
+  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../src/missions/mission-ohio.js'),'utf8'),ohioContext);
   vm.runInNewContext(skyRuntimeSource,ohioContext);
   const renderer=ohioContext.window.Driftworks.flightSkybox.create({clientWidth:800,clientHeight:600,prepend(){}});
   renderer.render(pose,1,false);
@@ -185,7 +185,7 @@ console.log('PASS sky lighting assets: source hash, finite diffuse SH and power-
 const gridControl={checked:true};
 const latticeContext={window:{Driftworks:{assetUrl:context.window.Driftworks.assetUrl,sim:{METERS_PER_UNIT:60}},devicePixelRatio:2,localStorage:{getItem:()=>null},location:{search:'?mission=ellis'}},document:{...context.document,getElementById:id=>id==='bridge-grid'?gridControl:null},Image:class{},Float32Array,URL,URLSearchParams,location:{search:'?mission=ellis'}};
 gl.getExtension=()=>({});
-for(const file of ['flight-missions.js','mission-ohio.js','ellis-optics.js','skybox.js'])vm.runInNewContext(file==='skybox.js'?skyRuntimeSource:fs.readFileSync(pathLighting.join(__dirname,'../experiments',file),'utf8'),latticeContext);
+for(const file of ['src/missions/flight-missions.js','src/missions/mission-ohio.js','experiments/ellis-optics.js','experiments/skybox.js'])vm.runInNewContext(file==='experiments/skybox.js'?skyRuntimeSource:fs.readFileSync(pathLighting.join(__dirname,'..',file),'utf8'),latticeContext);
 const latticeSky=latticeContext.window.Driftworks.flightSkybox.create({clientWidth:800,clientHeight:600,prepend(){}});
 const latticePose={...pose,eye:[0,-40,1550/60],region:0};latticeSky.render(latticePose,1,false);
 assert.equal(values.bridgeGrid,1);assert(values.bridgeGridPixel>0);
@@ -309,7 +309,7 @@ console.log('PASS native XR sky: shared context, explicit eye viewport, asymmetr
 for(const query of ['?mission=thin-shell','?mission=thin-shell&bridgeSky=ellis']){
  const hybrid=query.includes('bridgeSky=ellis');
  const scope={...latticeContext,window:{...latticeContext.window,Driftworks:{...latticeContext.window.Driftworks},location:{search:query}},location:{search:query}};
- for(const file of ['flight-missions.js','thin-shell-optics.js','skybox.js'])vm.runInNewContext(file==='skybox.js'?skyRuntimeSource:fs.readFileSync(pathLighting.join(__dirname,'../experiments',file),'utf8'),scope);
+ for(const file of ['src/missions/flight-missions.js','experiments/thin-shell-optics.js','experiments/skybox.js'])vm.runInNewContext(file==='experiments/skybox.js'?skyRuntimeSource:fs.readFileSync(pathLighting.join(__dirname,'..',file),'utf8'),scope);
  const start=shaders.length,renderer=scope.window.Driftworks.flightSkybox.create({clientWidth:800,clientHeight:600,prepend(){}});
  for(const region of [0,1]){
   renderer.render({...latticePose,region},1,false);
