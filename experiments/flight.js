@@ -159,13 +159,14 @@
             asteroidScenery = createOhioScenery(activeMission.scenery, {
                 units: DW.sim.METERS_PER_UNIT,
                 meshBuilder: DW.meshBuilder,
-                loadSignImage: function (path) {
+                loadImage: function (path) {
                     var image = new Image();
                     image.src = assetUrl(path);
                     return image;
                 },
                 surfaceFrame: DW.scene3d.surfaceFrame,
-                createRoadside: DW.flightScenery.create
+                describeRoadside: DW.roadsideLayout.describe,
+                resolveAsset: assetUrl
             });
         } catch (error) {
             get('status').textContent = 'Ohio scenery could not load: ' + String(error);

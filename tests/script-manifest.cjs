@@ -23,8 +23,12 @@ assert.throws(() => manifest.files('unknown'), /Unknown script profile/);
 const flightMaps = manifest.resolve('flight').filter(script => script.imports);
 assert.equal(flightMaps.length, 1);
 const ohioModule = 'src/missions/ohio-scenery.js';
+const roadsideModule = 'src/flight/roadside-scenery.js';
 assert.equal(flightMaps[0].imports['driftworks/ohio-scenery'], ohioModule);
-for (const profile of ['headless', 'studyWorker']) assert.ok(!manifest.files(profile).includes(ohioModule));
+assert.equal(flightMaps[0].imports['./' + roadsideModule], roadsideModule);
+for (const profile of ['headless', 'studyWorker']) {
+  assert.ok(manifest.files(profile).every(file => file !== ohioModule && file !== roadsideModule));
+}
 const flightScripts = manifest.resolve('flight').map(script => script.src);
 assert.ok(!flightScripts.includes(ohioModule), 'Ohio loads scenery on demand through the import map');
 assert.ok(flightScripts.includes('experiments/gpu-ui.js'));
@@ -102,6 +106,17 @@ try {
   for (const surface of surfaces) {
     if (!surface.worker && surface.profile !== 'tactical') assert.ok(read(surface.file).includes('window.DRIFTWORKS_TEST_MODE=true;'));
   }
+
+  const flightImports = () => JSON.parse(read('experiments/flight.html').match(/<script type="importmap">(.*?)<\/script>/)[1]).imports;
+  const initialImports = flightImports();
+  const roadsideKey = '../' + roadsideModule;
+  assert.match(initialImports[roadsideKey], /^\.\.\/src\/flight\/roadside-scenery\.js\?v=[0-9a-f]{12}$/);
+  write(roadsideModule, '// changed loader\n');
+  assert.equal(sync(root), 0);
+  assert.equal(refresh(root, true), 0);
+  const updatedImports = flightImports();
+  assert.notEqual(updatedImports[roadsideKey], initialImports[roadsideKey]);
+  assert.equal(updatedImports['driftworks/ohio-scenery'], initialImports['driftworks/ohio-scenery']);
 
   write('rts.html', read('rts.html').replace(/<script src="src\/propulsion[^\n]+\n/, ''));
   assert.equal(sync(root, true), 1, 'Missing generated dependency fails the check');

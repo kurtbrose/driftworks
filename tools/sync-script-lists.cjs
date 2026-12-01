@@ -24,6 +24,11 @@ const surfaces = [
 
 function render(root, surface) {
   const relative = src => path.posix.relative(path.posix.dirname(surface.file), src);
+  const importKey = name => {
+    if (!name.startsWith('./')) return name;
+    const key = relative(name.slice(2));
+    return key.startsWith('../') ? key : './' + key;
+  };
   if (surface.worker) {
     return '/* script-manifest:' + surface.profile + ' */\n    var files=' +
       JSON.stringify(manifest.files(surface.profile).map(relative)) + ';\n    /* /script-manifest */';
@@ -31,7 +36,7 @@ function render(root, surface) {
   const url = src => relative(src) + '?v=' + hash(fs.readFileSync(path.join(root, src)));
   const lines = manifest.resolve(surface.profile).filter(script => script.src !== 'src/asset-versions.js').map(script => {
     if (script.imports) {
-      const imports = Object.fromEntries(Object.entries(script.imports).map(([name, src]) => [name, url(src)]));
+      const imports = Object.fromEntries(Object.entries(script.imports).map(([name, src]) => [importKey(name), url(src)]));
       return '<script type="importmap">' + JSON.stringify({imports}) + '</script>';
     }
     return '<script' + (script.type ? ' type="' + script.type + '"' : '') + ' src="' + url(script.src) + '"></script>';
@@ -49,7 +54,7 @@ function validatePage(html, surface) {
     }
     if (/\btype=["']importmap["']/.test(match[1])) {
       const data = JSON.parse(match[2]);
-      return [{imports: Object.fromEntries(Object.entries(data.imports).map(([name, src]) => [name, local(src)]))}];
+      return [{imports: Object.fromEntries(Object.entries(data.imports).map(([name, src]) => [/^\.\.?\//.test(name) ? './' + local(name) : name, local(src)]))}];
     }
     return [];
   });

@@ -48,7 +48,10 @@ scripts and the flight import map are explicit profile entries. Node and classic
 worker loaders reject profiles containing either. The flight page uses
 `import('driftworks/ohio-scenery')` when Ohio is selected. The flight import map
 resolves that name to the local, versioned ES module file. The static gameplay
-package includes files referenced by import maps.
+package includes files referenced by import maps. A manifest import key starting
+with `./` names a repository-relative module URL. The generator makes the key
+relative to the consuming page and versions its target URL. This lets Ohio use
+a plain relative import for the shared roadside loader in browsers and Node.
 `src/ship-art.js` must follow
 simulation and asteroid geology and precede `src/game.js`; this is checked as a
 required dependency. `src/asteroid-terrain.js` follows simulation, geology and

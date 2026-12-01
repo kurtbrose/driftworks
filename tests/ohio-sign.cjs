@@ -27,34 +27,28 @@ async function main() {
     const svg=fs.readFileSync('assets/backgrounds/ohio-highway-sign.svg','utf8');
     for(const text of ['NEXT EXIT','GREATER OHIO','pop. 8,412,000,000'])assert(svg.includes(text));
 
-    const scenery=DW.flightMissions.resolve('ohio').scenery;
-    const roadside={vertices:new Float32Array(3)};
+    const scenery=DW.flightMissions.resolve('ohio').scenery.filter(item=>item.kind==='highway-sign');
     let image, sampledSites=0;
-    services.loadSignImage=function(path){image={src:path};return image;};
+    services.loadImage=function(path){image={src:path};return image;};
     services.surfaceFrame=function(asteroid,direction){
         sampledSites++;
         assert.equal(asteroid.radius,radius);
         assert.equal(direction.join(','),'0,-0.24,1');
         return {point:[0,0,88/radius]};
     };
-    services.createRoadside=function(definition){
-        assert.equal(definition,scenery.find(item=>item.kind==='roadside'));
-        return {render:()=>[roadside]};
-    };
     assert.equal(createOhioScenery(DW.flightMissions.resolve('default').scenery,services)({radius}).length,0);
     assert.equal(image,undefined);
     const render=createOhioScenery(scenery,services);
     const asteroid={radius};
     assert.equal(image.src,scenery.find(item=>item.kind==='highway-sign').asset);
-    assert.equal(render(asteroid)[0],roadside);
+    assert.equal(render(asteroid).length,0);
     image.complete=true;
     image.naturalWidth=512;
     const actors=render(asteroid);
-    assert.equal(actors.length,5);
+    assert.equal(actors.length,4);
     assert.equal(actors[3].texture,image);
-    assert.equal(actors[4],roadside);
     assert.equal(render(asteroid)[3],actors[3]);
     assert.equal(sampledSites,1);
-    console.log('PASS Ohio highway sign: geometry, asset loading, roadside submission and static batch reuse');
+    console.log('PASS Ohio highway sign: geometry, asset loading and static batch reuse');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

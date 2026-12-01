@@ -90,7 +90,7 @@ aside select{max-width:100%}
 <script src="../experiments/ship-packs.js?v=47b193cc205a"></script><script src="../experiments/mumble.js?v=96c5b42f6cc2"></script><script src="../experiments/flight-dialogue.js?v=4a86ef22535a"></script>
 <script src="../experiments/evacuation-mission.js?v=2611bc3f57d1"></script><script type="module" src="../experiments/evacuation-scenery.js?v=e29cd20763e0"></script>
 <script src="../src/flight/flight-comms.js?v=50ff18144319"></script>
-<script src="../experiments/comms-display.js?v=2e3d8d7dcb2f"></script><script src="../experiments/face-blend.js?v=50dea498a8c7"></script><script src="../experiments/flight-portraits.js?v=e889fc189a95"></script><script src="../experiments/flight-radio.js?v=2ebe7c04fe6b"></script><script src="../experiments/target-camera.js?v=832deac65468"></script><script src="../experiments/flight-scenery.js?v=d93adc771986"></script><script>let effectComparisonIndividual=false,effectComparisonMeasuring=false;</script><script>(function () {
+<script src="../experiments/comms-display.js?v=2e3d8d7dcb2f"></script><script src="../experiments/face-blend.js?v=50dea498a8c7"></script><script src="../experiments/flight-portraits.js?v=e889fc189a95"></script><script src="../experiments/flight-radio.js?v=2ebe7c04fe6b"></script><script src="../experiments/target-camera.js?v=832deac65468"></script><script src="../src/roadside-layout.js?v=a64b5dd480ed"></script><script>let effectComparisonIndividual=false,effectComparisonMeasuring=false;</script><script>(function () {
     'use strict';
     /** @typedef {import('../src/types').DriftworksNamespace} DriftworksNamespace */
     /** @typedef {import('./types').ArtCraft} ArtCraft */
@@ -284,7 +284,14 @@ aside select{max-width:100%}
         var bridgeMode=typeof location==='undefined'?'':new URLSearchParams(location.search).get('bridge');
         if(DW.flightMissions.current().sky.wormhole&&scene.setStudyBridge)scene.setStudyBridge(bridgeMode!=='legacy'&&bridgeMode!=='sky');
         var roadsideDefinition=DW.flightMissions.current().scenery.find(function(item){return item.kind==='roadside';});
-        var roadside=roadsideDefinition?DW.flightScenery.create(roadsideDefinition):null;
+        var roadside=null;
+        if(roadsideDefinition)import('../src/flight/roadside-scenery.js').then(function(module){
+            roadside=module.createRoadsideScenery(roadsideDefinition,{
+                units:DW.sim.METERS_PER_UNIT,surfaceFrame:DW.scene3d.surfaceFrame,
+                describeRoadside:DW.roadsideLayout.describe,resolveAsset:assetUrl,
+                loadImage:function(path){var image=new Image();image.src=assetUrl(path);return image;}
+            });
+        }).catch(function(error){console.error('Mission scenery:',error);});
         var signDefinition=DW.flightMissions.current().scenery.find(function(item){return item.kind==='highway-sign';});
         var ohioSign=signDefinition?new Image():null, signRadius=-1, signBatches=/** @type {Batch[]} */([]);
         if(ohioSign&&signDefinition)ohioSign.src=assetUrl(signDefinition.asset);
@@ -440,7 +447,7 @@ aside select{max-width:100%}
 }());
 </script><script src="../experiments/flight-diagnostics.js?v=2542f9bcc6c5"></script><script src="../src/flight/flight-controls.js?v=a7e74fd585e3"></script><script src="../src/flight/flight-session.js?v=97b75b54f7d3"></script><script src="../experiments/gpu-ui.js?v=ad33bb4c6aaa"></script><script src="../src/flight-prediction.js?v=46643f423546"></script>
 <script src="../experiments/flight-hud.js?v=eeb9ff3a1854"></script>
-<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js?v=c8211c69345d"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js?v=c8211c69345d","../src/flight/roadside-scenery.js":"../src/flight/roadside-scenery.js?v=ef4efe0d26e0"}}</script>
 <script type="module" src="../assets/characters/quaternius-astronaut/poses.js?v=bfdb48907c73"></script>
 <script src="../experiments/flight-ai.js?v=9b70ad92df99"></script><script src="../experiments/flight-duel.js?v=2f8b7a319ab0"></script><script src="../experiments/flight-watch.js?v=8dcdc45e2acc"></script>
 <script type="module" src="../experiments/gas-giant-flight.js?v=d4c1ae871933"></script>

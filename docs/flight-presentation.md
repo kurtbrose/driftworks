@@ -10,8 +10,9 @@ It passes the mission's sign and roadside definitions to the provider and
 supplies the resulting `asteroidScenery(asteroid)` callback when mounting flight
 presentation. The callback returns asteroid-local batches. Presentation applies
 the asteroid's current position and rotation and submits them with the scene's
-other actors. The shared roadside loader handles catalog and decal loading and
-terrain fitting. Mining rigs and surface crews are shared asteroid scenery.
+other actors. Ohio imports the shared roadside loader for catalog and decal
+loading and terrain fitting. Mining rigs and surface crews are shared asteroid
+scenery.
 
 ## Flight visual reviews
 

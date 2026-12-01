@@ -11,7 +11,7 @@ not an alternate export of the entire asset pack. It includes no city textures,
 normal maps, shader libraries or runtime GLB parsing.
 
 Ohio's mission definition owns placement, scale and yaw in metres/radians.
-`flight-scenery.js` samples nine support points and creates an intentionally flat,
+`src/flight/roadside-scenery.js` samples nine support points and creates an intentionally flat,
 solid asphalt platform. Buildings stand level on that deck. Instances are combined
 by palette color once per terrain/radius change, with lane/parking markings.
 The mission sets `scale: 1/3` about its authored `anchor`, shrinking both model

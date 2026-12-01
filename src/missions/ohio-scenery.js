@@ -1,14 +1,12 @@
+import {createRoadsideScenery} from '../flight/roadside-scenery.js';
+
 /** @typedef {import('../types').Asteroid} Asteroid */
 /** @typedef {import('../../experiments/types').Batch} Batch */
 /** @typedef {import('../../experiments/types').MissionScenery} MissionScenery */
 /** @typedef {Required<import('../types').DriftworksNamespace>} Driftworks */
 /** @typedef {{
- * units: number,
  * meshBuilder: Driftworks['meshBuilder'],
- * loadSignImage: (path: string) => HTMLImageElement,
- * surfaceFrame: Driftworks['scene3d']['surfaceFrame'],
- * createRoadside: Driftworks['flightScenery']['create']
- * }} SceneryServices */
+ * } & import('../flight/roadside-scenery.js').RoadsideServices} SceneryServices */
 
 /** Ohio's roadside monument, in asteroid-local world units. Front faces the spawn (-Y).
  * @param {number} radius @param {HTMLImageElement} texture
@@ -49,9 +47,9 @@ export function ohioSignGeometry(radius, texture, {units, meshBuilder}, surfaceH
  * @returns {(asteroid: Asteroid) => Batch[]} */
 export function createOhioScenery(scenery, services) {
     var roadsideDefinition = scenery.find(function (item) { return item.kind === 'roadside'; });
-    var roadside = roadsideDefinition ? services.createRoadside(roadsideDefinition) : null;
+    var roadside = roadsideDefinition ? createRoadsideScenery(roadsideDefinition,services) : null;
     var signDefinition = scenery.find(function (item) { return item.kind === 'highway-sign'; });
-    var sign = signDefinition ? services.loadSignImage(signDefinition.asset) : null;
+    var sign = signDefinition ? services.loadImage(signDefinition.asset) : null;
     var signRadius = -1, signBatches = /** @type {Batch[]} */ ([]);
 
     return function (asteroid) {
