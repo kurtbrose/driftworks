@@ -48,7 +48,8 @@
     capitalLoading=Promise.all(['fire','hit'].map(async function(key){
       var kind=/** @type {'fire'|'hit'} */(key),file={fire:'fire',hit:'impact'}[kind];
       var path='assets/audio/capital/'+file+'.wav';
-      var url=Driftworks.assetUrl?Driftworks.assetUrl(path,capitalRoot):new URL(path,capitalRoot).href;
+      var assetUrl=(window.Driftworks.assetUrl);
+      var url=assetUrl?assetUrl(path,capitalRoot):new URL(path,capitalRoot).href;
       try{
         var response=await global.fetch(url);
         if(!response.ok)throw new Error('HTTP '+response.status);

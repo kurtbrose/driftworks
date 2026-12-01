@@ -3,6 +3,7 @@
 // Each executable check belongs to one group. Legacy globals require explicit setup.
 const suites = {
   simulation: [
+    "population-prototype.cjs",
     "multiplayer.cjs",
     "multiplayer-room.cjs",
     {"file":"shared.cjs","args":["simulation"]},
@@ -12,6 +13,12 @@ const suites = {
     {"file":"scenarios.cjs","args":["--all"]}
   ],
   flight: [
+    "hab-camera.cjs",
+    "hab-physics.cjs",
+    "habitat-food.cjs",
+    "habitat-nation.cjs",
+    "habitat-network.cjs",
+    "habitat-reactions.cjs",
     "mecha-hull.cjs",
     "mecha-ai.cjs",
     "mecha-flight.cjs",
@@ -74,6 +81,7 @@ const suites = {
     "flight-study-worker.cjs",
     "concept-flight.cjs",
     "aegis-flight.cjs",
+    "capital-torpedoes.cjs",
     "cinematic-demo.cjs",
     "cinematic-camera.cjs",
     "hull-sweep-index.cjs",
@@ -160,6 +168,7 @@ const suites = {
     "convoy-portraits.cjs"
   ],
   artwork: [
+    "cargo-paint.cjs",
     {"file":"shared.cjs","args":["artwork"]},
     "character-cast.cjs",
     "crew-deck.cjs",
@@ -197,6 +206,7 @@ const suites = {
     "comms-lab.cjs"
   ],
   tooling: [
+    "gameplay-package.cjs",
     {"file":"shared.cjs","args":["tooling"]},
     "mission-workshop.cjs",
     "script-manifest.cjs",
@@ -207,6 +217,7 @@ const suites = {
 // Non-entry modules are explicit so adding a new root-level check cannot quietly
 // leave it out of npm test. Fixtures and setup live in their own subdirectories.
 const helpers = {
+  'object-viewer-browser.cjs': 'development-only browser integration requiring Playwright and a local server',
   'effects-bench-browser.cjs': 'development-only WebGL and interaction checks for the effects bench',
   'mecha-hull-browser.cjs': 'development-only hull walk and flight transition integration',
   'mecha-ai-browser.cjs': 'development-only capital-defense mecha integration',
