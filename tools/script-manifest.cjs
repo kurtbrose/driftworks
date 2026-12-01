@@ -20,7 +20,7 @@ const groups = {
   dialogue: ['experiments/mumble.js', 'experiments/flight-dialogue.js'],
   flightRuntime: [
     'src/fleet-guidance.js', 'src/freighter-physics.js', 'src/freighter-geometry.js', 'src/freighter-sim.js', 'src/convoy-battle.js', 'src/convoy-ambush.js', 'src/convoy-mission.js', 'src/roadside-layout.js', 'src/flight-collision.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js',
-    'src/flight-opponent.js', 'src/flight-blockout.js', 'experiments/retail-missiles.js', 'src/flight-missiles.js', 'src/flight-mecha-hull.js', 'src/flight-sim.js', 'src/flight-prediction.js'
+    'src/flight-opponent.js', 'src/flight-blockout.js', 'experiments/retail-missiles.js', 'src/flight-missiles.js', 'src/flight-mecha-hull.js', 'src/missions/scramble-encounter.js', 'src/flight-sim.js', 'src/flight-prediction.js'
   ],
   flightAi: ['experiments/flight-ai.js', 'experiments/flight-duel.js'],
   flightView: [
@@ -127,7 +127,7 @@ const dependencies = {
   'src/flight-combat.js': ['src/flight-collision.js'],
   'src/flight-missiles.js': ['src/flight-combat.js', 'src/flight-mission-runtime.js', 'experiments/retail-missiles.js'],
   'src/convoy-mission.js': ['src/fleet-guidance.js', 'src/convoy-battle.js'],
-  'src/flight-sim.js': ['src/missions/flight-missions.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js'],
+  'src/flight-sim.js': ['src/missions/flight-missions.js', 'src/flight-combat.js', 'src/flight-mission-runtime.js', 'src/flight-opponent.js', 'src/flight-blockout.js', 'src/missions/scramble-encounter.js'],
   'src/sim.js': ['src/propulsion.js', 'src/combat.js', 'src/logistics.js', 'src/formations.js'],
   'src/asteroid-terrain.js': ['src/sim.js', 'src/asteroid-art.js', 'src/mining-rig.js'],
   'src/scene3d.js': ['src/asteroid-art.js', 'src/wormholes.js'],

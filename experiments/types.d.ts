@@ -527,7 +527,24 @@ export type FlightPresentationEnvironment = {
     emptySky?: boolean;
     asteroidScenery?: (asteroid: Asteroid) => Batch[];
 };
+export type ScrambleGeometry = {
+    face: (pose: Pose, direction: Vector) => void;
+    add: (a: Vector, b: Vector) => Vector;
+    scale: (v: Vector, factor: number) => Vector;
+    unit: (v: Vector) => Vector;
+};
+export type ScriptedRaidShot = (attacker: Craft, target: Craft, weapon: Weapon, firing: boolean, releaseArmor: boolean) => void;
+export type ScrambleCraftSetup = {
+    create: (id: string, pose: FlightState, team: string) => Craft;
+    equipDefault: (craft: Craft) => void;
+};
 export type ExperimentModules = {
+    scrambleEncounter: {
+        start: (combat: Combat, player: FlightState, geometry: ScrambleGeometry, craft: ScrambleCraftSetup) => void;
+        ownsRaiderFire: (combat: Combat, craft: Craft) => boolean;
+        clearanceGoal: (craft: Craft, goal: Vector) => Vector;
+        raid: (combat: Combat, geometry: ScrambleGeometry, fire: ScriptedRaidShot) => void;
+    };
     wormholes:{advanceRay:(links:WormholeLink[],start:number[],direction:number[],distance:number,space:number,time:number,units:number)=>{point:number[];region:number;direction:number[];segments:{start:number[];end:number[];region:number;direction:number[]}[]};ballisticPath:(links:WormholeLink[],start:number[],target:number[],space:number,destination:number,time:number,units:number)=>{direction:number[];distance:number}|null;linkPortal:(combat:Combat,portal:ConvoyPortal,id:string,destination:number,sky:string,units:number)=>WormholeLink;travel:(links:WormholeLink[],before:number[],pose:Pose,time:number,units:number)=>boolean;skyView:(links:WormholeLink[],space:number,time:number,units:number)=>PortalSkyView|null;occluded:(eye:number[],point:number[],mouths:{position:number[];radius:number}[])=>boolean;separate:(position:number[],axis:number[],radius:number,others:{position:number[];radius:number}[],clearance:number)=>number[];phase:(time:number,life?:WormholeLife)=>{amount:number;visible:boolean;traversable:boolean;state:string};request:(life:WormholeLife,open:boolean,time:number)=>void;clear:(placement:RenderPlacement)=>RenderPlacement;define:(link:WormholeLink)=>WormholeLink;cross:(link:WormholeLink,before:number[],after:number[],space:number)=>{region:number;eye:number[];normal:number[];sky:string}|null;transport:(v:number[],normal:number[])=>number[];own:(batches:Batch[],placement:RenderPlacement)=>Batch[];resolve:(batch:Batch)=>RenderPlacement;bindRig:(rig:AegisFlightRig,placement:RenderPlacement)=>AegisFlightRig;mouth:(placement:RenderPlacement,position:number[],normal:number[],radius:number,mode:'aperture'|'front'|'back')=>RenderPlacement};
     multiplayerFlight:{mount:(session:ReturnType<ExperimentModules['flightSession']['create']>,loadout:()=>{profile:number;weapon:number;model:string},actions?:import('./multiplayer-client').FlightActions)=>{isGuest:()=>boolean;aiActive:()=>boolean;pilotDemand:(manual:Demand,elapsed:number)=>Demand;update:(demand:Demand,paused:boolean)=>void}};
     gpuDiagnostics:{mark:(stage:string)=>void;snapshot:()=>string};

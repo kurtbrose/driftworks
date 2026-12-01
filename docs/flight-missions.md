@@ -553,6 +553,11 @@ this does not change simulation ore resources.
 
 ### SCRAMBLE! scripted launch
 
+The encounter in `src/missions/scramble-encounter.js` owns the hangar placements,
+the starting melee, and the raider paths, targets, and burst windows. The
+simulator supplies flight geometry and executes each scripted shot through its
+shared aiming, projectile, hull collision, and damage code.
+
 Open `experiments/flight.html?mission=scramble` from the mission selector.
 The player and three wingmen start inside the existing 1,305 m Aegis hangar:
 one on the left, two on the right, aligned across the deck. Wingmen accelerate
