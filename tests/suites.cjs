@@ -53,6 +53,7 @@ const suites = {
     "wing-travel.cjs",
     "convoy-guidance-review.cjs",
     "convoy-mission.cjs",
+    "convoy-transit.cjs",
     "convoy-director.cjs",
     "convoy-arrival.cjs",
     "convoy-battle.cjs",

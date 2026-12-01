@@ -190,7 +190,7 @@
             });
         }
         var ready=DW.shipPackModels.loadTextures().then(function(images){
-            if(['convoy','fleet-evacuation'].includes(DW.flightMissions.current().id))return DW.convoyScenery.ready.then(function(loaded){
+            if(['convoy','fleet-evacuation','convoy-transit'].includes(DW.flightMissions.current().id))return DW.convoyScenery.ready.then(function(loaded){
                 if(!loaded)throw Error('Convoy assets unavailable');
                 if(DW.convoyScenery.texture)images.set('convoy-panels',DW.convoyScenery.texture);
                 return prepareImages(images);

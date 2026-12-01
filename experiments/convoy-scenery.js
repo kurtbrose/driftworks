@@ -28,7 +28,7 @@
         if(exit)DW.wormholes.mouth(p,exit.position,exit.normal,exit.radiusM/U*DW.wormholes.phase(state.elapsed,exit).amount,'back');
         return p;
     }
-    if(['convoy','fleet-evacuation'].includes(DW.flightMissions.current().id)){
+    if(['convoy','fleet-evacuation','convoy-transit'].includes(DW.flightMissions.current().id)){
         texture=new Image();var image=texture,assetUrl=/** @type {(value:string)=>string} */(window.Driftworks.assetUrl);
         ready=Promise.all([
             fetch(assetUrl('../assets/ships/industrial-kit/convoy-flight.json')).then(function(r){if(!r.ok)throw Error(r.statusText);return /** @type {Promise<import('./types').ConvoyAsset>} */(r.json());}),
@@ -109,13 +109,13 @@
         var state=combat.convoy,placement=cargoPlacement(state);
         var effects=state.ships.filter(function(s){return s.hull>0&&(!state.evacuation||!s.arrived);}).map(function(s,index){
             var axes=DW.fleetGuidance.frame(s.forward||[0,1,0]);
-            var batch=DW.shipRender.engineGeometry([{index:index,hp:1,pose:{eye:s.position,right:axes.right,back:axes.back,up:axes.up,velocity:s.velocity,throttle:1}}],'',1,U,view,state.elapsed,mouths[s.model]||[]);DW.wormholes.own([batch],Object.assign({},placement,{lensCenter:s.position,lensRadius:100}));return batch;
+            var batch=DW.shipRender.engineGeometry([{index:index,hp:1,pose:{eye:s.position,right:axes.right,back:axes.back,up:axes.up,velocity:s.velocity,throttle:1}}],'',1,U,view,state.elapsed,mouths[s.model]||[]);DW.wormholes.own([batch],Object.assign({},placement,{region:s.region||0,lensCenter:s.position,lensRadius:100}));return batch;
         });
         var portals=[state.arrivalPortal,state.evacuation?state.evacuation.exit:undefined];
-        if(view.region&&combat.wormholes)portals=combat.wormholes.flatMap(function(link){var mouth=link.mouths.find(function(m){return m.space===view.region;});return mouth?[{position:mouth.position.map(function(v){return v/U;}),radiusM:mouth.radius,opensAt:link.lifecycle&&link.lifecycle.opensAt||0,closesAt:link.lifecycle&&link.lifecycle.closesAt||Infinity,spawned:true}]:[];});
+        if((view.region||state.transitNavigation)&&combat.wormholes)portals=combat.wormholes.flatMap(function(link){var mouth=link.mouths.find(function(m){return m.space===(view.region||0);});return mouth?[{position:mouth.position.map(function(v){return v/U;}),radiusM:mouth.radius,opensAt:link.lifecycle?.opensAt??-1,closesAt:link.lifecycle&&link.lifecycle.closesAt||Infinity,spawned:true}]:[];});
         portals.forEach(function(portal){
         if(portal&&combat.time>=portal.opensAt&&combat.time<portal.closesAt){
-            var age=combat.time-portal.opensAt,radius=(portal.radiusM||210)*DW.wormholes.phase(combat.time,portal).amount/U;
+            var age=combat.time-portal.opensAt,radius=(portal.radiusM||210)*DW.wormholes.phase(combat.time,state.transitNavigation?undefined:portal).amount/U;
             /** @type {number[]} */var vertices=[];
             // Tangent silhouette of the spherical mouth, rather than a debug globe.
             var normal=view.eye.map(function(v,k){return v-portal.position[k];}),distance=Math.hypot.apply(null,normal);
@@ -125,7 +125,7 @@
                 var right=[normal[1]*axis[2]-normal[2]*axis[1],normal[2]*axis[0]-normal[0]*axis[2],normal[0]*axis[1]-normal[1]*axis[0]],length=Math.hypot.apply(null,right);
                 right=right.map(function(v){return v/length;});
                 var up=[normal[1]*right[2]-normal[2]*right[1],normal[2]*right[0]-normal[0]*right[2],normal[0]*right[1]-normal[1]*right[0]],rim=radius*Math.sqrt(1-radius*radius/(distance*distance));
-                var occluders=portals.flatMap(function(other){return other&&other!==portal?[{position:other.position,radius:(other.radiusM||210)*DW.wormholes.phase(combat.time,other).amount/U}]:[];});
+                var occluders=portals.flatMap(function(other){return other&&other!==portal?[{position:other.position,radius:(other.radiusM||210)*DW.wormholes.phase(combat.time,state.transitNavigation?undefined:other).amount/U}]:[];});
                 for(var i=0;i<192;i++){
                     var a=i*Math.PI/96,b=(i+1)*Math.PI/96,middle=(a+b)/2;
                     var sample=portal.position.map(function(v,k){return v+normal[k]*radius*radius/distance+(right[k]*Math.cos(middle)+up[k]*Math.sin(middle))*rim;});
@@ -149,7 +149,7 @@
             var owner=cargoPlacement(state);
             return state.ships.filter(function(ship){return ship.hull>0&&(!state.evacuation||!ship.arrived);}).flatMap(function(ship){
                 var axes=DW.fleetGuidance.frame(ship.forward||[0,1,0]),basis=new Float32Array(axes.right.concat(axes.back.map(function(v){return -v;}),axes.up));
-                var placement=Object.assign({},owner,{lensCenter:ship.position,lensRadius:100});
+                var placement=Object.assign({},owner,{region:ship.region||0,lensCenter:ship.position,lensRadius:100});
                 return (models[ship.model]||[]).map(function(batch){return Object.assign({},batch,{origin:ship.position,basis:basis,cargoSeed:cargoRecipes.cargoSeed(ship.id),placement:placement});});
             });
         }

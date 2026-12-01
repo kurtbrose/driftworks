@@ -35,7 +35,13 @@
         var settledShips=combat.convoy.ships;
         bodies.forEach(function(body){var ship=settledShips.find(function(s){return s.id===body.id;});if(ship){ship.position=body.position.map(function(v){return v/U;});ship.forward=body.forward;ship.velocity=body.velocity;}});
         // Begin as an established cruise; startup spacing relaxation happens before time zero.
-        if(battlefield!==false&&combat.mode!=='fleet-evacuation')DW.convoyBattle.start(combat);
+        var route=DW.flightMissions.resolve(combat.mode).sky.convoyRoute;
+        if(route){
+            combat.wormholes=route.map(DW.wormholes.define);
+            combat.convoy.transitNavigation=[navigation,DW.fleetGuidance.create([]),DW.fleetGuidance.create([])];
+            combat.convoy.arrivalFleet=[];
+        }
+        if(!route&&battlefield!==false&&combat.mode!=='fleet-evacuation')DW.convoyBattle.start(combat);
         if(combat.mode==='fleet-evacuation')DW.convoyBattle.startEvacuation(combat);
         combat.convoy.ships.forEach(function(ship){DW.freighterSim.ensure(ship);});
         targets(combat);
@@ -75,7 +81,7 @@
     /** Director toolkit: a fixed, telegraphed arrival ahead of the current flight path.
      * @param {import('../experiments/types').Combat} combat @returns {boolean} */
     function openReinforcementPortal(combat){
-        const s=combat.convoy;if(!s||s.evacuation||combat.dead||s.complete||s.elapsed<60||s.elapsed>=206||s.director.raids>=3||s.director.pressure>=.5||combat.player.hp/combat.player.maxHp<.5||s.ships.every(function(ship){return ship.hull<=0||ship.arrived;}))return false;
+        const s=combat.convoy;if(!s||s.transitNavigation||s.evacuation||combat.dead||s.complete||s.elapsed<60||s.elapsed>=206||s.director.raids>=3||s.director.pressure>=.5||combat.player.hp/combat.player.maxHp<.5||s.ships.every(function(ship){return ship.hull<=0||ship.arrived;}))return false;
         if(s.arrivalPortal&&combat.time<s.arrivalPortal.closesAt)return false;
         var pose=combat.player.pose,position=pose.eye.map(function(v,k){return v+(-pose.back[k]*1100+pose.right[k]*350)/U;});
         // Keep the mouth clear of freighters, reception hulls and existing fighters.
@@ -87,6 +93,7 @@
     /** @param {import('../experiments/types').Combat} combat @param {number} dt */
     function step(combat,dt){
         const s=combat.convoy;if(!s||combat.dead)return;
+        if(s.transitNavigation){stepTransit(combat,s,s.transitNavigation,dt);return;}
         if(s.complete){DW.freighterSim.step(combat,dt);DW.convoyAmbush.step(combat,dt);return;}
         s.elapsed=s.evacuation?s.elapsed+dt:Math.min(s.destinationY*U/s.speedMps,s.elapsed+dt+1e-12);
         observeAttention(combat,dt);
@@ -117,6 +124,56 @@
         updateRaid(combat);
         DW.convoyBattle.dispatch(combat);
         if(!s.evacuation)s.complete=!s.ships.some(function(ship){return ship.hull>0&&(!s.evacuation||!ship.arrived);})||(s.ships.every(function(ship){return ship.arrived||ship.hull<=0;})&&!combat.enemies.some(function(e){return e.team==='enemy'&&e.hp>0&&!e.convoyBattle;}));
+    }
+    /** Chart-local avoidance and a radial approach let ships use the spherical
+     * mouth from their current bearings.
+     * @param {import('../experiments/types').Combat} combat
+     * @param {import('../experiments/types').ConvoyState} state
+     * @param {import('./types').FleetFormation[]} guidance @param {number} dt */
+    function stepTransit(combat,state,guidance,dt){
+        if(!combat.wormholes)return;
+        state.elapsed+=dt;
+        var ships=new Map(state.ships.map(function(ship){return [ship.id,ship];}));
+        var bodies=freighters(combat),links=combat.wormholes,changed=false;
+        var groups=guidance.map(function(_,region){
+            return bodies.filter(function(body){return (ships.get(body.id)?.region||0)===region;});
+        });
+        state.ships.forEach(function(ship){
+            if(ship.arrived)ship.position=ship.position.map(function(v,k){return v+ship.velocity[k]*dt/U;});
+        });
+        guidance.forEach(function(group,region){
+            var local=groups[region],link=links[region],entry=link?.mouths[0],exit=links[region-1]?.mouths[1];
+            var goal=entry?.position||exit.position;
+            var before=local.map(function(body){return body.position;});
+            DW.fleetGuidance.step(group,local,goal,[0,25,0],[],dt,function(body){
+                var delta=goal.map(function(v,k){return v-body.position[k];});
+                var distance=Math.hypot(...delta);
+                if(!entry)return delta.map(function(v){return -v*20/Math.max(1,distance);});
+                var speed=Math.max(12,Math.min(25,(distance-entry.radius)*.06+12));
+                var wanted=delta.map(function(v){return v*speed/Math.max(1,distance);});
+                if(exit){
+                    var radial=body.position.map(function(v,k){return v-exit.position[k];}),range=Math.hypot(...radial);
+                    var clearance=Math.max(0,Math.min(1,1-(range-exit.radius-80)/150));
+                    wanted=wanted.map(function(v,k){return v*(1-clearance)+radial[k]*18*clearance/Math.max(1,range);});
+                }
+                return wanted;
+            });
+            local.forEach(function(body,i){
+                var ship=ships.get(body.id);if(!ship)return;
+                var hit=link?DW.wormholes.cross(link,before[i],body.position,region):null;
+                ship.position=(hit?hit.eye:body.position).map(function(v){return v/U;});
+                ship.velocity=hit?DW.wormholes.transport(body.velocity,hit.normal):body.velocity;
+                ship.forward=hit?DW.wormholes.transport(body.forward||[0,1,0],hit.normal):body.forward;
+                if(hit){
+                    ship.region=hit.region;changed=true;
+                    if(group.controls)delete group.controls[body.id];
+                }
+                if(!entry&&Math.hypot(...body.position.map(function(v,k){return v-exit.position[k];}))>=exit.radius+300)ship.arrived=true;
+            });
+        });
+        if(changed)DW.flightSim.collisionChanged(combat);
+        DW.freighterSim.step(combat,dt);
+        state.complete=state.ships.every(function(ship){return ship.arrived||ship.hull<=0;});
     }
     /** Attention belongs to the director, not a wall-clock story timeline. Nearby
      * combat and real weapon/damage changes postpone optional incidents and briefings.
@@ -375,15 +432,16 @@
     }
     /** Heavy freighters keep their route; fighters deflect in the freighter's frame.
      * @param {import('../experiments/types').Combat} combat @param {number[][]} previousCraft
-     * @param {number[][]} previousShips @param {number} dt */
-    function collide(combat,previousCraft,previousShips,dt){
+     * @param {number[][]} previousShips @param {number} dt @param {{craft:number[];ships:number[]}} [previousRegions] */
+    function collide(combat,previousCraft,previousShips,dt,previousRegions){
         const state=combat.convoy;if(!state||!combat.enabled||!(dt>0))return false;
-        var playerImpact=false,maxMotion=state.ships.reduce(function(n,ship,i){return Math.max(n,Math.hypot.apply(null,ship.position.map(function(v,k){return v-previousShips[i][k];}))*U);},0);
+        var playerImpact=false,maxMotion=state.ships.reduce(function(n,ship,i){return previousRegions&&previousRegions.ships[i] !== (ship.region||0)?n:Math.max(n,Math.hypot.apply(null,ship.position.map(function(v,k){return v-previousShips[i][k];}))*U);},0);
         DW.flightCollision.batch(combat,function(){DW.flightSim.participants(combat).forEach(function(craft,index){
-            if(craft.hp<=0||(craft.pose.region||0)!==0)return;
+            var region=craft.pose.region||0;
+            if(craft.hp<=0||region!==(previousRegions?.craft[index]||0))return;
             var pose=craft.pose,radius=DW.flightCollision.radius(craft)*U;
             // An approach may spawn during this tick; new craft have no earlier sample.
-            var from=previousCraft[index]||pose.eye,indices=DW.flightCollision.sweep(combat,from,pose.eye,radius+maxMotion).filter(function(entry){return !!entry.craft.convoyModel;}).map(function(entry){return entry.craft.index;});
+            var from=previousCraft[index]||pose.eye,indices=DW.flightCollision.sweep(combat,from,pose.eye,radius+maxMotion).filter(function(entry){return !!entry.craft.convoyModel&&(entry.craft.pose.region||0)===region&&(!previousRegions||previousRegions.ships[entry.craft.index]===region);}).map(function(entry){return entry.craft.index;});
             const hit=trace(combat,from,pose.eye,radius,previousShips,indices);if(!hit)return;
             var ship=state.ships[hit.shipIndex],velocity=ship.position.map(function(v,k){return (v-previousShips[hit.shipIndex][k])*U/dt;});
             var relative=pose.velocity.map(function(v,k){return v-velocity[k];}),inward=relative.reduce(function(n,v,k){return n+v*hit.normal[k];},0);
@@ -407,7 +465,7 @@
             craft.index=index;craft.callsign=ship.callsign;craft.convoyModel=ship.model;craft.maxShield=0;craft.shield=0;DW.freighterSim.bind(craft,ship);
             Object.defineProperties(craft,{hp:{get:function(){return ship.hull;},set:function(/** @type {number} */v){ship.hull=v;}},maxHp:{get:function(){return ship.maxHull;}}});return craft;
         });targetViews.set(state,views);}
-        views.forEach(function(c,i){c.pose.eye=state.ships[i].position;c.pose.velocity=state.ships[i].velocity;var axes=DW.fleetGuidance.frame(state.ships[i].forward||[0,1,0]);c.pose.right=axes.right;c.pose.up=axes.up;c.pose.back=axes.back;c.collision={kind:'sphere',radiusM:hulls[c.convoyModel||'']?DW.shipHulls.hullRadius(hulls[c.convoyModel||''].model):80};});
+        views.forEach(function(c,i){c.pose.eye=state.ships[i].position;c.pose.region=state.ships[i].region||0;c.pose.velocity=state.ships[i].velocity;var axes=DW.fleetGuidance.frame(state.ships[i].forward||[0,1,0]);c.pose.right=axes.right;c.pose.up=axes.up;c.pose.back=axes.back;c.collision={kind:'sphere',radiusM:hulls[c.convoyModel||'']?DW.shipHulls.hullRadius(hulls[c.convoyModel||''].model):80};});
         return views.filter(function(c,i){return c.hp>0&&(!state.evacuation||!state.ships[i].arrived);});
     }
     /** @param {import('../experiments/types').Craft} craft @param {number[]} start @param {number[]} end @param {number} [radius] */
@@ -425,6 +483,7 @@
      * @param {import('../experiments/types').Combat} combat @param {number} dt @param {boolean} busy @returns {import('../experiments/types').Line|null} */
     function radio(combat,dt,busy){
         const s=combat.convoy;if(!s||!combat.enabled||combat.dead)return null;
+        if(s.transitNavigation)return null;
         var r=s.radio;s.director.attention.radioBusy=busy;const radioShips=s.ships;
         var alive=s.ships.filter(function(ship){return ship.hull>0;}),enemies=combat.enemies.filter(function(e){return e.team==='enemy'&&e.hp>0&&!e.convoyBattle;});
         var nearFight=combat.enemies.some(function(e){return e.hp>0&&e.team==='enemy'&&e.convoyBattle&&range(e.pose.eye,combat.player.pose.eye)<1400;});

@@ -49,11 +49,11 @@
     if(hullTrial)get('combat-toggle').checked=false;
     var cinematic=activeMission.id==='cinematic';
     var overviewMode=battleMode&&new URLSearchParams(location.search).get('view')==='overhead';
-    var impactWatch=!!activeMission.emptySpace&&!activeMission.combatSandbox&&!cinematic&&!activeMission.sky.hyperbolic;
+    var impactWatch=!!activeMission.emptySpace&&!activeMission.combatSandbox&&!cinematic&&!activeMission.sky.hyperbolic&&!activeMission.sky.convoyRoute;
     if(impactWatch)get('combat-toggle').checked=false;
     if(activeMission.weaponsDisabled){
         get('combat-toggle').disabled=true;get('watch-panel').hidden=true;
-        host.setAttribute('aria-label',['convoy','fleet-evacuation'].includes(activeMission.id)?'Escort thirty cargo vessels with two wingmates':activeMission.id==='jade-rime'?'Free flight near Rime, with the jade giant overhead':'Free flight above a jade gas giant');
+        host.setAttribute('aria-label',['convoy','fleet-evacuation'].includes(activeMission.id)?'Escort thirty cargo vessels with two wingmates':activeMission.sky.convoyRoute?'Follow the freighters from open space through Jade to Rime':activeMission.id==='jade-rime'?'Free flight near Rime, with the jade giant overhead':'Free flight above a jade gas giant');
         (['convoy','fleet-evacuation'].includes(activeMission.id)?['weapons']:['weapons','integrity','target-info']).forEach(function(id){var panel=document.getElementById(id);if(panel)panel.hidden=true;});
         var footer=document.querySelector('footer');if(footer)footer.textContent='W/S throttle · X stop · hold W at max / double-tap W boost · arrows steer · Q/E roll · A/D lateral · R/F vertical · Esc pause';
     }
@@ -439,6 +439,7 @@
         get('watch-panel').classList.toggle('watch-running', observing);
         [select, gunSelect, get('combat-mode'), get('diameter'), get('combat-toggle'),get('ally-art'),get('enemy-art')].forEach(function (control) { control.disabled = observing; });
         if(mechaMode)select.disabled=true;
+        if(activeMission.sky.convoyRoute){get('combat-toggle').disabled=true;get('combat-mode').disabled=true;}
         if(multiplayerMode){get('combat-mode').disabled=get('diameter').disabled=get('combat-toggle').disabled=true;}
         get('fly').textContent = observing ? 'Watch duel' : 'Start flight';
         status.textContent = observing ? 'AI duel paused · Play to watch' : 'Ready · Start flight when ready';

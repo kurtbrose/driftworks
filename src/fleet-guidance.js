@@ -57,10 +57,10 @@
      * cohesion, route preference and directional exhaust avoidance. No per-ship slots.
      * The group centre is observed after integration; it never drags the actors.
      * @param {Formation} group @param {Body[]} bodies @param {number[]} route @param {number[]} cruise
-     * @param {Threat[]} threats @param {number} dt */
-    function step(group,bodies,route,cruise,threats,dt){
+     * @param {Threat[]} threats @param {number} dt @param {(body:Body)=>number[]} [course] */
+    function step(group,bodies,route,cruise,threats,dt,course){
         if(!(dt>0)||!bodies.length)return;
-        if(dt>.05){var steps=Math.ceil(dt/.05);for(var tick=0;tick<steps;tick++)step(group,bodies,route,cruise,threats,dt/steps);return;}
+        if(dt>.05){var steps=Math.ceil(dt/.05);for(var tick=0;tick<steps;tick++)step(group,bodies,route,cruise,threats,dt/steps,course);return;}
         var speed=Math.hypot.apply(null,cruise),travel=unit(cruise,group.forward);
         var center=[0,1,2].map(function(k){return bodies.reduce(function(n,b){return n+b.position[k];},0)/bodies.length;});
         var controls=group.controls||(group.controls={});
@@ -107,7 +107,10 @@
             var toFleet=center.map(function(v,k){return v-body.position[k];}),isolation=Math.hypot.apply(null,toFleet),regroup=isolation>Math.max(460,group.settled?group.cruiseRadius||0:0)?capped(toFleet.map(function(v){return v*.025;}),12):[0,0,0];
             var pressure=[0,0,0];threats.forEach(function(threat){var delta=body.position.map(function(v,k){return v-threat.position[k];}),d=Math.hypot.apply(null,delta),amount=threat.weight*Math.max(0,1-d/threat.radius);pressure=pressure.map(function(v,k){return v+delta[k]/Math.max(1,d)*amount*12;});});pressure=capped(pressure,18);
             var desired=cruise.map(function(v,k){return v*.65+local[k]*.35+cohesion[k]+corridor[k]+regroup[k]+pressure[k];});
-            var safety=capped(avoid,22);desired=desired.map(function(v,k){return v+safety[k];});
+            // During transit, nearby hulls still repel one another, but neighbors
+            // across the approach cannot pull a ship away from its own entry.
+            if(course)desired=course(body);
+            var safety=capped(avoid,course?14:22);desired=desired.map(function(v,k){return v+safety[k];});
             var targetSpeed=Math.min(speed*1.5,Math.hypot.apply(null,desired))*(1-urgency*.7),wanted=unit(desired,forward);
             body.intent=wanted;body.targetSpeed=targetSpeed;body.neighborIds=nearby.map(function(b){return b.id;});body.localGoal=body.position.map(function(v,k){return v+wanted[k]*200;});body.cohesionError=Math.max(0,isolation-Math.max(460,group.settled?group.cruiseRadius||0:0));controls[body.id]={intent:wanted,targetSpeed:targetSpeed,neighborIds:body.neighborIds,localGoal:body.localGoal,cohesionError:body.cohesionError,angularVelocity:body.angularVelocity||[0,0,0]};
         });var ids=new Set(bodies.map(function(b){return b.id;}));Object.keys(controls).forEach(function(id){if(!ids.has(id))delete controls[id];});}

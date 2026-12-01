@@ -119,6 +119,8 @@
         var missilesBefore=DW.flightMissiles?DW.flightMissiles.rack(craft).fired:0;
         var convoyCraft=t.convoy?participants(t).map(function(c){return c.pose.eye.slice();}):null;
         var convoyShips=t.convoy?t.convoy.ships.map(function(s){return s.position.slice();}):null;
+        var transit=t.convoy?.transitNavigation;
+        var previousRegions=transit&&t.convoy?{craft:participants(t).map(function(c){return c.pose.region||0;}),ships:t.convoy.ships.map(function(s){return s.region||0;})}:undefined;
         var travelers=/** @type {import('./flight-sim-types').Pose[]} */(t.wormholes?[pose,...t.enemies.map(function(c){return c.pose;}),...t.wrecks.map(function(c){return c.pose;})]:[]);
         var beforeTravel=travelers.map(function(p){return p.eye.slice();});
         DW.flightSim.stepInput(craft, controls, dt);
@@ -128,7 +130,7 @@
             if(changed){t.targetId=null;t.targetLocked=false;DW.flightSim.collisionChanged(t);}
             if(afterMovement)afterMovement();
         },sightHit);
-        var convoyImpact=convoyCraft&&convoyShips?DW.convoyMission.collide(t,convoyCraft,convoyShips,dt):false;
+        var convoyImpact=convoyCraft&&convoyShips?DW.convoyMission.collide(t,convoyCraft,convoyShips,dt,previousRegions):false;
         var playerDamaged = t.hull < hullBefore || t.shield < shieldBefore;
         if (afterCombat) afterCombat();
         var firedBefore = guns.fired, hitsBefore = guns.hits;
@@ -226,7 +228,7 @@
         t.countdown = 0;
         t.slotTimer = 0;
         t.slots = [];
-        var count = mission(t).encounter.count || Math.min(6,t.wave+2);
+        var count = mission(t).sky.convoyRoute ? 0 : mission(t).encounter.count || Math.min(6,t.wave+2);
         t.roundOver = false;
         var retainedAllies=t.hangarSupport?t.enemies.filter(function(e){return e.hp>0&&e.team==='ally';}):[];
         t.enemies = [];
@@ -301,7 +303,7 @@
             create:createCraft,
             equipDefault:function(craft){equip(craft,craft.profile,defaultWeapon(craft.profile));}
         });
-        if(t.mode==='convoy'||t.mode==='fleet-evacuation')DW.convoyMission.start(t,player);
+        if(t.mode==='convoy'||t.mode==='fleet-evacuation'||mission(t).sky.convoyRoute)DW.convoyMission.start(t,player);
         if(t.mode==='evacuation')DW.evacuationMission.start(t,player);
         if(t.mode==='ellis'||t.mode==='thin-shell')t.enemies.forEach(function(e,i){
             var region=i%4>=2?1:0,shift=(region-(player.region||0))*12000/U;
@@ -461,7 +463,7 @@
         if(t.convoy)DW.convoyMission.step(t,dt);
         replenish(t,player,radius);
         var living = alive(t);
-        if (!t.dead && t.mode !== 'cinematic' && t.mode !== 'asteroid-patrol' && t.mode !== 'evacuation' && t.mode !== 'scramble' && t.mode !== 'convoy' && t.mode !== 'fleet-evacuation' && (!living.length || t.roundOver)) {
+        if (!t.dead && t.mode !== 'cinematic' && t.mode !== 'asteroid-patrol' && t.mode !== 'evacuation' && t.mode !== 'scramble' && t.mode !== 'convoy' && t.mode !== 'fleet-evacuation' && !mission(t).sky.convoyRoute && (!living.length || t.roundOver)) {
             t.countdown -= dt;
             if (t.countdown <= 0) {
                 spawn(t, player, radius);

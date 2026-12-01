@@ -473,7 +473,11 @@
             }).length + (' '+mission.teams.enemy.status+' / ') + living.filter(function (e) {
                 return e.team === 'ally';
             }).length + (' '+mission.teams.ally.status+' / ') + combat.kills + ' KILLS' + (!living.length && combat.mode === 'asteroid-patrol' ? ' / MISSION COMPLETE' : !living.length || combat.roundOver ? ' / NEXT WAVE ' + Math.max(0, Math.ceil(combat.countdown)) + 's' : '');
-            if(combat.convoy){var convoy=combat.convoy,arrived=convoy.ships.filter(function(s){return s.arrived&&s.hull>0;}).length,lost=convoy.ships.filter(function(s){return s.hull<=0;}).length;get('combat-status').textContent=combat.dead?'SORTIE OVER / Esc to restart':(lost===30?'CONVOY LOST':convoy.complete?'ESCORT COMPLETE':living.some(function(e){return e.team==='enemy'&&!e.convoyBattle;})?'DEFEND CONVOY':'ESCORT CONVOY')+' / '+arrived+' ARRIVED / '+lost+' LOST / '+living.filter(function(e){return e.team==='enemy'&&!e.convoyBattle;}).length+' RAIDERS';}
+            if(combat.convoy?.transitNavigation){
+                var transit=combat.convoy,passed=transit.ships.filter(function(ship){return (ship.region||0)>=1;}).length,rime=transit.ships.filter(function(ship){return ship.region===2;}).length;
+                var locationName=['OPEN SPACE','JADE','RIME'][state.region||0];
+                get('combat-status').textContent=(transit.complete?'TRANSIT COMPLETE':locationName)+' / '+passed+'/30 THROUGH TO JADE / '+rime+'/30 THROUGH TO RIME';
+            }else if(combat.convoy){var convoy=combat.convoy,arrived=convoy.ships.filter(function(s){return s.arrived&&s.hull>0;}).length,lost=convoy.ships.filter(function(s){return s.hull<=0;}).length;get('combat-status').textContent=combat.dead?'SORTIE OVER / Esc to restart':(lost===30?'CONVOY LOST':convoy.complete?'ESCORT COMPLETE':living.some(function(e){return e.team==='enemy'&&!e.convoyBattle;})?'DEFEND CONVOY':'ESCORT CONVOY')+' / '+arrived+' ARRIVED / '+lost+' LOST / '+living.filter(function(e){return e.team==='enemy'&&!e.convoyBattle;}).length+' RAIDERS';}
             get('shield-meter').max = Math.max(1, combat.maxShield === undefined ? 120 : combat.maxShield);
             get('shield-meter').value = combat.shield;
             get('hull-meter').max = combat.maxHull === undefined ? 100 : combat.maxHull;
@@ -534,7 +538,7 @@
                 var path=DW.flightGuns.ballisticPath(state.eye,craft.pose.eye,state.region||0,craft.pose.region||0,combat.wormholes?{links:combat.wormholes,time:combat.time}:view.state.curvature||(mission.sky.thinShell?'thin-shell':!!mission.sky.wormhole));
                 return path?Math.round(path.distance*units*displayScale)+distanceUnit:'—';
             }
-            if(combat.convoy&&!(state.region||0)){
+            if(combat.convoy&&!combat.convoy.transitNavigation&&!(state.region||0)){
                 var convoy=combat.convoy,remaining=Math.max(0,convoy.destinationY*units-convoy.elapsed*convoy.speedMps);
                 combatHud.save();combatHud.font='14px system-ui';combatHud.textAlign='center';combatHud.fillStyle='#b9e7ed';combatHud.strokeStyle='#72c8d5';
                 var survivors=convoy.ships.filter(function(s){return s.hull>0;}).length,raiders=living.filter(function(e){return e.team==='enemy'&&!e.convoyBattle;}).length;
@@ -580,7 +584,17 @@
                 });
                 combatHud.restore();
             }
-            if(combat.wormholes&&(state.region||0)){
+            if(combat.convoy?.transitNavigation&&combat.wormholes){
+                var chart=state.region||0,routeNames=['JADE','RIME'];
+                combatHud.save();combatHud.font='14px monospace';combatHud.textAlign='center';combatHud.fillStyle='#b9e7ed';
+                combatHud.fillText(get('combat-status').textContent||'',w/2,86);
+                combat.wormholes.forEach(function(link,index){
+                    var mouth=link.mouths[0];if(mouth.space!==chart)return;
+                    var q=DW.flightSkybox.project(mouth.position.map(function(v,k){return v/units-state.eye[k];}),state,w/h);
+                    if(q)combatHud.fillText('TO '+routeNames[index],w*(q.x+1)/2,h*(1-q.y)/2-22);
+                });
+                combatHud.restore();
+            }else if(combat.wormholes&&(state.region||0)){
                 var spaceView=DW.wormholes.skyView(combat.wormholes,state.region||0,combat.time,units);
                 combatHud.save();combatHud.font='14px monospace';combatHud.textAlign='center';combatHud.fillStyle='#b9e7ed';
                 combatHud.fillText((spaceView&&spaceView.localSky===2?'HOSTILE SPACE':'RECEPTION SPACE')+' / RETURN MOUTH LEADS TO CONVOY',w/2,Math.max(174,h*.16));combatHud.restore();

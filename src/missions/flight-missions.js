@@ -155,6 +155,15 @@
     define('planet-impact-watch',{emptySpace:true,title:'Orbital impact watch · Driftworks'},'planet-orbital-cube');
     define('evacuation',{emptySpace:false,title:'Evacuation / cockpit dry run',heading:'DRIFTWORKS / EVACUATION',subtitle:'CYCLE A / HOLD THE REFUELING CORRIDOR',hint:'Protect fuel operations. Three fighters, one occupied bay. First-cycle radio playtest; Esc pauses.',encounter:{kind:'furball',count:6,immediate:true,callsigns:['Actual','Finch','Raider One','Raider Two','Raider Three','Raider Four']}},'planet-orbital-cube');
     define('convoy',{sky:{linkedEnvironments:['reception','hostile']},portraits:{cast:'convoy'},title:'Convoy escort / Driftworks',heading:'DRIFTWORKS / CONVOY ESCORT',subtitle:'30 FREIGHTERS / THREE-FIGHTER WING / ESCORT RENDEZVOUS',hint:'Follow Control\'s cyan patrol and amber intercept markers. Weapons free. W/S throttle / hold W at max / double-tap W boost / Click or Space fire / Tab cycle hostiles / L lock target / Esc pause. Cargo cruises at 25 m/s; your fighter can overtake it. Escort survivors along the 7.5 km route.',encounter:{kind:'furball',count:2,immediate:true,callsigns:['Lancer Two','Lancer Three']}});
+    define('convoy-transit',{
+        title:'Convoy transit / Driftworks',heading:'DRIFTWORKS / CONVOY TRANSIT',
+        subtitle:'OPEN SPACE / JADE / RIME',hint:'Watch thirty freighters find their way through two narrow mouths. Follow them through to Jade and Rime. W/S throttle / double-tap W boost / Esc pause.',
+        emptySpace:true,weaponsDisabled:true,encounter:{count:0,immediate:true},
+        sky:{environment:'asteroid',linkedEnvironments:['jade','rime'],convoyRoute:[
+            {id:'open-jade',mouths:[{space:0,position:[0,700,20000],radius:95,sky:'local'},{space:1,position:[0,0,20000],radius:95,sky:'jade'}]},
+            {id:'jade-rime',mouths:[{space:1,position:[170,1120,20060],radius:85,sky:'jade'},{space:2,position:[0,0,20000],radius:85,sky:'rime'}]}
+        ]}
+    },'convoy');
     // Rotate the complete Jade tableau: convoy +Y stays tangent, night-side limb sits below the clear forward route.
     define('fleet-evacuation',{title:'Fleet evacuation / Driftworks',heading:'DRIFTWORKS / FLEET EVACUATION',subtitle:'JADE ORBIT / ROUTINE CONVOY PATROL',hint:'Six hours into a quiet escort over Jade. Stay with the convoy. Follow Control and the amber TASK marks when the situation changes. W/S throttle / double-tap W boost / Space fire / Tab target / L lock / Esc pause.',
         sky:{...definitions['gas-giant'].sky,environment:'fleet',linkedEnvironments:['reception','hostile'],jadeSystem:{...jadeSystem(false),frame:[[1,0,0],[0,0.4226182617,-0.9063077870],[0,0.9063077870,0.4226182617]]}}},'convoy');
