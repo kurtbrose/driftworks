@@ -24,7 +24,9 @@ for (const link of wormholes.slice(0,1)) {
 const quadrants = [new Set(), new Set()];
 const crossingTimes = [[], []];
 const bearings = [];
-let jadeRaid=false, pursuitRaid=false;
+let pursuitRaid=false;
+const jadeRaids=[];
+state.region=1;
 const gate=wormholes[1], pursuit=wormholes[2];
 assert.equal(DW.wormholes.phase(combat.time,gate.lifecycle).state,"closed");
 
@@ -32,7 +34,11 @@ for (let tick = 0; tick < 560 * 60 && !convoy.complete; tick++) {
   const before = convoy.ships.map(ship => ({region: ship.region || 0, position: ship.position}));
   combat.time = tick / 60;
   DW.convoyMission.step(combat, 1 / 60);
-  jadeRaid ||= combat.enemies.some(craft => craft.pose.region===1);
+  const wave=combat.enemies.filter(craft=>craft.hp>0&&craft.pose.region===1);
+  if(wave.length){
+    jadeRaids.push(combat.time);
+    wave.forEach(craft=>{craft.hp=0;});
+  }
   if (convoy.ships.every(ship => ship.region===2) && state.region!==2) {
     assert.equal(DW.wormholes.phase(combat.time,gate.lifecycle).state,'open');
     const mouth=gate.mouths[0];
@@ -62,7 +68,9 @@ for (let tick = 0; tick < 560 * 60 && !convoy.complete; tick++) {
 }
 
 assert.ok(convoy.complete, 'all freighters clear Rime and the pursuit is defeated');
-assert.ok(jadeRaid && pursuitRaid, 'both attack wings deploy in their intended spaces');
+assert.ok(jadeRaids.length>=2 && pursuitRaid, 'Jade attackers replenish and Rime pursuit deploys');
+assert.ok(jadeRaids.every((time,index)=>!index||time-jadeRaids[index-1]<=30), 'cleared waves leave at most 30 seconds between attack deployments');
+assert.ok(gate.lifecycle.opensAt-jadeRaids.at(-1)<=30, 'the opening follows the last Jade wave within 30 seconds');
 const opposite = bearings.some((a,i)=>bearings.slice(i+1).some(b=>b.at-a.at<2&&a.normal.reduce((sum,v,k)=>sum+v*b.normal[k],0)<-.7));
 assert.ok(opposite, 'some freighters enter on nearly opposite sides within two seconds');
 const rapid = Math.max(...bearings.map(a=>bearings.filter(b=>b.at>=a.at&&b.at-a.at<10).length));
@@ -73,4 +81,4 @@ for (const [index, times] of crossingTimes.entries()) {
   console.log('Mouth '+index+' crossing window: '+times[0]+' to '+times.at(-1));
 }
 assert.equal(reset().combat.convoy.ships.filter(ship => ship.region || ship.arrived).length, 0);
-console.log('Convoy cleared both mouths in ' + convoy.elapsed.toFixed(1) + ' seconds; entry quadrants ' + quadrants.map(q => q.size).join(', ') + '; ' + rapid + ' crossed within ten seconds');
+console.log('Convoy cleared both mouths in ' + convoy.elapsed.toFixed(1) + ' seconds; entry quadrants ' + quadrants.map(q => q.size).join(', ') + '; ' + rapid + ' crossed within ten seconds; Jade waves at ' + jadeRaids.map(t=>t.toFixed(1)).join(', '));

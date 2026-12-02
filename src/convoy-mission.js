@@ -38,7 +38,7 @@
         var route=DW.flightMissions.resolve(combat.mode).sky.convoyRoute;
         if(route){
             combat.wormholes=route.map(function(link){return DW.wormholes.define({...link,lifecycle:link.lifecycle?{...link.lifecycle}:undefined});});
-            combat.convoy.transit={phase:"approach",since:0,slots:{},calls:[]};
+            combat.convoy.transit={phase:"approach",since:0,slots:{},calls:['Lancer, follow the convoy through the first mouth. Rendezvous over Jade.']};
             combat.convoy.transitNavigation=[navigation,DW.fleetGuidance.create([]),DW.fleetGuidance.create([])];
             combat.convoy.arrivalFleet=[];
         }
@@ -196,6 +196,10 @@
         var time=combat.time,gate=links[1],pursuit=links[2],center=gate.mouths[0].position;
         if(!gate.lifecycle||!pursuit.lifecycle)return;
         var survivors=state.ships.filter(function(ship){return ship.hull>0;});
+        if(transit.phase==='approach'&&survivors.some(function(ship){return ship.region===1;})&&!transit.leadThrough){
+            transit.leadThrough=true;
+            transit.calls.push('Lead freighters are through. Follow them to Jade and cover the formation beacon.');
+        }
         /** @param {import('../experiments/types').ConvoyTransit['phase']} phase @param {string} call */
         function next(phase,call){transit.phase=phase;transit.since=time;transit.calls.push(call);}
         if((transit.phase==='approach'||transit.phase==='form')&&jade.some(function(body){return !transit.slots[body.id];})){
@@ -218,7 +222,7 @@
         if(transit.phase==='approach'||transit.phase==='form'){
             if(transit.phase==='approach'&&jade.length>=8){
                 next('form','Freighters, form up around the beacon. Lancer, take the marked station and screen the convoy. Raiders inbound.');
-                transitRaid(combat,center,1,2);
+                state.director.nextRaidAt=time;
             }else if(transit.phase==='form'&&survivors.every(function(ship){return ship.region===1;})){
                 var ready=jade.filter(function(body){
                     var slot=transit.slots[body.id];
@@ -230,6 +234,19 @@
                 if(ready>=Math.ceil(jade.length*.96)||time-transit.since>=175){
                     gate.lifecycle.opensAt=time+5;gate.lifecycle.openSeconds=3;
                     next('opening','Formation is set. Wormhole opening in five. All freighters, stand by for rapid transit.');
+                }
+            }
+            if(transit.phase==='form'&&combat.player.pose.region===1){
+                var director=state.director;
+                var active=combat.enemies.filter(function(craft){return craft.hp>0&&craft.pose.region===1;}).length;
+                if(active>=2)director.nextRaidAt=time+10;
+                if(active<2&&time>=director.nextRaidAt){
+                    var flank=director.raids%2===0?1:-1;
+                    var approach=center.map(function(v,k){return v+[flank*630,-380,flank*180][k];});
+                    transitRaid(combat,approach,1,2,undefined,director.raids);
+                    if(director.raids>0)transit.calls.push(flank>0?'Fresh contacts starboard of the beacon. Keep the formation clear.':'Fresh contacts port of the beacon. Keep the formation clear.');
+                    director.raids++;
+                    director.nextRaidAt=time+18;
                 }
             }
         }else if(transit.phase==='opening'&&DW.wormholes.phase(time,gate.lifecycle).traversable){
@@ -249,20 +266,27 @@
         }
     }
     /** @param {import('../experiments/types').Combat} combat @param {number[]} center
-     * @param {number} region @param {number} count @param {import('../experiments/types').WormholeLink} [link] */
-    function transitRaid(combat,center,region,count,link){
+     * @param {number} region @param {number} count @param {import('../experiments/types').WormholeLink} [link]
+     * @param {number} [wave] */
+    function transitRaid(combat,center,region,count,link,wave){
         for(var i=0;i<count;i++){
             var pose=DW.arcade.create(0),x=(i-1)*35;
             pose.region=region;
-            pose.eye=center.map(function(v,k){return (v+[x,link?-130:-1550,link?0:260][k])/U;});
+            pose.eye=center.map(function(v,k){return (v+[x,link?-130:0,0][k])/U;});
             pose.right=[1,0,0];pose.up=[0,0,1];pose.back=[0,-1,0];
             pose.velocity=[0,55,0];pose.ramp=[0,0,55];pose.throttle=.8;
+            if(!link){
+                var bearing=combat.player.pose.eye.map(function(v,k){return v-pose.eye[k];});
+                var axes=DW.fleetGuidance.frame(bearing);
+                pose.right=axes.right;pose.up=axes.up;pose.back=axes.back;
+                pose.velocity=axes.back.map(function(v){return -v*55;});
+            }
             if(link){
                 var before=pose.eye;
                 pose.eye=before.map(function(v,k){return v+(k===1?45/U:0);});
                 if(!DW.wormholes.travel([link],before,pose,combat.time,U))continue;
             }
-            var raider=DW.flightSim.createCraft('transit-raider-'+region+'-'+i,pose,'enemy');
+            var raider=DW.flightSim.createCraft('transit-raider-'+region+'-'+(wave||0)+'-'+i,pose,'enemy');
             var cargo=i>0&&combat.convoy?.ships.find(function(ship){return ship.hull>0&&ship.region===pose.region;});
             raider.index=i;raider.callsign='Raider '+(i+1);raider.controller='ai';raider.targetId=cargo?cargo.id:combat.player.id;
             DW.flightSim.equip(raider,DW.arcade.profiles[0],DW.flightSim.defaultWeapon(DW.arcade.profiles[0]));

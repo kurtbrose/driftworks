@@ -80,7 +80,8 @@ retains its existing projectile and finite-hull crossing implementation.
 
 The **Convoy transit** sortie starts with a quiet 190 m crossing into Jade.
 There, the freighters take staging positions around a 170 m mouth while the
-player screens the first raider wing. Control marks an off-axis observation
+player screens raider wings from alternating flanks. Replacement raiders are
+held while two or more remain active. Control marks an off-axis observation
 station, calls the opening, and releases the formation when the mouth is stable.
 The staging positions establish approach bearings. Once released, freighters
 use local hull and exhaust avoidance and enter where their steering takes them.
