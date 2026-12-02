@@ -129,10 +129,11 @@ def atlas_and_join(meshes, index):
 
 
 records = []
-for index in range(4):
+source_catalog = json.loads((args.source / 'catalog.json').read_text())
+for index, source_record in enumerate(source_catalog):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.gltf(filepath=str(args.source / f'resident-{index}.glb'))
+    bpy.ops.import_scene.gltf(filepath=str(args.source / source_record['file']))
     rig = next(obj for obj in bpy.context.scene.objects if obj.type == 'ARMATURE')
     meshes = [obj for obj in bpy.context.scene.objects
               if obj.type == 'MESH' and obj.find_armature() == rig]
@@ -148,7 +149,9 @@ for index in range(4):
         # The overlapping shirt and overall straps need more geometry to keep
         # the inner shirt from breaking through the outer garment.
         modifier.ratio = .35 if 'worksuit' in mesh.name else .12
-        if 'low-poly' in mesh.name:
+        # This close-fitting scalp cap is already small. Decimation sinks its
+        # faces into the head and exposes large bald patches in side/rear views.
+        if 'low-poly' in mesh.name or 'short04' in mesh.name:
             modifier.ratio = 1
         modifier.use_collapse_triangulate = True
         while mesh.modifiers[0] != modifier:
@@ -163,6 +166,7 @@ for index in range(4):
     merged.data.calc_loop_triangles()
     records.append({'file': path.name, 'bytes': path.stat().st_size,
                     'bones': len(rig.data.bones), 'triangles': len(merged.data.loop_triangles),
-                    'materials': len(merged.data.materials)})
+                    'materials': len(merged.data.materials),
+                    'seed': source_record.get('seed'), 'outfit': source_record.get('outfit')})
     print('REDUCED', records[-1], flush=True)
 (OUT / 'catalog.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8', newline='\n')

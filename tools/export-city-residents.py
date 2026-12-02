@@ -7,6 +7,7 @@ out = Path(__file__).resolve().parents[1] / 'output/mpfb-city/full'
 out.mkdir(parents=True, exist_ok=True)
 rigs = sorted((o for o in bpy.data.objects if o.type == 'ARMATURE'), key=lambda o:o.location.x)
 records = []
+recipes = json.loads((out.parent / 'recipes.json').read_text())
 for image in bpy.data.images:
     if image.size[0] > 512 or image.size[1] > 512:
         ratio = 512 / max(image.size)
@@ -52,5 +53,6 @@ for index, rig in enumerate(rigs):
     bpy.context.scene.frame_set(1)
     path = out / ('resident-' + str(index) + '.glb')
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_skins=True, export_morph=False, export_yup=True)
-    records.append({'file':path.name, 'bytes':path.stat().st_size, 'bones':len(rig.data.bones)})
+    records.append({'file':path.name, 'bytes':path.stat().st_size, 'bones':len(rig.data.bones),
+                    'seed': recipes[index]['seed'], 'outfit': recipes[index]['outfit']})
 (out / 'catalog.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8', newline='\n')

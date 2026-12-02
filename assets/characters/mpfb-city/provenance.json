@@ -21,86 +21,468 @@
           "african": 0.27418318673285563
         }
       },
+      "outfit": "female_casualsuit01",
       "objects": 10
     },
     {
       "seed": 1202,
       "phenotype": {
-        "gender": 0,
+        "gender": 1,
         "age": 0.75,
         "muscle": 0.4299402985196976,
         "weight": 0.6744898618173922,
         "proportions": 0.2711826573860216,
         "height": 0.741873693430668,
-        "cupsize": 0.46725442808199746,
-        "firmness": 0.40633607689044426,
+        "cupsize": 0.5,
+        "firmness": 0.5,
         "race": {
           "asian": 0.1886296996378267,
           "caucasian": 0.5929019141783012,
           "african": 0.21846838618387202
         }
       },
+      "outfit": "male_casualsuit01",
       "objects": 10
     },
     {
       "seed": 1203,
       "phenotype": {
-        "gender": 1,
+        "gender": 0,
         "age": 1,
         "muscle": 0.5440177419284692,
         "weight": 0.39629599431957807,
         "proportions": 0.6187733812817304,
         "height": 0.5496156781857776,
-        "cupsize": 0.5,
-        "firmness": 0.5,
+        "cupsize": 0.3676580816858213,
+        "firmness": 0.5029030125700382,
         "race": {
           "asian": 0.4466406507487696,
           "caucasian": 0.36153553813377165,
           "african": 0.19182381111745886
         }
       },
+      "outfit": "female_casualsuit02",
       "objects": 10
     },
     {
       "seed": 1204,
       "phenotype": {
-        "gender": 0,
+        "gender": 1,
         "age": 1,
         "muscle": 0.3789480306642504,
         "weight": 0.6131162895571847,
         "proportions": 0.6170694611456795,
         "height": 0.46381060727996254,
-        "cupsize": 0.3629457457495646,
-        "firmness": 0.8381236718258915,
+        "cupsize": 0.5,
+        "firmness": 0.5,
         "race": {
           "asian": 0.2829820882730462,
           "caucasian": 0.1998498316017704,
           "african": 0.5171680801251833
         }
       },
+      "outfit": "male_casualsuit02",
       "objects": 10
-    }
-  ],
-  "files": [
-    {
-      "path": "resident-0.glb",
-      "bytes": 482264,
-      "sha256": "6a95f7408123aec511a9953e5bea203e2ee572133103052b3ce9e4689280a7b5"
     },
     {
-      "path": "resident-1.glb",
-      "bytes": 496636,
-      "sha256": "f05282920f046e6e0ba2aa70d1f4f73ed356067ff3aa2ae4baa1a1aa439d129c"
+      "seed": 1205,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.75,
+        "muscle": 0.33823834210262904,
+        "weight": 0.26883680783044306,
+        "proportions": 0.36723103810521507,
+        "height": 0.604441481694956,
+        "cupsize": 0.2759677071748825,
+        "firmness": 0.45234305086788584,
+        "race": {
+          "asian": 0.03187037811327841,
+          "caucasian": 0.3813137549191904,
+          "african": 0.5868158669675311
+        }
+      },
+      "outfit": "female_elegantsuit01",
+      "objects": 10
     },
     {
-      "path": "resident-2.glb",
-      "bytes": 524700,
-      "sha256": "90c1aa6f3657aa5437c334b4361c46c7552eac14e63aef9ee1842a98f4daaa0a"
+      "seed": 1206,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.5,
+        "muscle": 0.4029382015337635,
+        "weight": 0.6660751951385555,
+        "proportions": 0.7874979475372896,
+        "height": 0.44025253932461444,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.25460112962927733,
+          "caucasian": 0.7329547070868798,
+          "african": 0.01244416328384282
+        }
+      },
+      "outfit": "male_casualsuit03",
+      "objects": 10
     },
     {
-      "path": "resident-3.glb",
-      "bytes": 502260,
-      "sha256": "42ca075eee80f12bc3065c4fd0990dff291c43ef2d3f4d0049b4e05832780b04"
+      "seed": 1207,
+      "phenotype": {
+        "gender": 0,
+        "age": 1,
+        "muscle": 0.490802176429888,
+        "weight": 0.46104610326424467,
+        "proportions": 0.20490092991640607,
+        "height": 0.6504720389043221,
+        "cupsize": 0.5248871371494539,
+        "firmness": 0.8110942540855479,
+        "race": {
+          "asian": 0.36340090146507414,
+          "caucasian": 0.2662016300020984,
+          "african": 0.3703974685328275
+        }
+      },
+      "outfit": "female_sportsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1208,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.75,
+        "muscle": 0.738377290314371,
+        "weight": 0.5429217250328132,
+        "proportions": 0.35324656216048406,
+        "height": 0.5769923549374321,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.4631030019747713,
+          "caucasian": 0.15994434807789207,
+          "african": 0.37695264994733674
+        }
+      },
+      "outfit": "male_casualsuit04",
+      "objects": 10
+    },
+    {
+      "seed": 1209,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.75,
+        "muscle": 0.5146043891657784,
+        "weight": 0.4726780435002491,
+        "proportions": 0.6294456209140519,
+        "height": 0.4306106029265952,
+        "cupsize": 0.31829879184498766,
+        "firmness": 0.40795678466006147,
+        "race": {
+          "asian": 0.58261197861252,
+          "caucasian": 0.30428994792996766,
+          "african": 0.11309807345751237
+        }
+      },
+      "outfit": "female_casualsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1210,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.5,
+        "muscle": 0.6700394091150603,
+        "weight": 0.5845773589422383,
+        "proportions": 0.514776040987277,
+        "height": 0.5363716314261665,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.15923864794366357,
+          "caucasian": 0.31952168099815087,
+          "african": 0.5212396710581856
+        }
+      },
+      "outfit": "male_casualsuit05",
+      "objects": 10
+    },
+    {
+      "seed": 1211,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.5,
+        "muscle": 0.43800166822417985,
+        "weight": 0.7295803576536934,
+        "proportions": 0.525625001629248,
+        "height": 0.3742496256371026,
+        "cupsize": 0.4281437519378076,
+        "firmness": 0.565780061524157,
+        "race": {
+          "asian": 0.5365786423294683,
+          "caucasian": 0.1156640640627924,
+          "african": 0.34775729360773927
+        }
+      },
+      "outfit": "female_casualsuit02",
+      "objects": 10
+    },
+    {
+      "seed": 1212,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.75,
+        "muscle": 0.5349675448598791,
+        "weight": 0.3636566921630415,
+        "proportions": 0.6644818695316617,
+        "height": 0.4598167509026748,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.49163639003018883,
+          "caucasian": 0.14106636990651786,
+          "african": 0.36729724006329334
+        }
+      },
+      "outfit": "male_casualsuit06",
+      "objects": 10
+    },
+    {
+      "seed": 1213,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.5,
+        "muscle": 0.3066242158703084,
+        "weight": 0.48254061713838087,
+        "proportions": 0.689523513938591,
+        "height": 0.6281649465079677,
+        "cupsize": 0.4742376810991202,
+        "firmness": 0.6363187831360748,
+        "race": {
+          "asian": 0.45634260383677705,
+          "caucasian": 0.4822552025129316,
+          "african": 0.06140219365029134
+        }
+      },
+      "outfit": "female_elegantsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1214,
+      "phenotype": {
+        "gender": 1,
+        "age": 1,
+        "muscle": 0.7411511670366916,
+        "weight": 0.48744540423873584,
+        "proportions": 0.6273389518049997,
+        "height": 0.7064770158342433,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.3734088658170355,
+          "caucasian": 0.2847781664189975,
+          "african": 0.34181296776396713
+        }
+      },
+      "outfit": "male_elegantsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1215,
+      "phenotype": {
+        "gender": 0,
+        "age": 1,
+        "muscle": 0.21737433191976818,
+        "weight": 0.6099084075119807,
+        "proportions": 0.5884722253270737,
+        "height": 0.3836451510210841,
+        "cupsize": 0.31482932563452815,
+        "firmness": 0.5628895032429664,
+        "race": {
+          "asian": 0.21261933879964764,
+          "caucasian": 0.4827744560782601,
+          "african": 0.3046062051220923
+        }
+      },
+      "outfit": "female_sportsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1216,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.5,
+        "muscle": 0.4478816763072108,
+        "weight": 0.4896289521385342,
+        "proportions": 0.5841719917608316,
+        "height": 0.6963268077404621,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.07599943364921999,
+          "caucasian": 0.16897599588615014,
+          "african": 0.7550245704646298
+        }
+      },
+      "outfit": "male_worksuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1217,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.75,
+        "muscle": 0.551759536358982,
+        "weight": 0.486752717695404,
+        "proportions": 0.2654874279886494,
+        "height": 0.7185907937106257,
+        "cupsize": 0.6051673595603857,
+        "firmness": 0.3692800862705447,
+        "race": {
+          "asian": 0.6388084654892363,
+          "caucasian": 0.19278555331961222,
+          "african": 0.16840598119115147
+        }
+      },
+      "outfit": "female_casualsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1218,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.5,
+        "muscle": 0.42251041004648654,
+        "weight": 0.47854416202171574,
+        "proportions": 0.5046857483465671,
+        "height": 0.5622741564824049,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.12707835270552972,
+          "caucasian": 0.3913859745351003,
+          "african": 0.48153567275936987
+        }
+      },
+      "outfit": "male_casualsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1219,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.5,
+        "muscle": 0.6292773745045558,
+        "weight": 0.34199871751953437,
+        "proportions": 0.7027752938302128,
+        "height": 0.27302671657437316,
+        "cupsize": 0.668846752219675,
+        "firmness": 0.11832584143984082,
+        "race": {
+          "asian": 0.4100203045865356,
+          "caucasian": 0.301632660047346,
+          "african": 0.2883470353661184
+        }
+      },
+      "outfit": "female_casualsuit02",
+      "objects": 10
+    },
+    {
+      "seed": 1220,
+      "phenotype": {
+        "gender": 1,
+        "age": 0.75,
+        "muscle": 0.4724883284718849,
+        "weight": 0.7357088226166246,
+        "proportions": 0.5732137068720017,
+        "height": 0.5958951169286347,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.20958391330994877,
+          "caucasian": 0.33288857121183124,
+          "african": 0.45752751547821996
+        }
+      },
+      "outfit": "male_casualsuit02",
+      "objects": 10
+    },
+    {
+      "seed": 1221,
+      "phenotype": {
+        "gender": 0,
+        "age": 1,
+        "muscle": 0.6617417032185986,
+        "weight": 0.5632176223903116,
+        "proportions": 0.7289286397677917,
+        "height": 0.4703028470578315,
+        "cupsize": 0.38938554088038374,
+        "firmness": 0.6791143200855793,
+        "race": {
+          "asian": 0.39044706749951535,
+          "caucasian": 0.3680976106543472,
+          "african": 0.24145532184613747
+        }
+      },
+      "outfit": "female_elegantsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1222,
+      "phenotype": {
+        "gender": 1,
+        "age": 1,
+        "muscle": 0.34467227840914977,
+        "weight": 0.42799681652095833,
+        "proportions": 0.48702642431189325,
+        "height": 0.4777111683870255,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.312849316016979,
+          "caucasian": 0.26114393936170394,
+          "african": 0.426006744621317
+        }
+      },
+      "outfit": "male_casualsuit03",
+      "objects": 10
+    },
+    {
+      "seed": 1223,
+      "phenotype": {
+        "gender": 0,
+        "age": 1,
+        "muscle": 0.7292224313983586,
+        "weight": 0.42387745706834795,
+        "proportions": 0.4843058922461129,
+        "height": 0.3089656927532251,
+        "cupsize": 0.49570288420325825,
+        "firmness": 0.6869999064659547,
+        "race": {
+          "asian": 0.37674372530995975,
+          "caucasian": 0.15444619418625913,
+          "african": 0.46881008050378115
+        }
+      },
+      "outfit": "female_sportsuit01",
+      "objects": 10
+    },
+    {
+      "seed": 1224,
+      "phenotype": {
+        "gender": 1,
+        "age": 1,
+        "muscle": 0.7081220983143335,
+        "weight": 0.6589568442237019,
+        "proportions": 0.703063323048192,
+        "height": 0.27814338396088895,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.4943033070412271,
+          "caucasian": 0.02392980243319671,
+          "african": 0.4817668905255762
+        }
+      },
+      "outfit": "male_casualsuit04",
+      "objects": 10
     }
   ],
   "reduction": {
@@ -115,24 +497,249 @@
     "sourceFiles": [
       {
         "path": "resident-0.glb",
-        "bytes": 4320112,
-        "sha256": "59da7044584b34f93bfadae33f36d353befa57550ab743b3321d51178439d71f"
+        "bytes": 4072432,
+        "sha256": "b84c9e302764455cdff40b1f44cf3ef75de5c27e482370cefe2ca5108e05ca99"
       },
       {
         "path": "resident-1.glb",
-        "bytes": 4725860,
-        "sha256": "b074e357a6c7d571907f2dd3d468f92196f4125fb9c67d4da27502e3c182fe2c"
+        "bytes": 4365316,
+        "sha256": "74ec9c0ef957eefd99d1ec107d38da823e5e57f53ca77df85aa41d41882f2809"
       },
       {
         "path": "resident-2.glb",
-        "bytes": 4002044,
-        "sha256": "d2c0157e14e18a37404a41fd39dd13702d2377054fdcf40a9f520c86d6a1ac07"
+        "bytes": 3926548,
+        "sha256": "6be1bc1c57d3ad5582e1e2da7ebf11ae2a20f639a257c0a9017f78505972c245"
       },
       {
         "path": "resident-3.glb",
-        "bytes": 4159896,
-        "sha256": "23cf6713838e11d889f60336e676a7c985757c8c7fc4effffe6fdfb8bf8f4a42"
+        "bytes": 3910544,
+        "sha256": "e77236d89115ed5bb80c162925d9ada2e5d9eca6b44552efd98bee3e7f1cc78d"
+      },
+      {
+        "path": "resident-4.glb",
+        "bytes": 3888096,
+        "sha256": "d12a08009f6e4b6493561d4c6468a3f0de33dd87ce9cf63059d2ded8a0458bb1"
+      },
+      {
+        "path": "resident-5.glb",
+        "bytes": 3921064,
+        "sha256": "722d32f7666b1f482a8c382cc686baecc77b2aa6e1b503a7a90736cbb6a0c095"
+      },
+      {
+        "path": "resident-6.glb",
+        "bytes": 3920536,
+        "sha256": "654245f018e340f59e917010f2eee2ffe8bad61536c938078eee13997cfda1f7"
+      },
+      {
+        "path": "resident-7.glb",
+        "bytes": 3782080,
+        "sha256": "97310f22bfd12e35c30a8f37bda4b36aaff5e7196be4e1c35cc6f762b33211e9"
+      },
+      {
+        "path": "resident-8.glb",
+        "bytes": 4416172,
+        "sha256": "10ddad4e094906a599bdc9d1e0254e8cd8db1df0c1df67b219aa8260c8386528"
+      },
+      {
+        "path": "resident-9.glb",
+        "bytes": 4371600,
+        "sha256": "fbbb756d35fede974cc3f0165390f5e9e9e962ac56b352ebcc22ad2c7b834621"
+      },
+      {
+        "path": "resident-10.glb",
+        "bytes": 3773424,
+        "sha256": "d04d9a72c7ee653e5ff94ade3fd5aae0a12ec02d4d0fa7b04e16fdd0a4b2a08e"
+      },
+      {
+        "path": "resident-11.glb",
+        "bytes": 3944932,
+        "sha256": "de916aecca5d7d006ec4e37879ac17e3e99b47e0ba7ac6f03061d6230bba9adc"
+      },
+      {
+        "path": "resident-12.glb",
+        "bytes": 3949588,
+        "sha256": "63a113c6dcbb1c053c3e06568c61fc4d35051f062496cd4095982029d03e5cca"
+      },
+      {
+        "path": "resident-13.glb",
+        "bytes": 4287632,
+        "sha256": "9dcf754fd84c4384afaa5838303b2d78631adaa006e55c359e44180b71b4d7f8"
+      },
+      {
+        "path": "resident-14.glb",
+        "bytes": 4289264,
+        "sha256": "55e110e38419f7a441cc6820c1c848ee7e36e244dd7519a2575850dad6a36800"
+      },
+      {
+        "path": "resident-15.glb",
+        "bytes": 4249772,
+        "sha256": "beb4fa932d046b7f1be9ab4ca73a3e92653646e6f2e7819d923c5f6e196ef9d2"
+      },
+      {
+        "path": "resident-16.glb",
+        "bytes": 3739436,
+        "sha256": "8849e75d0cf73bf78646aaeecd5dff45603f12ccdbb98295fc9e61b26c0f8846"
+      },
+      {
+        "path": "resident-17.glb",
+        "bytes": 4167288,
+        "sha256": "aad8221d6abc6103669a7f9c6e82582e77c5e52fab249fee78d62ad48c172baa"
+      },
+      {
+        "path": "resident-18.glb",
+        "bytes": 4095236,
+        "sha256": "ffb8df209e9651dc9498bdfe42f3d41e7d03200b37e84622c710933e73f42daa"
+      },
+      {
+        "path": "resident-19.glb",
+        "bytes": 3740384,
+        "sha256": "cfaee2a87343f18ce3364a7c5fbd91858a9eb063c8fffba48eec7bd6dc7ea013"
+      },
+      {
+        "path": "resident-20.glb",
+        "bytes": 3610984,
+        "sha256": "87c6d0ac3e51c5dd9cebb4bbe1b61d9a63cd353f02ea9e5af6fbfddb19e07235"
+      },
+      {
+        "path": "resident-21.glb",
+        "bytes": 4204228,
+        "sha256": "64c85befa252e472b7b647de144d5c1d238aff483052b9be9c39f78a5dd49ade"
+      },
+      {
+        "path": "resident-22.glb",
+        "bytes": 3936200,
+        "sha256": "5f4d899dc60906a321b0043ae7293ca96c42af1e411fb24e44b7062914c672f7"
+      },
+      {
+        "path": "resident-23.glb",
+        "bytes": 3423192,
+        "sha256": "7dc40c7fde95f8522a2f5cc303bca9e1ab55e4a6d32c4a6936b0e0bcf3d90dcb"
       }
+    ],
+    "retainedScalpCaps": [
+      "short04"
     ]
-  }
+  },
+  "files": [
+    {
+      "path": "resident-0.glb",
+      "bytes": 459484,
+      "sha256": "1e93385f10b95ddc1ce84044e9ccbc0c4a00677d37cfe2aada34521518c30107"
+    },
+    {
+      "path": "resident-1.glb",
+      "bytes": 451352,
+      "sha256": "38b82e149d9f95694beb3759e4a04591f3313cc9c2d28d7cb66163714f87db8e"
+    },
+    {
+      "path": "resident-2.glb",
+      "bytes": 469164,
+      "sha256": "2391e0560e742e93265ee2e81a0450e5dca3443ac89895c0bb6895b4adec92aa"
+    },
+    {
+      "path": "resident-3.glb",
+      "bytes": 455888,
+      "sha256": "1ea2d31aebb1e6c00d75f4469b07a8d879919c0823483fc35733f89326eff715"
+    },
+    {
+      "path": "resident-4.glb",
+      "bytes": 460752,
+      "sha256": "d7abd93033cd8760eb50626920fafac45f15153a5dd51371af06e21ca6a2748c"
+    },
+    {
+      "path": "resident-5.glb",
+      "bytes": 472688,
+      "sha256": "1eac1429573acb5b6c902a69db035ea20d0dcf28df1cefd28139c096408dc8d5"
+    },
+    {
+      "path": "resident-6.glb",
+      "bytes": 452368,
+      "sha256": "b3dac0140aff7e9587b5b817954f389b880270472f660815441341034c3d4a56"
+    },
+    {
+      "path": "resident-7.glb",
+      "bytes": 398332,
+      "sha256": "f008a8d93817eb1d4c8d054ad78592a67b5dd7b3d94f9a69e41d331a78b45c1b"
+    },
+    {
+      "path": "resident-8.glb",
+      "bytes": 478772,
+      "sha256": "a9bec2d022ce1c9adf7702acb99da7c478efef108121c337c23b0c6d498edc57"
+    },
+    {
+      "path": "resident-9.glb",
+      "bytes": 416188,
+      "sha256": "3122531a6eb119383bf7e7199117ce6ff789d0aba0674467ebbfd2211a6d3d21"
+    },
+    {
+      "path": "resident-10.glb",
+      "bytes": 470968,
+      "sha256": "10dab2b689d80151244844b3a8bb59d8de21acd5098f6534ae303f4608cbbb3d"
+    },
+    {
+      "path": "resident-11.glb",
+      "bytes": 441592,
+      "sha256": "287f94b39dae0b5e93c409c4a70c9f68b8bcd0c04a947e51ac02a61cbf515056"
+    },
+    {
+      "path": "resident-12.glb",
+      "bytes": 464864,
+      "sha256": "bbd5e02503d36cec823caed1fa042c2bc95fdddf71bd2854a488f9a92c195199"
+    },
+    {
+      "path": "resident-13.glb",
+      "bytes": 451376,
+      "sha256": "6ab20f9135a9cdae33d5e752ddbf5ed26021ec6a827faa69b5c5772b987891a6"
+    },
+    {
+      "path": "resident-14.glb",
+      "bytes": 444344,
+      "sha256": "609f1493670e52e54a55bb113b3218320a413b86e766677d642bdcbfbac0877b"
+    },
+    {
+      "path": "resident-15.glb",
+      "bytes": 507884,
+      "sha256": "154056529fa652a29cd509f245eb6af56048c3cf44fab520f792d86c70968f5b"
+    },
+    {
+      "path": "resident-16.glb",
+      "bytes": 478832,
+      "sha256": "491f30c583a6267ac5fbd44e7d9e53b687a447642776cc873fc56b2d14e9e853"
+    },
+    {
+      "path": "resident-17.glb",
+      "bytes": 507884,
+      "sha256": "621d6a649b90018c673c5175033b2b07f4bd01780aba7b24dca57d0f37b5dc66"
+    },
+    {
+      "path": "resident-18.glb",
+      "bytes": 487140,
+      "sha256": "b7ac06b3daa33573223fc854b6d9a4474c739de569a03d2ae2dfd944c55225f2"
+    },
+    {
+      "path": "resident-19.glb",
+      "bytes": 459464,
+      "sha256": "813be3201dbee9b3c5d45afad9fc43e0fe623dc6eb93d333bc8f229e4fae8b9b"
+    },
+    {
+      "path": "resident-20.glb",
+      "bytes": 432860,
+      "sha256": "5c07db0ce2243f92ea25fc6bc5cd711803670810fa3a976ca54cbe56830d74b6"
+    },
+    {
+      "path": "resident-21.glb",
+      "bytes": 454488,
+      "sha256": "7a5794f4a26b7c89cccb2425604d0a95c960849470a468d164f0580466276ac7"
+    },
+    {
+      "path": "resident-22.glb",
+      "bytes": 442896,
+      "sha256": "01540a9e1d3a2ce328581484336ecb68481b30a0fee073f86fff4213ac89769b"
+    },
+    {
+      "path": "resident-23.glb",
+      "bytes": 410520,
+      "sha256": "3dfd2fdc4096568070c294878943f8c3249a85613f661f1ace7bb03b2f32598e"
+    }
+  ]
 }

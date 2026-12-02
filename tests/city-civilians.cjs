@@ -2,9 +2,20 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../assets/characters/mpfb-city');
-for (let i = 0; i < 4; i++) {
-  const bytes = fs.readFileSync(path.join(root, `resident-${i}.glb`));
+const catalog = JSON.parse(fs.readFileSync(path.join(root, 'catalog.json')));
+const provenance = JSON.parse(fs.readFileSync(path.join(root, 'provenance.json')));
+assert.equal(provenance.recipes.length, catalog.length);
+assert(catalog.length >= 24, 'Keep the expanded city wardrobe');
+assert.equal(new Set(catalog.map(record => record.file)).size, catalog.length);
+assert.equal(new Set(catalog.map(record => record.seed)).size, catalog.length);
+assert(new Set(catalog.map(record => record.outfit)).size >= 12, 'Keep the installed outfit variety');
+for (const record of catalog) {
+  const bytes = fs.readFileSync(path.join(root, record.file));
+  const source = provenance.files.find(file => file.path === record.file);
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), source.sha256);
+  assert(provenance.recipes.some(recipe => recipe.seed === record.seed && recipe.outfit === record.outfit));
   assert.equal(bytes.readUInt32LE(0), 0x46546c67);
   const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
   assert(doc.skins.length > 0);
@@ -30,4 +41,4 @@ for (let i = 0; i < 4; i++) {
     assert(png.readUInt32BE(16) <= 512 && png.readUInt32BE(20) <= 512);
   }
 }
-console.log('City civilian exports: four self-contained 18-bone models, one atlas each, under 6000 triangles');
+console.log(`City civilian exports: ${catalog.length} self-contained 18-bone models, one atlas each, under 6000 triangles`);

@@ -1,14 +1,18 @@
 # Generated city civilians
 
-Four MPFB 2.0.18 humans generated with Blender 5.2.2 LTS on 2026-12-01,
-from seeds 1201–1204. The installed MakeHuman system assets and skin packs
+24 MPFB 2.0.18 humans generated with Blender 5.2.2 LTS on 2026-12-01,
+from seeds 1201–1224. The installed MakeHuman system assets and skin packs
 supply the meshes, skin, hair, shoes and full outfits. Core graphical assets
 are CC0, as documented at https://static.makehumancommunity.org/about/license.html.
 MPFB's GPL license applies to the generator software.
 
 Open `experiments/hab-city.html?civilians` for the city trial. The same social
 routes, tram passengers and lift riders select among these four models.
-Hub residents retain their original presentation. The ordinary city entry
+The catalog drives model loading and resident IDs choose a stable variant.
+Per-variant pools reuse independently animated instances when visibility changes.
+The batch includes 12 male and 12 female adults and 12 complete outfit templates,
+covering casual clothing, workwear, formal suits and sportswear, with varied
+skin, hair, body proportions and age. Hub residents retain their original presentation. The ordinary city entry
 offers a link to the civilian trial and back to the original residents.
 
 Each resident has an independent 18-bone skeleton and mixer. Geometry and
@@ -34,6 +38,9 @@ node tests/city-civilians.cjs
 
 The first script saves the editable scene, seed recipes and a still under
 ignored `output/mpfb-city/`. It selects adults and guaranteed complete outfits.
+Its default count is 24. Append `-- --count <number>` to generate a different
+batch size. Outfit templates cycle within each body's matching template group,
+with randomized bodies, skin, hair and shoes from reproducible seeds.
 The second retains full GLBs under `output/mpfb-city/full/`. The third derives
 the shipped crowd GLBs without altering those full exports or the source scene.
 The simplifier accepts `-- --source <directory>` to use a retained full batch.
@@ -108,5 +115,37 @@ side, rear and three-quarter views in the actual city. Side and rear comparisons
 against the full models exposed overall shirt poke-through at 12% geometry,
 which was corrected by retaining 35% on that outfit. Faces and clothes have
 reduced texture detail and silhouettes are more angular. Foot contact and the
-placeholder gait remain rough. This pass covers the current four models and
+placeholder gait remain rough. That initial pass covered four models and
 does not establish arbitrary clothing combinations or population sizes.
+
+## Expanded 24-person batch
+
+The expanded batch contains 24 seeded people and 12 outfit templates. Each model
+uses 18 bones, one material and a single 512px atlas, at 3,363–5,755 triangles.
+The complete catalog totals 10,970,100 bytes, approximately 10.5 MiB.
+The generator records the outfit and seed in each catalog entry. Resident IDs
+select stable variants, with separate stable IDs for tram passengers, lift riders
+and the waiting queue. Changing draw order does not change a resident's appearance.
+
+The fresh same-browser comparison retained the previous four-person catalog
+and the expanded catalog in memory, alternating each with 56 visible residents.
+
+| Catalog | Draws | Triangles | Median update/submission | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Previous four people | 297 | 2,004,456 | 6.4 ms | 8.2 ms |
+| Expanded 24 people | 297 | 1,968,476 | 6.4 ms | 7.8 ms |
+
+Both measured 13.3 ms median RAF cadence. This comparison shows similar CPU
+render/update cost at the same visible population. GPU execution time remains
+unmeasured. This is a fresh run with different absolute timings from the earlier
+four-person reduction measurements. Raw data, hashes and labeled captures are
+under `output/mpfb-city/batch-final/`.
+
+Use `--review-all` on the browser check to capture every catalog entry in groups
+of four, facing front, side and rear. `--population-change` skips the matching
+rig-anchor comparison when `--compare` supplies a different cast. The final
+review inspected all 24 variants from those three directions at street distance.
+Full-source comparisons exposed severe breakup of the close-fitting `short04`
+hair cap after decimation. That 1,050-triangle cap now retains its source geometry
+and the four affected variants were rechecked. Some source clothing still shows
+ankle and hip artifacts. The gait remains provisional and facial acting is absent.

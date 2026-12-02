@@ -26,8 +26,11 @@ export async function createCivilians(parent, capacity = 80) {
   const THREE = await import(threeModule);
   const {GLTFLoader} = await import(loaderModule);
   const loader = new GLTFLoader();
-  const sources = await Promise.all(Array.from({length: 4}, (_, i) =>
-    loader.loadAsync(assetUrl(`../assets/characters/mpfb-city/resident-${i}.glb`, import.meta.url))));
+  const response = await fetch(assetUrl('../assets/characters/mpfb-city/catalog.json', import.meta.url));
+  if (!response.ok) throw Error('Civilian catalog failed to load');
+  const catalog = /** @type {{file:string}[]} */ (await response.json());
+  const sources = await Promise.all(catalog.map(record =>
+    loader.loadAsync(assetUrl(`../assets/characters/mpfb-city/${record.file}`, import.meta.url))));
   for (const source of sources) source.scene.traverse((/** @type {any} */ node) => {
     if (!node.isMesh) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
@@ -39,8 +42,13 @@ export async function createCivilians(parent, capacity = 80) {
   });
   const group = new THREE.Group();
   parent.add(group);
-  const people = Array.from({length: capacity}, (_, i) => {
-    const source = sources[i % sources.length];
+  /** @type {any[]} */
+  const people = [];
+  /** @type {any[][]} */
+  const pools = sources.map(() => []);
+  /** @param {number} variant */
+  function createPerson(variant) {
+    const source = sources[variant];
     const model = cloneRig(source.scene);
     const mixer = new THREE.AnimationMixer(model);
     mixer.clipAction(source.animations[0]).play();
@@ -54,18 +62,29 @@ export async function createCivilians(parent, capacity = 80) {
       node.boundingSphere.radius += .7;
       node.frustumCulled = true;
     });
-    return {wrapper, mixer};
-  });
+    const person = {wrapper, mixer, variant, residentKey: 0};
+    people.push(person);
+    pools[variant].push(person);
+    return person;
+  }
+  for (let i = 0; i < capacity; i++) createPerson(i % sources.length);
+  const used = new Set();
+  const poolCounts = sources.map(() => 0);
   let count = 0;
   const u = new THREE.Vector3(), f = new THREE.Vector3();
   const right = new THREE.Vector3(), matrix = new THREE.Matrix4();
   return {
-    group, people, limit: capacity, enabled: true,
-    begin() { count = 0; },
-    /** @param {number[]} position @param {number[]} forward @param {number[]} up @param {boolean} moving @param {number} time */
-    place(position, forward, up, moving, time) {
+    group, people, variantCount: sources.length, limit: capacity, enabled: true,
+    begin() { count = 0; used.clear(); poolCounts.fill(0); },
+    /** @param {number[]} position @param {number[]} forward @param {number[]} up @param {boolean} moving @param {number} time @param {number} [residentKey] */
+    place(position, forward, up, moving, time, residentKey = count) {
       if (!this.enabled || count >= this.limit) return false;
-      const person = people[count++];
+      const variant = Math.abs(residentKey) % sources.length;
+      const slot = poolCounts[variant]++;
+      const person = pools[variant][slot] || createPerson(variant);
+      count++;
+      used.add(person);
+      person.residentKey = residentKey;
       if (person.wrapper.parent !== group) group.add(person.wrapper);
       u.fromArray(up).normalize();
       f.fromArray(forward).normalize();
@@ -73,14 +92,14 @@ export async function createCivilians(parent, capacity = 80) {
       matrix.makeBasis(right, u, f);
       person.wrapper.position.fromArray(position);
       person.wrapper.quaternion.setFromRotationMatrix(matrix);
-      person.mixer.setTime(moving ? time + count * .173 : 0);
+      person.mixer.setTime(moving ? time + (Math.abs(residentKey) % 997) * .173 : 0);
       return true;
     },
     /** @param {boolean} visible */
     end(visible) {
       group.visible = visible && this.enabled;
-      people.forEach((person, i) => {
-        if (i >= count) person.wrapper.removeFromParent();
+      people.forEach(person => {
+        if (!used.has(person)) person.wrapper.removeFromParent();
       });
     },
   };

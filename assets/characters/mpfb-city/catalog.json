@@ -1,30 +1,218 @@
 [
   {
     "file": "resident-0.glb",
-    "bytes": 482264,
+    "bytes": 459484,
     "bones": 18,
-    "triangles": 3569,
-    "materials": 1
+    "triangles": 3644,
+    "materials": 1,
+    "seed": 1201,
+    "outfit": "female_casualsuit01"
   },
   {
     "file": "resident-1.glb",
-    "bytes": 496636,
+    "bytes": 451352,
     "bones": 18,
-    "triangles": 5138,
-    "materials": 1
+    "triangles": 4895,
+    "materials": 1,
+    "seed": 1202,
+    "outfit": "male_casualsuit01"
   },
   {
     "file": "resident-2.glb",
-    "bytes": 524700,
+    "bytes": 469164,
     "bones": 18,
-    "triangles": 5830,
-    "materials": 1
+    "triangles": 3787,
+    "materials": 1,
+    "seed": 1203,
+    "outfit": "female_casualsuit02"
   },
   {
     "file": "resident-3.glb",
-    "bytes": 502260,
+    "bytes": 455888,
     "bones": 18,
-    "triangles": 4917,
-    "materials": 1
+    "triangles": 3657,
+    "materials": 1,
+    "seed": 1204,
+    "outfit": "male_casualsuit02"
+  },
+  {
+    "file": "resident-4.glb",
+    "bytes": 460752,
+    "bones": 18,
+    "triangles": 3742,
+    "materials": 1,
+    "seed": 1205,
+    "outfit": "female_elegantsuit01"
+  },
+  {
+    "file": "resident-5.glb",
+    "bytes": 472688,
+    "bones": 18,
+    "triangles": 3646,
+    "materials": 1,
+    "seed": 1206,
+    "outfit": "male_casualsuit03"
+  },
+  {
+    "file": "resident-6.glb",
+    "bytes": 452368,
+    "bones": 18,
+    "triangles": 4320,
+    "materials": 1,
+    "seed": 1207,
+    "outfit": "female_sportsuit01"
+  },
+  {
+    "file": "resident-7.glb",
+    "bytes": 398332,
+    "bones": 18,
+    "triangles": 3363,
+    "materials": 1,
+    "seed": 1208,
+    "outfit": "male_casualsuit04"
+  },
+  {
+    "file": "resident-8.glb",
+    "bytes": 478772,
+    "bones": 18,
+    "triangles": 4202,
+    "materials": 1,
+    "seed": 1209,
+    "outfit": "female_casualsuit01"
+  },
+  {
+    "file": "resident-9.glb",
+    "bytes": 416188,
+    "bones": 18,
+    "triangles": 3652,
+    "materials": 1,
+    "seed": 1210,
+    "outfit": "male_casualsuit05"
+  },
+  {
+    "file": "resident-10.glb",
+    "bytes": 470968,
+    "bones": 18,
+    "triangles": 3914,
+    "materials": 1,
+    "seed": 1211,
+    "outfit": "female_casualsuit02"
+  },
+  {
+    "file": "resident-11.glb",
+    "bytes": 441592,
+    "bones": 18,
+    "triangles": 3975,
+    "materials": 1,
+    "seed": 1212,
+    "outfit": "male_casualsuit06"
+  },
+  {
+    "file": "resident-12.glb",
+    "bytes": 464864,
+    "bones": 18,
+    "triangles": 3835,
+    "materials": 1,
+    "seed": 1213,
+    "outfit": "female_elegantsuit01"
+  },
+  {
+    "file": "resident-13.glb",
+    "bytes": 451376,
+    "bones": 18,
+    "triangles": 4550,
+    "materials": 1,
+    "seed": 1214,
+    "outfit": "male_elegantsuit01"
+  },
+  {
+    "file": "resident-14.glb",
+    "bytes": 444344,
+    "bones": 18,
+    "triangles": 3910,
+    "materials": 1,
+    "seed": 1215,
+    "outfit": "female_sportsuit01"
+  },
+  {
+    "file": "resident-15.glb",
+    "bytes": 507884,
+    "bones": 18,
+    "triangles": 5755,
+    "materials": 1,
+    "seed": 1216,
+    "outfit": "male_worksuit01"
+  },
+  {
+    "file": "resident-16.glb",
+    "bytes": 478832,
+    "bones": 18,
+    "triangles": 4204,
+    "materials": 1,
+    "seed": 1217,
+    "outfit": "female_casualsuit01"
+  },
+  {
+    "file": "resident-17.glb",
+    "bytes": 507884,
+    "bones": 18,
+    "triangles": 5516,
+    "materials": 1,
+    "seed": 1218,
+    "outfit": "male_casualsuit01"
+  },
+  {
+    "file": "resident-18.glb",
+    "bytes": 487140,
+    "bones": 18,
+    "triangles": 4185,
+    "materials": 1,
+    "seed": 1219,
+    "outfit": "female_casualsuit02"
+  },
+  {
+    "file": "resident-19.glb",
+    "bytes": 459464,
+    "bones": 18,
+    "triangles": 4045,
+    "materials": 1,
+    "seed": 1220,
+    "outfit": "male_casualsuit02"
+  },
+  {
+    "file": "resident-20.glb",
+    "bytes": 432860,
+    "bones": 18,
+    "triangles": 3532,
+    "materials": 1,
+    "seed": 1221,
+    "outfit": "female_elegantsuit01"
+  },
+  {
+    "file": "resident-21.glb",
+    "bytes": 454488,
+    "bones": 18,
+    "triangles": 3549,
+    "materials": 1,
+    "seed": 1222,
+    "outfit": "male_casualsuit03"
+  },
+  {
+    "file": "resident-22.glb",
+    "bytes": 442896,
+    "bones": 18,
+    "triangles": 3679,
+    "materials": 1,
+    "seed": 1223,
+    "outfit": "female_sportsuit01"
+  },
+  {
+    "file": "resident-23.glb",
+    "bytes": 410520,
+    "bones": 18,
+    "triangles": 3459,
+    "materials": 1,
+    "seed": 1224,
+    "outfit": "male_casualsuit04"
   }
 ]

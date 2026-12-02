@@ -6,11 +6,12 @@ This is a separate, walkable 3D architecture prototype. The original small
 fighter boarding or the flight mission state.
 
 The optional `?civilians` mode replaces local court, tram and lift residents with
-four generated, rigged MPFB people. Its link is available in the paused city UI.
+24 generated, rigged MPFB people with 12 outfit templates. Its link is available in the paused city UI.
 It preserves social plans and movement, using a provisional procedural walk.
 See `assets/characters/mpfb-city/README.md` for generation, export, visual review
 and the fixed-camera performance check. Each person uses an 18-bone rig, one
-atlas material and approximately 3,600–5,800 triangles. The source models remain
+atlas material and approximately 3,400–5,800 triangles. Resident IDs retain the
+same model when visibility and draw order change. The source models remain
 available through the offline generation pipeline for appearance comparisons.
 
 ## Dimensions and layout

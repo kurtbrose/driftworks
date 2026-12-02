@@ -21,6 +21,7 @@ fs.mkdirSync(output,{recursive:true});
   const name=path.basename(new URL(route.request().url()).pathname);
   return route.fulfill({contentType:'model/gltf-binary',body:fs.readFileSync(path.join(requestReference||'assets/characters/mpfb-city',name))});
  });
+ if(reference||comparison)await page.route('**/mpfb-city/catalog.json*',route=>route.fulfill({contentType:'application/json',body:fs.readFileSync(path.join(requestReference||'assets/characters/mpfb-city','catalog.json'))}));
  // Pause simulation and input for matched views, leaving the scene renderer intact.
  await page.route('**/hab-city.js*',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('experiments/hab-city.js','utf8').replace('const civilians=','let civilians=').replace('window.habCity={nation',`window.habCity={civilians,cameraState,
  buildCivilians:()=>import('./city-civilians.js').then(m=>m.createCivilians(city)),
@@ -35,6 +36,7 @@ fs.mkdirSync(output,{recursive:true});
    window.crowdVariants={full:habCity.civilians,lean:await habCity.buildCivilians()};
    crowdVariants.lean.group.removeFromParent();
   });
+  if(!process.argv.includes('--population-change')){
   const poseErrors=await page.evaluate(()=>{
    return [0,1,2,3].map(index=>{
     const snapshots=['full','lean'].map(variant=>{
@@ -56,9 +58,10 @@ fs.mkdirSync(output,{recursive:true});
   });
   assert(poseErrors.every(error=>error<.01),'Rig reduction must preserve animated head, wrist and foot anchors');
   fs.writeFileSync(path.join(output,'pose-errors.json'),JSON.stringify(poseErrors,null,2));
+  }
  }
- const revisions=directory=>[0,1,2,3].map(index=>{
-  const file=`resident-${index}.glb`;
+ const revisions=directory=>JSON.parse(fs.readFileSync(path.join(directory,'catalog.json'))).map(record=>{
+  const file=record.file;
   const bytes=fs.readFileSync(path.join(directory,file));
   return {file,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
  });
@@ -84,6 +87,11 @@ fs.mkdirSync(output,{recursive:true});
  }
  fs.writeFileSync(path.join(output,'performance.json'),JSON.stringify(results,null,2));
  console.log(results.map(r=>({variant:r.variant,limit:r.limit,people:r.people,submit:r.samples.reduce((s,v)=>s+v.submit,0)/r.samples.length,calls:r.samples[0].calls,triangles:r.samples[0].triangles})));
+ await page.evaluate(()=>{
+  if(window.crowdVariants)habCity.replaceCivilians(crowdVariants.lean);
+  habCity.civilians.limit=80;
+ });
+ await page.waitForTimeout(500);
  await page.screenshot({path:path.join(output,'city-first.png')});
  const moves=await page.evaluate(()=>{
   const before=habCity.social.actors.map(a=>[a.x,a.y]);
@@ -91,6 +99,16 @@ fs.mkdirSync(output,{recursive:true});
   return habCity.social.actors.some((a,i)=>Math.hypot(a.x-before[i][0],a.y-before[i][1])>.1);
  });
  assert(moves,'Social routes must move the residents');
+ const identityStable=await page.evaluate(async()=>{
+  const capture=()=>new Map(habCity.civilians.people.filter(p=>p.wrapper.parent===habCity.civilians.group).map(p=>[p.residentKey,p.variant]));
+  const before=capture();
+  habCity.social.actors.reverse();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const after=capture();
+  habCity.social.actors.reverse();
+  return before.size>0&&[...before].every(([key,variant])=>!after.has(key)||after.get(key)===variant);
+ });
+ assert(identityStable,'Resident appearance must survive changes in draw order');
  await page.evaluate(()=>{
   if(window.crowdVariants)habCity.replaceCivilians(crowdVariants.lean);
   habCity.civilians.limit=80;
@@ -112,6 +130,20 @@ fs.mkdirSync(output,{recursive:true});
   },{x,y});
   await page.waitForTimeout(300);
   await page.screenshot({path:path.join(output,`close-${view}.png`)});
+ }
+ if(process.argv.includes('--review-all')){
+  const variants=await page.evaluate(()=>habCity.civilians.variantCount);
+  for(let first=0;first<variants;first+=4){
+   for(const [view,x,y] of [['front',-1,0],['side',0,1],['rear',1,0]]){
+    await page.evaluate(({first,x,y,view})=>{
+     habCity.state.p[0]=-103.8;
+     habCity.social.actors.slice(0,4).forEach((actor,i)=>{actor.id=first+i;actor.dirX=x;actor.dirY=y;});
+     document.querySelector('#prompt').textContent=`Generated variants ${first}–${first+3} / ${view}`;
+    },{first,x,y,view});
+    await page.waitForTimeout(300);
+    await page.screenshot({path:path.join(output,`batch-${first}-${view}.png`)});
+   }
+  }
  }
  assert.deepEqual(errors,[]);
  } finally {await browser.close();}

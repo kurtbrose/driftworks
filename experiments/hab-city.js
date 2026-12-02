@@ -295,9 +295,9 @@ for(const frame of crowdFrames){
 label('GARDEN LINE / WEST',[-100,23,-226.4],8,1.2);
 label('GARDEN LINE / EAST',[100,23,-226.4],8,1.2);
 const commuterTram=tram.clone();city.add(commuterTram);commuterTram.quaternion.copy(radialFrame(.1));
-/** @param {number[]} p @param {number[]} forward @param {number[]} up @param {number} frame */
-function resident(p,forward,up,frame){
-  if(civilians?.place(p,forward,up,frame>0,residentTime))return;
+/** @param {number[]} p @param {number[]} forward @param {number[]} up @param {number} frame @param {number} [residentKey] */
+function resident(p,forward,up,frame,residentKey){
+  if(civilians?.place(p,forward,up,frame>0,residentTime,residentKey))return;
   const batch=crowdBatches[frame];if(!batch)return;
   const f=new THREE.Vector3(...forward).normalize(),u=new THREE.Vector3(...up),right=new THREE.Vector3(f.y*u.z-f.z*u.y,f.z*u.x-f.x*u.z,f.x*u.y-f.y*u.x);
   // The baked Quaternius suit faces local -Y, with local +Z up.
@@ -310,22 +310,22 @@ function updateResidents(t){
   for(const b of crowdBatches)b.count=0;
   for(const actor of social.actors){
     if(!actor.visible)continue;const a=actor.y/230;
-    resident(at(4,actor.x,a),[actor.dirX,actor.dirY*Math.cos(a),actor.dirY*Math.sin(a)],[0,-Math.sin(a),Math.cos(a)],actor.moving?1+Math.floor(actor.distance*1.7%walkFrames.length):0);
+    resident(at(4,actor.x,a),[actor.dirX,actor.dirY*Math.cos(a),actor.dirY*Math.sin(a)],[0,-Math.sin(a),Math.cos(a)],actor.moving?1+Math.floor(actor.distance*1.7%walkFrames.length):0,actor.id);
   }
   const traffic=sim.traffic(t);commuterTram.position.fromArray(sim.point(traffic.trainX,230,.1));
   // Eight passengers ride with each car; at a dwell, four walk through the open side.
   for(const [x,a,stopped] of /** @type {[number,number,boolean][]} */([[traffic.trainX,.1,traffic.stopped],[tram.position.x,-.075,state.mode!=='tram']])){
     for(let i=0;i<8;i++){
       const crossing=stopped&&i<4,side=i%4<2?1:-1,step=crossing?side*(.6+(1+Math.sin(t*.7+i))*.85):side*.55;
-      resident(at(4,x+(i<4?(i%2?-.6:.6):(i%2?-4.5:4.5)),a+step/230,.12),[crossing?0:1,crossing?side*Math.cos(a)*Math.sign(Math.cos(t*.7+i)):0,crossing?side*Math.sin(a)*Math.sign(Math.cos(t*.7+i)):0],[0,-Math.sin(a),Math.cos(a)],crossing?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+      resident(at(4,x+(i<4?(i%2?-.6:.6):(i%2?-4.5:4.5)),a+step/230,.12),[crossing?0:1,crossing?side*Math.cos(a)*Math.sign(Math.cos(t*.7+i)):0,crossing?side*Math.sin(a)*Math.sign(Math.cos(t*.7+i)):0],[0,-Math.sin(a),Math.cos(a)],crossing?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0,100000+(a>0?0:8)+i);
     }
   }
   // Fellow lift riders stay attached to the actual player-operated car.
   if(liftCar.visible)for(let i=0;i<4;i++){
     const walking=!state.ride&&i<2,offset=walking?1.4+Math.max(0,Math.sin(t*.45+i))*4:(i%2?1.4:-1.4);
-    resident([liftCar.position.x+offset,i<2?(i%2?-.6:.6):1.3,liftCar.position.z+.15],[walking?Math.sign(Math.cos(t*.45+i))||1:1,0,0],[0,0,1],walking?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0);
+    resident([liftCar.position.x+offset,i<2?(i%2?-.6:.6):1.3,liftCar.position.z+.15],[walking?Math.sign(Math.cos(t*.45+i))||1:1,0,0],[0,0,1],walking?1+Math.floor((t*1.8+i*.31)%walkFrames.length):0,200000+i);
   }
-  for(let i=0;i<4;i++)resident(at(4,-144+i*.8,.015),[-1,0,0],[0,-Math.sin(.015),Math.cos(.015)],0);
+  for(let i=0;i<4;i++)resident(at(4,-144+i*.8,.015),[-1,0,0],[0,-Math.sin(.015),Math.cos(.015)],0,300000+i);
   for(const batch of crowdBatches)for(const mesh of batch.meshes){mesh.count=batch.count;mesh.instanceMatrix.needsUpdate=true;}
 }
 function finishBatches(){
