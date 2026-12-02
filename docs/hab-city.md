@@ -5,6 +5,13 @@ This is a separate, walkable 3D architecture prototype. The original small
 `hab-drum.html` remains the inertial-jump playground. Neither is integrated with
 fighter boarding or the flight mission state.
 
+The optional `?civilians` mode replaces local court, tram and lift residents with
+four generated, rigged MPFB people. Its link is available in the paused city UI.
+It preserves social plans and movement, using a provisional procedural walk.
+See `assets/characters/mpfb-city/README.md` for generation, export, visual review
+and the fixed-camera performance check. This trial retains full rigs and needs
+further crowd optimization before use at larger visible populations.
+
 ## Dimensions and layout
 
 The inhabited cylinder has a 250 m outer radius, 200 m inner radius and 500 m

@@ -1,0 +1,106 @@
+{
+  "generator": "MPFB 2.0.18",
+  "blender": "5.2.2 LTS",
+  "license": "CC0-1.0",
+  "licenseSource": "https://static.makehumancommunity.org/about/license.html",
+  "recipes": [
+    {
+      "seed": 1201,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.5,
+        "muscle": 0.5551605380055233,
+        "weight": 0.6497331351602726,
+        "proportions": 0.5315399766998755,
+        "height": 0.46270348466252,
+        "cupsize": 0.49678475416406015,
+        "firmness": 0.5929122738847575,
+        "race": {
+          "asian": 0.29622212345370336,
+          "caucasian": 0.429594689813441,
+          "african": 0.27418318673285563
+        }
+      },
+      "objects": 10
+    },
+    {
+      "seed": 1202,
+      "phenotype": {
+        "gender": 0,
+        "age": 0.75,
+        "muscle": 0.4299402985196976,
+        "weight": 0.6744898618173922,
+        "proportions": 0.2711826573860216,
+        "height": 0.741873693430668,
+        "cupsize": 0.46725442808199746,
+        "firmness": 0.40633607689044426,
+        "race": {
+          "asian": 0.1886296996378267,
+          "caucasian": 0.5929019141783012,
+          "african": 0.21846838618387202
+        }
+      },
+      "objects": 10
+    },
+    {
+      "seed": 1203,
+      "phenotype": {
+        "gender": 1,
+        "age": 1,
+        "muscle": 0.5440177419284692,
+        "weight": 0.39629599431957807,
+        "proportions": 0.6187733812817304,
+        "height": 0.5496156781857776,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "race": {
+          "asian": 0.4466406507487696,
+          "caucasian": 0.36153553813377165,
+          "african": 0.19182381111745886
+        }
+      },
+      "objects": 10
+    },
+    {
+      "seed": 1204,
+      "phenotype": {
+        "gender": 0,
+        "age": 1,
+        "muscle": 0.3789480306642504,
+        "weight": 0.6131162895571847,
+        "proportions": 0.6170694611456795,
+        "height": 0.46381060727996254,
+        "cupsize": 0.3629457457495646,
+        "firmness": 0.8381236718258915,
+        "race": {
+          "asian": 0.2829820882730462,
+          "caucasian": 0.1998498316017704,
+          "african": 0.5171680801251833
+        }
+      },
+      "objects": 10
+    }
+  ],
+  "files": [
+    {
+      "path": "resident-0.glb",
+      "bytes": 4320112,
+      "sha256": "59da7044584b34f93bfadae33f36d353befa57550ab743b3321d51178439d71f"
+    },
+    {
+      "path": "resident-1.glb",
+      "bytes": 4725860,
+      "sha256": "b074e357a6c7d571907f2dd3d468f92196f4125fb9c67d4da27502e3c182fe2c"
+    },
+    {
+      "path": "resident-2.glb",
+      "bytes": 4002044,
+      "sha256": "d2c0157e14e18a37404a41fd39dd13702d2377054fdcf40a9f520c86d6a1ac07"
+    },
+    {
+      "path": "resident-3.glb",
+      "bytes": 4159896,
+      "sha256": "23cf6713838e11d889f60336e676a7c985757c8c7fc4effffe6fdfb8bf8f4a42"
+    }
+  ]
+}

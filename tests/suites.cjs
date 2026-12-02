@@ -165,6 +165,7 @@ const suites = {
     "civilian-airliners.cjs",
     "retail-gun-mounts.cjs",
     "character-assets.cjs",
+    "city-civilians.cjs",
     "portrait-assets.cjs",
     "ohio-portraits.cjs",
     "convoy-portraits.cjs"

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "resident-0.glb",
+    "bytes": 4320112,
+    "bones": 163
+  },
+  {
+    "file": "resident-1.glb",
+    "bytes": 4725860,
+    "bones": 163
+  },
+  {
+    "file": "resident-2.glb",
+    "bytes": 4002044,
+    "bones": 163
+  },
+  {
+    "file": "resident-3.glb",
+    "bytes": 4159896,
+    "bones": 163
+  }
+]

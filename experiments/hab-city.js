@@ -272,6 +272,13 @@ const walkFrames=DW.miningStudyCrew?.bakeWalking?.()|| (poses?[poses.standing]:[
 const crowdFrames=poses?[poses.standing,...walkFrames]:[];
 /** @type {{meshes:import('../src/hab-city-types').Node[];count:number}[]} */
 const crowdBatches=[];
+const civilianMode=new URLSearchParams(location.search).has('civilians');
+const crowdLink=document.createElement('a');
+crowdLink.href=civilianMode?'hab-city.html':'hab-city.html?civilians';
+crowdLink.textContent=civilianMode?'Use original residents':'Try generated civilians';
+document.querySelector('aside .pause-only')?.append(crowdLink);
+const civilians=civilianMode?await (await import('./city-civilians.js')).createCivilians(city):null;
+let residentTime=0;
 for(const frame of crowdFrames){
   /** @type {import('../src/hab-city-types').Node[]} */ const meshes=[];
   for(const batch of frame){
@@ -289,6 +296,7 @@ label('GARDEN LINE / EAST',[100,23,-226.4],8,1.2);
 const commuterTram=tram.clone();city.add(commuterTram);commuterTram.quaternion.copy(radialFrame(.1));
 /** @param {number[]} p @param {number[]} forward @param {number[]} up @param {number} frame */
 function resident(p,forward,up,frame){
+  if(civilians?.place(p,forward,up,frame>0,residentTime))return;
   const batch=crowdBatches[frame];if(!batch)return;
   const f=new THREE.Vector3(...forward).normalize(),u=new THREE.Vector3(...up),right=new THREE.Vector3(f.y*u.z-f.z*u.y,f.z*u.x-f.x*u.z,f.x*u.y-f.y*u.x);
   // The baked Quaternius suit faces local -Y, with local +Z up.
@@ -297,6 +305,7 @@ function resident(p,forward,up,frame){
 }
 /** @param {number} t */
 function updateResidents(t){
+  residentTime=t;civilians?.begin();
   for(const b of crowdBatches)b.count=0;
   for(const actor of social.actors){
     if(!actor.visible)continue;const a=actor.y/230;
@@ -436,7 +445,7 @@ function frame(now){requestAnimationFrame(frame);const wallDt=Math.min(.05,(now-
   cabin.children.filter(c=>c.name==='pressure-door').forEach(c=>c.visible=['sealing','transfer','checking','arrival-sealing','arrival-transfer','arrival-checking'].includes(state.mode));
   if(state.mode==='lift'||state.mode==='arrival-lift')liftCar.position.fromArray(state.p);else liftCar.position.fromArray(sim.point(C.liftX,sim.deckRadius(state.deck)));
   liftCar.visible=!['axis','arrival-axis','hub','hub-shuttle'].includes(state.mode)&&!inLock;
-  updateResidents(state.time);updateHubPeople(state.time);
+  updateResidents(state.time);civilians?.end(!sim.isHub(state));updateHubPeople(state.time);
   for(const batch of crowdBatches)for(const mesh of batch.meshes)mesh.visible=!stationary;
   if(active&&!flight&&!stationary)DW.habCamera.update(cameraState,{p:state.p,grounded:state.grounded&&!state.ride},wallDt);
   const pose=DW.habCamera.pose(cameraState,state),rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),viewPhase),matrix=new THREE.Matrix4().makeBasis(new THREE.Vector3(...pose.right),new THREE.Vector3(...pose.up),new THREE.Vector3(...pose.back));
