@@ -4,7 +4,7 @@
   var root = typeof document !== 'undefined' && document.currentScript ? new URL('../', new URL(document.currentScript.getAttribute('src') || '', document.baseURI)).href : '';
   /** @type {Record<string,string>} */
   var versions = {
-  "assets/audio/capital/fire.wav": "6b9fb3d0fe40",
+  "assets/audio/capital/fire.wav": "76745c60856c",
   "assets/audio/capital/impact.wav": "0bca65e3e773",
   "assets/audio/missiles/mechanical-reload.wav": "05f1de5cf3ce",
   "assets/audio/ohio/open-highway-spirit.m4a": "43515134f9d4",

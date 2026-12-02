@@ -608,8 +608,8 @@ point-defense rounds do not replay capital blasts. Each round cues firing once,
 with separate category rate limits to bound overlapping salvos. Passing rounds
 are silent: the rejected sub-pressure pulse has been removed.
 
-Capital audio loads two local WAV buffers when audio unlocks: recorded cannon
-firing and the one-second blast impact, documented in
+Capital audio loads two local WAV buffers when audio unlocks: the dumpster-derived heavy-gun
+firing trial and the one-second blast impact, documented in
 `assets/audio/capital/README.md`. They play at their reviewed pitch/rate, with
 proximity gain only. Failed or pending loads stay silent. No runtime external
 requests are used. Decoded buffers are shared across capitals; overlap is capped
