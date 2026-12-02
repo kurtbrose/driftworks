@@ -41,6 +41,29 @@
   var capitalLoading=null;
   /** @type {AudioBufferSourceNode[]} */
   var capitalVoices=[];
+  /** @type {AudioBuffer|null} */ var missileReloadBuffer=null;
+  /** @type {Promise<void>|null} */ var missileReloadLoading=null;
+  /** @type {AudioBufferSourceNode[]} */ var missileReloadVoices=[];
+  function loadMissileReload(){
+    if(missileReloadLoading)return missileReloadLoading;
+    if(!context||!capitalRoot||!global.fetch)return Promise.resolve();
+    var ctx=context,path='assets/audio/missiles/mechanical-reload.wav',assetUrl=(window.Driftworks.assetUrl);
+    var url=assetUrl?assetUrl(path,capitalRoot):new URL(path,capitalRoot).href;
+    missileReloadLoading=global.fetch(url).then(function(response){
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      return response.arrayBuffer();
+    }).then(function(bytes){return ctx.decodeAudioData(bytes);}).then(function(buffer){missileReloadBuffer=buffer;}).catch(function(error){console.warn('Missile reload audio unavailable',error);});
+    return missileReloadLoading;
+  }
+  function playMissileReload(){
+    if(!context||!missileReloadBuffer)return;
+    var source=context.createBufferSource(),gain=context.createGain();
+    source.buffer=missileReloadBuffer;gain.gain.value=.7;
+    source.connect(gain).connect(mixer.channel('weapons')||sfxBus||context.destination);
+    source.onended=function(){source.disconnect();gain.disconnect();var i=missileReloadVoices.indexOf(source);if(i>=0)missileReloadVoices.splice(i,1);};
+    if(missileReloadVoices.length>=4){var oldest=missileReloadVoices.shift();if(oldest)oldest.stop();}
+    missileReloadVoices.push(source);source.start(context.currentTime+.08);
+  }
   function loadCapitalSounds(){
     if(capitalLoading)return capitalLoading;
     if(!context||!capitalRoot||!global.fetch)return Promise.resolve();
@@ -124,6 +147,7 @@
       startEngineNoise();
       startMusicBed();
       loadCapitalSounds();
+      loadMissileReload();
     }
     return true;
   }
@@ -330,6 +354,7 @@
     noiseBurst(.012,.19,'highpass',2300,0,'weapons');
     noiseBurst(.045,.27,'bandpass',780,.009,'weapons');
     noiseBurst(.075,.085,'highpass',1600,.018,'weapons');
+    playMissileReload();
   }
 
   function playGunshot() {
@@ -487,7 +512,7 @@
     playWormhole: playWormhole,
     setEngineThrust: setEngineThrust,
     _test: {
-      capitalReady:loadCapitalSounds, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
+      missileReloadReady:loadMissileReload, capitalReady:loadCapitalSounds, capitalDistance:capitalDistance, loadSettings: loadSettings, normalizeMix:mixer.normalize, mixLevels:mixer.levels,
       getLastEngineLevel: function () {
         return lastEngineLevel;
       }

@@ -575,12 +575,17 @@ The existing gun callback now follows primary-gun emission only. Empty banks,
 cooldown and prevented launches do not emit a launch cue. Headless sessions
 record these separately as `missile-launch` events.
 
-`audio.playMissileLaunch()` combines a 24 ms metallic latch, a low ejection
-impact and a short high-passed exhaust rush. A triangle oscillator falls from
-155 to 48 Hz beneath the noise layers; all layers finish within 0.19 seconds.
-It uses the existing weapons mixer channel and SFX mute, with no runtime audio
-assets. The real Web Audio preview at `output/missile-launch/launch-feedback.wav`
-plays a single launch followed by three swarm ejections.
+`audio.playMissileLaunch()` retains the short synthesized rail release and ignition
+and adds a 0.7-second mechanical reload sample 80 ms after ejection. The sample
+uses the first 0.7 seconds of the user-supplied Mechanical Stomp WAV at its original
+pitch and stereo layout, with edge fades and attenuation to prevent clipping.
+Source and processing details are in `assets/audio/missiles/README.md`.
+
+The buffer loads when audio unlocks, resolves through the asset-version catalog,
+and uses the weapons mixer and SFX mute. Pending or failed loads omit the reload
+layer without suppressing the launch cue. Reload overlap is capped at four voices;
+each disconnects on completion. This is mechanical feedback on actual emission,
+including swarm shots, rather than an indication that the bank cooldown has ended.
 
 ### Missile ammunition HUD
 

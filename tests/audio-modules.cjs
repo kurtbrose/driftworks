@@ -71,8 +71,13 @@ toneApi.setSfxEnabled(false);const mutedLaunch=noiseNodes.length;toneApi.playMis
 
 async function capitalSamples(){
 await toneApi._test.capitalReady();
-assert.equal(fetchedCapital.length,2,'load only firing and impact buffers');
-assert(fetchedCapital.every(url=>url.startsWith('https://game.test/subdir/assets/audio/capital/')),'audio resolves from script root, including subdirectory deployment');
+await toneApi._test.missileReloadReady();
+assert.equal(fetchedCapital.length,3,'load capital samples and the missile reload buffer once');
+assert(fetchedCapital.every(url=>url.startsWith('https://game.test/subdir/assets/audio/')),'audio resolves from script root, including subdirectory deployment');
+const beforeReload=noiseNodes.length;toneApi.playMissileLaunch();assert.equal(noiseNodes.length,beforeReload,'muted ready reload allocates no voice');
+toneApi.setSfxEnabled(true);let reloadCount=noiseNodes.length;toneApi.playMissileLaunch();assert.equal(noiseNodes.length,reloadCount+4,'launch adds three synthetic layers and the recorded reload');assert(noiseNodes.at(-1).buffer.url.endsWith('/missiles/mechanical-reload.wav'),'reload uses selected sample');
+const firstReload=noiseNodes.at(-1);let retiredReload=false;firstReload.stop=()=>{retiredReload=true;};for(let i=0;i<4;i++)toneApi.playMissileLaunch();assert(retiredReload,'overlap cap retires oldest reload');
+toneApi.setSfxEnabled(false);
 const U=10000/600,pose={eye:[0,0,0],region:0},round=()=>({region:0});
 const distance=toneApi._test.capitalDistance;
 assert(Math.abs(distance([-100/U,0,0],[100/U,0,0],[0,30/U,0])-30)<1e-8);
@@ -102,7 +107,7 @@ capital([20,0,0],[25,0,0],bolt,[25,0,0]);assert.equal(noiseNodes.length,++count)
 assert(noiseNodes.at(-1).buffer.url.endsWith('/impact.wav'),'impact uses reviewed one-second sample');
 capital([20,0,0],[200,0,0],bolt,[200,0,0]);assert.equal(noiseNodes.length,count,'distant impact is silent');
 assert.equal(toneNodes.length,oscillators,'capital cues allocate no old synth oscillators');
-await toneApi._test.capitalReady();assert.equal(fetchedCapital.length,2,'decoded buffers are reused');
+await toneApi._test.capitalReady();assert.equal(fetchedCapital.length,3,'decoded buffers are reused');
 console.log('PASS capital sample audio: firing and impact buffers, silent flybys, range, region and mute');
 }
 capitalSamples().catch(error=>{console.error(error);process.exitCode=1;});
