@@ -111,11 +111,13 @@
             var axes=DW.fleetGuidance.frame(s.forward||[0,1,0]);
             var batch=DW.shipRender.engineGeometry([{index:index,hp:1,pose:{eye:s.position,right:axes.right,back:axes.back,up:axes.up,velocity:s.velocity,throttle:1}}],'',1,U,view,state.elapsed,mouths[s.model]||[]);DW.wormholes.own([batch],Object.assign({},placement,{region:s.region||0,lensCenter:s.position,lensRadius:100}));return batch;
         });
-        var portals=[state.arrivalPortal,state.evacuation?state.evacuation.exit:undefined];
-        if((view.region||state.transitNavigation)&&combat.wormholes)portals=combat.wormholes.flatMap(function(link){var mouth=link.mouths.find(function(m){return m.space===(view.region||0);});return mouth?[{position:mouth.position.map(function(v){return v/U;}),radiusM:mouth.radius,opensAt:link.lifecycle?.opensAt??-1,closesAt:link.lifecycle&&link.lifecycle.closesAt||Infinity,spawned:true}]:[];});
+        /** @type {{position:number[];radiusM:number;life?:import("./types").WormholeLife}[]} */
+        var portals=[state.arrivalPortal,state.evacuation?state.evacuation.exit:undefined].flatMap(function(portal){return portal?[{position:portal.position,radiusM:portal.radiusM||210,life:portal}]:[];});
+        if((view.region||state.transitNavigation)&&combat.wormholes)portals=combat.wormholes.flatMap(function(link){var mouth=link.mouths.find(function(m){return m.space===(view.region||0);});return mouth?[{position:mouth.position.map(function(v){return v/U;}),radiusM:mouth.radius,life:link.lifecycle}]:[];});
         portals.forEach(function(portal){
-        if(portal&&combat.time>=portal.opensAt&&combat.time<portal.closesAt){
-            var age=combat.time-portal.opensAt,radius=(portal.radiusM||210)*DW.wormholes.phase(combat.time,state.transitNavigation?undefined:portal).amount/U;
+        var phase=DW.wormholes.phase(combat.time,portal.life);
+        if(phase.visible){
+            var age=portal.life?.opensAt===undefined?1:combat.time-portal.life.opensAt,radius=portal.radiusM*phase.amount/U;
             /** @type {number[]} */var vertices=[];
             // Tangent silhouette of the spherical mouth, rather than a debug globe.
             var normal=view.eye.map(function(v,k){return v-portal.position[k];}),distance=Math.hypot.apply(null,normal);
@@ -125,7 +127,7 @@
                 var right=[normal[1]*axis[2]-normal[2]*axis[1],normal[2]*axis[0]-normal[0]*axis[2],normal[0]*axis[1]-normal[1]*axis[0]],length=Math.hypot.apply(null,right);
                 right=right.map(function(v){return v/length;});
                 var up=[normal[1]*right[2]-normal[2]*right[1],normal[2]*right[0]-normal[0]*right[2],normal[0]*right[1]-normal[1]*right[0]],rim=radius*Math.sqrt(1-radius*radius/(distance*distance));
-                var occluders=portals.flatMap(function(other){return other&&other!==portal?[{position:other.position,radius:(other.radiusM||210)*DW.wormholes.phase(combat.time,state.transitNavigation?undefined:other).amount/U}]:[];});
+                var occluders=portals.flatMap(function(other){return other&&other!==portal?[{position:other.position,radius:other.radiusM*DW.wormholes.phase(combat.time,other.life).amount/U}]:[];});
                 for(var i=0;i<192;i++){
                     var a=i*Math.PI/96,b=(i+1)*Math.PI/96,middle=(a+b)/2;
                     var sample=portal.position.map(function(v,k){return v+normal[k]*radius*radius/distance+(right[k]*Math.cos(middle)+up[k]*Math.sin(middle))*rim;});

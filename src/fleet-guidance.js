@@ -57,10 +57,11 @@
      * cohesion, route preference and directional exhaust avoidance. No per-ship slots.
      * The group centre is observed after integration; it never drags the actors.
      * @param {Formation} group @param {Body[]} bodies @param {number[]} route @param {number[]} cruise
-     * @param {Threat[]} threats @param {number} dt @param {(body:Body)=>number[]} [course] */
-    function step(group,bodies,route,cruise,threats,dt,course){
+     * @param {Threat[]} threats @param {number} dt @param {(body:Body)=>{velocity:number[],speedLimit?:number}} [course]
+     * @param {{position:number[],radius:number}} [departure] */
+    function step(group,bodies,route,cruise,threats,dt,course,departure){
         if(!(dt>0)||!bodies.length)return;
-        if(dt>.05){var steps=Math.ceil(dt/.05);for(var tick=0;tick<steps;tick++)step(group,bodies,route,cruise,threats,dt/steps,course);return;}
+        if(dt>.05){var steps=Math.ceil(dt/.05);for(var tick=0;tick<steps;tick++)step(group,bodies,route,cruise,threats,dt/steps,course,departure);return;}
         var speed=Math.hypot.apply(null,cruise),travel=unit(cruise,group.forward);
         var center=[0,1,2].map(function(k){return bodies.reduce(function(n,b){return n+b.position[k];},0)/bodies.length;});
         var controls=group.controls||(group.controls={});
@@ -68,6 +69,12 @@
         group.controlCountdown=(group.controlCountdown||0)-dt;
         var assess=group.controlCountdown<=1e-8||bodies.some(function(b){return !b.intent;});
         if(assess){group.controlCountdown=.1;
+        var crossingTimes=departure?new Map(bodies.map(function(body){
+            var offset=departure.position.map(function(v,k){return body.position[k]-v;}),velocity=body.velocity;
+            var a=velocity.reduce(function(n,v){return n+v*v;},0),b=offset.reduce(function(n,v,k){return n+v*velocity[k];},0);
+            var c=offset.reduce(function(n,v){return n+v*v;},0)-departure.radius*departure.radius,disc=b*b-a*c;
+            return [body.id,b<0&&disc>0&&a>0?Math.max(0,(-b-Math.sqrt(disc))/a):Infinity];
+        })):null;
         bodies.forEach(function(body){
             var forward=unit(body.forward||body.velocity,travel),basis=frame(forward);
             var nearby=bodies.filter(function(other){return other!==body&&Math.hypot.apply(null,other.position.map(function(v,k){return v-body.position[k];}))<500;}).sort(function(a,b){
@@ -80,13 +87,23 @@
                 var comfortable=same?105:165,attraction=Math.max(0,distance-comfortable)*.026*w;
                 cohesion=cohesion.map(function(v,k){return v-delta[k]/Math.max(1,distance)*attraction;});
                 var otherForward=unit(other.forward||other.velocity,travel),relative=body.velocity.map(function(v,k){return v-other.velocity[k];}),relativeSpeed=relative.reduce(function(n,v){return n+v*v;},0);
-                var horizon=Math.max(8,speed/1.2),closest=Math.max(0,Math.min(horizon,-delta.reduce(function(n,v,k){return n+v*relative[k];},0)/Math.max(.01,relativeSpeed)));
+                var horizon=Math.max(8,speed/1.2),remaining=Math.min(crossingTimes?.get(body.id)??Infinity,crossingTimes?.get(other.id)??Infinity);
+                var closest=Math.max(0,Math.min(horizon,remaining,-delta.reduce(function(n,v,k){return n+v*relative[k];},0)/Math.max(.01,relativeSpeed)));
                 var predicted=delta.map(function(v,k){return v+relative[k]*closest;});
                 var axis=unit(forward.map(function(v,k){return v+otherForward[k]*(forward.reduce(function(n,x,j){return n+x*otherForward[j];},0)<0?-1:1);}),forward);
                 var along=predicted.reduce(function(n,v,k){return n+v*axis[k];},0),side=predicted.map(function(v,k){return v-along*axis[k];}),sideLength=Math.hypot.apply(null,side);
                 var beam=(body.crossRadius||body.radius)+(other.crossRadius||other.radius)+16,length=(body.halfSize?body.halfSize[1]:body.radius)+(other.halfSize?other.halfSize[1]:other.radius)+16;
                 var parallel=Math.abs(forward.reduce(function(n,v,k){return n+v*otherForward[k];},0));
                 var q=parallel>.8?Math.hypot(along/length,sideLength/beam):Math.hypot.apply(null,predicted)/length;
+                if(departure&&parallel<=.8){
+                    var gap=Math.hypot(...predicted),bearing=unit(predicted);
+                    /** @param {Body} ship @param {number[]} heading */
+                    function extent(ship,heading){
+                        var projection=bearing.reduce(function(n,v,k){return n+v*heading[k];},0);
+                        return Math.hypot(projection*(ship.halfSize?.[1]||ship.radius),Math.sqrt(Math.max(0,1-projection*projection))*(ship.crossRadius||ship.radius));
+                    }
+                    q=gap/(extent(body,forward)+extent(other,otherForward)+16);
+                }
                 if(q<1.35){
                     var severity=(1.35-q)*Math.max(.25,1-closest/horizon),direction=sideLength>2?unit(side):escapeSide(body.id,other.id,axis);
                     avoid=avoid.map(function(v,k){return v+direction[k]*severity*25;});urgency=Math.max(urgency,Math.min(1,severity));
@@ -109,9 +126,10 @@
             var desired=cruise.map(function(v,k){return v*.65+local[k]*.35+cohesion[k]+corridor[k]+regroup[k]+pressure[k];});
             // During transit, nearby hulls still repel one another, but neighbors
             // across the approach cannot pull a ship away from its own entry.
-            if(course)desired=course(body);
+            var order=course?.(body);
+            if(order)desired=order.velocity;
             var safety=capped(avoid,course?14:22);desired=desired.map(function(v,k){return v+safety[k];});
-            var targetSpeed=Math.min(speed*1.5,Math.hypot.apply(null,desired))*(1-urgency*.7),wanted=unit(desired,forward);
+            var targetSpeed=Math.min(order?.speedLimit??Infinity,speed*1.5,Math.hypot.apply(null,desired))*(1-urgency*.7),wanted=unit(desired,forward);
             body.intent=wanted;body.targetSpeed=targetSpeed;body.neighborIds=nearby.map(function(b){return b.id;});body.localGoal=body.position.map(function(v,k){return v+wanted[k]*200;});body.cohesionError=Math.max(0,isolation-Math.max(460,group.settled?group.cruiseRadius||0:0));controls[body.id]={intent:wanted,targetSpeed:targetSpeed,neighborIds:body.neighborIds,localGoal:body.localGoal,cohesionError:body.cohesionError,angularVelocity:body.angularVelocity||[0,0,0]};
         });var ids=new Set(bodies.map(function(b){return b.id;}));Object.keys(controls).forEach(function(id){if(!ids.has(id))delete controls[id];});}
         var states=bodies.map(function(body){

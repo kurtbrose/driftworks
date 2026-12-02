@@ -333,7 +333,7 @@ export interface DriftworksNamespace {
     settle:(bodies:FleetBody[],options?:{forward?:number[];speed?:number;iterations?:number})=>FleetFormation;
     frame:(forward:number[])=>{right:number[];up:number[];back:number[]};
     create:(bodies:FleetBody[],forward?:number[],template?:number[][])=>FleetFormation;
-    step:(group:FleetFormation,bodies:FleetBody[],route:number[],cruise:number[],threats:FleetThreat[],dt:number,course?:(body:FleetBody)=>number[])=>void;
+    step:(group:FleetFormation,bodies:FleetBody[],route:number[],cruise:number[],threats:FleetThreat[],dt:number,course?:(body:FleetBody)=>{velocity:number[];speedLimit?:number},departure?:{position:number[];radius:number})=>void;
     cover:(group:FleetFormation,bodies:FleetBody[],escorts:FleetBody[],threats:FleetThreat[])=>Record<string,number[]>;
   };
   stationModels?:{habitatMesh:(segments?:number)=>Float32Array;roundedHullMesh:(width:number,length:number,depth:number,radius:number)=>Float32Array;habitatLod:(radiusPixels:number)=>number;mothershipHardware:(detail?:number)=>Record<string,number[]>};

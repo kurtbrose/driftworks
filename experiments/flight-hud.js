@@ -475,7 +475,7 @@
             }).length + (' '+mission.teams.ally.status+' / ') + combat.kills + ' KILLS' + (!living.length && combat.mode === 'asteroid-patrol' ? ' / MISSION COMPLETE' : !living.length || combat.roundOver ? ' / NEXT WAVE ' + Math.max(0, Math.ceil(combat.countdown)) + 's' : '');
             if(combat.convoy?.transitNavigation){
                 var transit=combat.convoy,passed=transit.ships.filter(function(ship){return (ship.region||0)>=1;}).length,rime=transit.ships.filter(function(ship){return ship.region===2;}).length;
-                var locationName=['OPEN SPACE','JADE','RIME'][state.region||0];
+                var locationName=['OPEN SPACE','JADE','RIME','HOSTILE SPACE'][state.region||0];
                 get('combat-status').textContent=(transit.complete?'TRANSIT COMPLETE':locationName)+' / '+passed+'/30 THROUGH TO JADE / '+rime+'/30 THROUGH TO RIME';
             }else if(combat.convoy){var convoy=combat.convoy,arrived=convoy.ships.filter(function(s){return s.arrived&&s.hull>0;}).length,lost=convoy.ships.filter(function(s){return s.hull<=0;}).length;get('combat-status').textContent=combat.dead?'SORTIE OVER / Esc to restart':(lost===30?'CONVOY LOST':convoy.complete?'ESCORT COMPLETE':living.some(function(e){return e.team==='enemy'&&!e.convoyBattle;})?'DEFEND CONVOY':'ESCORT CONVOY')+' / '+arrived+' ARRIVED / '+lost+' LOST / '+living.filter(function(e){return e.team==='enemy'&&!e.convoyBattle;}).length+' RAIDERS';}
             get('shield-meter').max = Math.max(1, combat.maxShield === undefined ? 120 : combat.maxShield);
@@ -585,13 +585,26 @@
                 combatHud.restore();
             }
             if(combat.convoy?.transitNavigation&&combat.wormholes){
-                var chart=state.region||0,routeNames=['JADE','RIME'];
+                var chart=state.region||0,stage=combat.convoy.transit?.phase;
                 combatHud.save();combatHud.font='14px monospace';combatHud.textAlign='center';combatHud.fillStyle='#b9e7ed';
                 combatHud.fillText(get('combat-status').textContent||'',w/2,86);
                 combat.wormholes.forEach(function(link,index){
                     var mouth=link.mouths[0];if(mouth.space!==chart)return;
+                    var phase=DW.wormholes.phase(combat.time,link.lifecycle);
+                    if(index===2&&!phase.visible)return;
+                    if(index===1&&(stage==='closing'||stage==='pursuit'||stage==='engage'))return;
+                    var label=index===0?'TO JADE':index===2?'HOSTILE APERTURE':phase.traversable?'TO RIME':'RIME BEACON';
                     var q=DW.flightSkybox.project(mouth.position.map(function(v,k){return v/units-state.eye[k];}),state,w/h);
-                    if(q)combatHud.fillText('TO '+routeNames[index],w*(q.x+1)/2,h*(1-q.y)/2-22);
+                    if(q)combatHud.fillText(label,w*(q.x+1)/2,h*(1-q.y)/2-22);
+                    if(index===1&&(stage==='form'||stage==='opening')){
+                        var station=mouth.position.map(function(v,k){return v+[480,-450,65][k];});
+                        var delta=station.map(function(v,k){return v/units-state.eye[k];}),marker=DW.flightSkybox.project(delta,state,w/h);
+                        if(marker){
+                            var x=w*(marker.x+1)/2,y=h*(1-marker.y)/2;
+                            combatHud.strokeStyle='#b9e7ed';combatHud.strokeRect(x-6,y-6,12,12);
+                            combatHud.fillText('OBSERVATION / '+Math.round(Math.hypot(...delta)*units)+' m',x,y-13);
+                        }
+                    }
                 });
                 combatHud.restore();
             }else if(combat.wormholes&&(state.region||0)){

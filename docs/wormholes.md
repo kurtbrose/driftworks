@@ -78,15 +78,16 @@ simulation or solve arbitrary
 multi-link firing images. The dedicated Ellis/thin-shell optical compositor
 retains its existing projectile and finite-hull crossing implementation.
 
-The **Convoy transit** sortie uses two open links in sequence from open space
-to Jade and from Jade to Rime. Jade can see its arrival and departure mouths
-through the shared adjacent-link renderer. Freighters use the same swept
-crossing and antipodal velocity and heading transport as the player. Each
-chart has a local steering group. Ships aim inward from their current bearing,
-steer around nearby hulls and exhaust, and spread outward after transit. The
-mouth diameters are 190 m and 170 m. There are no assigned entry slots or
-timed transfers. The HUD counts crossings independently of the player's
-location, and the sortie completes after the last freighter clears Rime's mouth.
+The **Convoy transit** sortie starts with a quiet 190 m crossing into Jade.
+There, the freighters take staging positions around a 170 m mouth while the
+player screens the first raider wing. Control marks an off-axis observation
+station, calls the opening, and releases the formation when the mouth is stable.
+The staging positions establish approach bearings. Once released, freighters
+use local hull and exhaust avoidance and enter where their steering takes them.
+Their crossings use the same swept entry and antipodal transport as the player.
+The convoy mouth closes after the last survivor clears the throat and the
+player reaches Rime. A separate flank mouth brings through the pursuit wing.
+The sortie ends once the cargo clears the arrival area and the pursuit is defeated.
 
 ## Automated verification
 
@@ -97,8 +98,9 @@ location, and the sortie completes after the last freighter clears Rime's mouth.
   paths, oblique ray verification, AI lead, actual remote damage and chart isolation.
 - `node tests/wormhole-traversal.cjs`: real session crossings into both fleet
   spaces and back, forming-mouth gate, sky identity, frame/speed and reset.
-- `node tests/convoy-transit.cjs`: both player crossings and returns, all
-  thirty freighters through both mouths, distributed entry bearings and reset.
+- `node tests/convoy-transit.cjs`: the player's route, mouth lifecycles, both
+  attacker deployments, all thirty cargo crossings and near-simultaneous entry
+  from opposite bearings.
 - `node tests/evacuation-capitals.cjs`: actual capital hull/effect ownership,
   staged visibility, firing, stable buffers and replacement-state reset.
 - `node tests/flight-skybox.cjs`: endpoint sky presets follow link data.
