@@ -82,5 +82,7 @@ const unobscured=context.window.Driftworks.convoyScenery.effects(combat,{eye:[0,
 assert(rings[0].vertices.length>0&&rings[0].vertices.length<unobscured[0].vertices.length,'Near mouth hides only the overlapping portion of the far rim');
 assert.equal(rings[1].vertices.length,unobscured[0].vertices.length,'Far mouth must not obscure the near rim');
 console.log('PASS production mouth rims: near/far occlusion and closed-mouth restoration');
+combat.wormholes=[{mouths:[{space:0,position:[2,10,0],radius:2},{space:1,position:[0,0,0],radius:2}]}];
+assert.equal(context.window.Driftworks.convoyScenery.effects(combat,{eye:[0,0,0]}).length,0,'Registered optical mouths must not add foreground glow ribbons over the shared sky silhouette');
 
 const independentRound={vertices:new Float32Array(18),independent:true,region:42};W.own([independentRound],owner);assert.equal(independentRound.placement,undefined,'Fired projectiles must not inherit the firing hull mask');assert.equal(independentRound.region,42);

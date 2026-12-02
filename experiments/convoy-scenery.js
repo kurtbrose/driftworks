@@ -111,6 +111,11 @@
             var axes=DW.fleetGuidance.frame(s.forward||[0,1,0]);
             var batch=DW.shipRender.engineGeometry([{index:index,hp:1,pose:{eye:s.position,right:axes.right,back:axes.back,up:axes.up,velocity:s.velocity,throttle:1}}],'',1,U,view,state.elapsed,mouths[s.model]||[]);DW.wormholes.own([batch],Object.assign({},placement,{region:s.region||0,lensCenter:s.position,lensRadius:100}));return batch;
         });
+        // Registered mouths are optical boundaries, not luminous solid hoops.
+        // A world-space ribbon has finite width that expands at grazing angles
+        // and gets projected again by the foreground lens. Let the shared sky
+        // optics supply their silhouette; retain exhaust on both sides.
+        if(combat.wormholes&&combat.wormholes.length)return effects;
         /** @type {{position:number[];radiusM:number;life?:import("./types").WormholeLife}[]} */
         var portals=[state.arrivalPortal,state.evacuation?state.evacuation.exit:undefined].flatMap(function(portal){return portal?[{position:portal.position,radiusM:portal.radiusM||210,life:portal}]:[];});
         if((view.region||state.transitNavigation)&&combat.wormholes)portals=combat.wormholes.flatMap(function(link){var mouth=link.mouths.find(function(m){return m.space===(view.region||0);});return mouth?[{position:mouth.position.map(function(v){return v/U;}),radiusM:mouth.radius,life:link.lifecycle}]:[];});

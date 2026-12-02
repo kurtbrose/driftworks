@@ -36,6 +36,12 @@ View-dependent glare belongs after environment sampling. It must respect
 source visibility/occlusion. Optional live background animation must pass
 through the same sky optics; an unwarped overlay is not an animation solution.
 
+Registered convoy mouths do not draw a foreground glow ribbon around the
+physical shell. A finite-width tangent ribbon expands at grazing views and is
+projected again by foreground optics, producing a second hoop over the Ellis
+sky. The complete lensed environment supplies the visible boundary. Legacy
+unregistered staging mouths retain their existing opening cue.
+
 ## Production loading and offline sources
 
 Production flight loads complete static assets from
