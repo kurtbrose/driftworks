@@ -33,7 +33,7 @@ export async function createCivilians(parent, capacity = 80) {
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials) {
       material.transparent = false;
-      material.alphaTest = /hair|long|braid|ponytail|eyelash|eyebrow/i.test(node.name) ? .4 : 0;
+      material.alphaTest = /^CrowdAtlas/.test(material.name) || /hair|long|braid|ponytail|eyelash|eyebrow/i.test(node.name) ? .4 : 0;
       material.depthWrite = true;
     }
   });

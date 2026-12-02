@@ -9,8 +9,9 @@ The optional `?civilians` mode replaces local court, tram and lift residents wit
 four generated, rigged MPFB people. Its link is available in the paused city UI.
 It preserves social plans and movement, using a provisional procedural walk.
 See `assets/characters/mpfb-city/README.md` for generation, export, visual review
-and the fixed-camera performance check. This trial retains full rigs and needs
-further crowd optimization before use at larger visible populations.
+and the fixed-camera performance check. Each person uses an 18-bone rig, one
+atlas material and approximately 3,600–5,800 triangles. The source models remain
+available through the offline generation pipeline for appearance comparisons.
 
 ## Dimensions and layout
 

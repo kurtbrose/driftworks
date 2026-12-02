@@ -60,5 +60,5 @@ scene.render.resolution_percentage = 100
 scene.world.color = (0.18, 0.18, 0.18)
 scene.render.filepath = str(out / 'lineup.png')
 bpy.ops.wm.save_as_mainfile(filepath=str(out / 'random-residents.blend'))
-(out / 'recipes.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8')
+(out / 'recipes.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8', newline='\n')
 bpy.ops.render.render(write_still=True)

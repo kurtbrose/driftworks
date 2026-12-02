@@ -2,7 +2,8 @@ import bpy, math, json
 from pathlib import Path
 from mathutils import Quaternion, Vector
 
-out = Path(__file__).resolve().parents[1] / 'assets/characters/mpfb-city'
+# Keep the full authoring export separate from the derived deployment assets.
+out = Path(__file__).resolve().parents[1] / 'output/mpfb-city/full'
 out.mkdir(parents=True, exist_ok=True)
 rigs = sorted((o for o in bpy.data.objects if o.type == 'ARMATURE'), key=lambda o:o.location.x)
 records = []
@@ -52,4 +53,4 @@ for index, rig in enumerate(rigs):
     path = out / ('resident-' + str(index) + '.glb')
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_skins=True, export_morph=False, export_yup=True)
     records.append({'file':path.name, 'bytes':path.stat().st_size, 'bones':len(rig.data.bones)})
-(out / 'catalog.json').write_text(json.dumps(records, indent=2) + '\n')
+(out / 'catalog.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8', newline='\n')

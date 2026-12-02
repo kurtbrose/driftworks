@@ -84,23 +84,55 @@
   "files": [
     {
       "path": "resident-0.glb",
-      "bytes": 4320112,
-      "sha256": "59da7044584b34f93bfadae33f36d353befa57550ab743b3321d51178439d71f"
+      "bytes": 482264,
+      "sha256": "6a95f7408123aec511a9953e5bea203e2ee572133103052b3ce9e4689280a7b5"
     },
     {
       "path": "resident-1.glb",
-      "bytes": 4725860,
-      "sha256": "b074e357a6c7d571907f2dd3d468f92196f4125fb9c67d4da27502e3c182fe2c"
+      "bytes": 496636,
+      "sha256": "f05282920f046e6e0ba2aa70d1f4f73ed356067ff3aa2ae4baa1a1aa439d129c"
     },
     {
       "path": "resident-2.glb",
-      "bytes": 4002044,
-      "sha256": "d2c0157e14e18a37404a41fd39dd13702d2377054fdcf40a9f520c86d6a1ac07"
+      "bytes": 524700,
+      "sha256": "90c1aa6f3657aa5437c334b4361c46c7552eac14e63aef9ee1842a98f4daaa0a"
     },
     {
       "path": "resident-3.glb",
-      "bytes": 4159896,
-      "sha256": "23cf6713838e11d889f60336e676a7c985757c8c7fc4effffe6fdfb8bf8f4a42"
+      "bytes": 502260,
+      "sha256": "42ca075eee80f12bc3065c4fd0990dff291c43ef2d3f4d0049b4e05832780b04"
     }
-  ]
+  ],
+  "reduction": {
+    "tool": "tools/simplify-city-residents.py",
+    "bones": 18,
+    "atlas": 512,
+    "materials": 1,
+    "removed": [
+      "teeth",
+      "tongue"
+    ],
+    "sourceFiles": [
+      {
+        "path": "resident-0.glb",
+        "bytes": 4320112,
+        "sha256": "59da7044584b34f93bfadae33f36d353befa57550ab743b3321d51178439d71f"
+      },
+      {
+        "path": "resident-1.glb",
+        "bytes": 4725860,
+        "sha256": "b074e357a6c7d571907f2dd3d468f92196f4125fb9c67d4da27502e3c182fe2c"
+      },
+      {
+        "path": "resident-2.glb",
+        "bytes": 4002044,
+        "sha256": "d2c0157e14e18a37404a41fd39dd13702d2377054fdcf40a9f520c86d6a1ac07"
+      },
+      {
+        "path": "resident-3.glb",
+        "bytes": 4159896,
+        "sha256": "23cf6713838e11d889f60336e676a7c985757c8c7fc4effffe6fdfb8bf8f4a42"
+      }
+    ]
+  }
 }

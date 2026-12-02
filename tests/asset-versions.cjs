@@ -11,6 +11,7 @@ try {
   console.log = console.error = () => {};
   for (const dir of ['src', 'assets/backgrounds/features', 'experiments']) fs.mkdirSync(path.join(root, dir), {recursive:true});
   fs.writeFileSync(path.join(root, 'src/app.js'), 'hello\r\n');
+  fs.writeFileSync(path.join(root, 'experiments/city-civilians.js'), 'export const revision=1;');
   fs.writeFileSync(path.join(root, 'assets/backgrounds/features/sky.png'), Buffer.from([0,13,10,255]));
   const page = path.join(root, 'experiments/test.html');
   fs.writeFileSync(page, '<script src="../src/app.js?mode=demo#start"></script><script type="importmap">{"imports":{"app":"../src/app.js"}}</script><style>body{background:url("../assets/backgrounds/features/sky.png")}</style>');
@@ -27,6 +28,7 @@ try {
   const asset = context.window.Driftworks.assetUrl('../assets/backgrounds/features/sky.png?quality=2#image');
   assert.match(asset, /\/driftworks\/assets\/backgrounds\/features\/sky.png\?quality=2&v=[a-f0-9]{12}#image$/);
   assert.equal(context.window.Driftworks.assetUrl('https://other.test/a.png'), 'https://other.test/a.png');
+  assert.match(context.window.Driftworks.assetUrl('./city-civilians.js'), /city-civilians\.js\?v=[a-f0-9]{12}$/);
   assert.equal(new URL(context.window.Driftworks.assetUrl('features/sky.png', 'https://example.test/driftworks/assets/backgrounds/layout.json?v=old')).searchParams.get('v'), hash(Buffer.from([0,13,10,255]), false));
   assert.equal(hash(Buffer.from('hello\r\n')), hash(Buffer.from('hello\n')), 'text versions survive Git line ending conversion');
   fs.writeFileSync(path.join(root, 'assets/backgrounds/features/sky.png'), 'changed');

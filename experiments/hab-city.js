@@ -2,6 +2,7 @@
 const threeSpecifier='three';
 const THREE=/** @type {import('../src/hab-city-types').Three} */(/** @type {unknown} */(await import(threeSpecifier)));
 const crewModule='../assets/characters/quaternius-astronaut/poses.js';await import(crewModule);
+const assetUrl=/** @type {(value:string,base?:string)=>string} */ (window.Driftworks.assetUrl);
 const DW=/** @type {Required<import('../src/types').DriftworksNamespace>&{habCitySim:typeof import('../src/hab-city-sim'),habCitySocial:typeof import('../src/hab-city-social'),habCamera:import('../src/hab-city-types').CameraControl,miningStudyCrew?:{bakeWalking?:()=>{vertices:number[];color:number[]}[][];poses:{standing:{vertices:number[];color:number[]}[]}|null}}} */(window.Driftworks);
 const sim=DW.habCitySim,C=sim.config;
 /** @param {string} id */
@@ -277,7 +278,7 @@ const crowdLink=document.createElement('a');
 crowdLink.href=civilianMode?'hab-city.html':'hab-city.html?civilians';
 crowdLink.textContent=civilianMode?'Use original residents':'Try generated civilians';
 document.querySelector('aside .pause-only')?.append(crowdLink);
-const civilians=civilianMode?await (await import('./city-civilians.js')).createCivilians(city):null;
+const civilians=civilianMode?await (await import(assetUrl('./city-civilians.js',import.meta.url))).createCivilians(city):null;
 let residentTime=0;
 for(const frame of crowdFrames){
   /** @type {import('../src/hab-city-types').Node[]} */ const meshes=[];
