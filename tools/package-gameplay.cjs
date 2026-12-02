@@ -1,5 +1,5 @@
 'use strict';
-// Dependency-free static deployment. Keep authoring inputs in Git, out of Pages.
+// Dependency-free static deployment. Publish the home page and its reachable browser tools; omit offline authoring inputs.
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
@@ -10,7 +10,8 @@ const known = new Set(inventory);
 const selected = new Set();
 const queue = [];
 function add(name) {
-  if (/^(tools|tests|docs)\//.test(name)) return;
+  if (/^tools\//.test(name) && !name.startsWith('tools/mission-workshop/')) return;
+  if (/\.(?:cjs|py|blend|fbx|zip|obj|mtl)$/.test(name)) return;
   if (/\/(original|source)\//.test(name) || /\.(?:fbx|blend|zip|obj|mtl)$/.test(name)) return;
   if (!known.has(name) || selected.has(name)) return;
   selected.add(name); queue.push(name);
@@ -24,14 +25,16 @@ for (const name of inventory) {
 for (const profile of ['flight', 'tactical']) require('./script-manifest.cjs').resolve(profile).forEach(entry => {
   for (const name of entry.imports ? Object.values(entry.imports) : [entry.src]) add(name);
 });
-['experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'styles.css', 'assets/favicon.svg'].forEach(add);
+['index.html', 'experiments/missions.html', 'experiments/flight.html', 'experiments/mission-asteroid-patrol.html', 'rts.html', 'styles.css', 'assets/favicon.svg'].forEach(add);
 // Follow complete local literals. Partial directory literals cover runtime filename construction.
 function reference(value, owner) {
   value = value.split(/[?#]/)[0];
   if (!value || /^(?:[a-z]+:|\/\/|#)/i.test(value)) return;
   for (const base of [path.posix.dirname(owner), 'experiments', '.']) {
     const target = path.posix.normalize(path.posix.join(base, value));
-    if (known.has(target)) { if (!target.endsWith('.html')) add(target); return; }
+    if (known.has(target)) { add(target); return; }
+    const index = path.posix.join(target, 'index.html');
+    if (known.has(index)) { add(index); return; }
     if (target.startsWith('assets/') && value.endsWith('/')) { tree(target); return; }
   }
 }
@@ -52,5 +55,4 @@ for (const name of [...selected].sort()) {
   fs.copyFileSync(path.join(root, name), target);
 }
 fs.writeFileSync(path.join(output, '.nojekyll'), '');
-fs.writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Driftworks</title><h1>Driftworks</h1><p><a href="experiments/missions.html">Missions</a></p><p><a href="rts.html">Legacy tactical game</a></p>\n');
 console.log(`Gameplay package: ${selected.size} files, ${(bytes / 1e6).toFixed(1)} MB -> ${output}`);

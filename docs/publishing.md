@@ -5,8 +5,11 @@ packager writes the ignored `output/gameplay-site/` directory. Serve that folder
 with `python -m http.server 8000 --directory output/gameplay-site` to review it.
 
 The package retains the flight entry point and all its mission query parameters,
-asteroid patrol, and the legacy tactical game. Its home page links to gameplay.
-Authoring and review HTML pages are not published. Script profiles and local
+asteroid patrol, and the legacy tactical game. The repository `index.html` is
+copied unchanged, together with linked browser tools, tests, study pages and their
+dependencies. Local page links are followed recursively, including directory
+links to `index.html`. Offline tools and source asset formats remain excluded;
+`tools/mission-workshop/` is the browser-tool exception. Script profiles and local
 resource literals supply dependencies; directory literals retain dynamically
 constructed resources. Ship runtime files and portrait runtime directories are
 explicitly retained because model/character selection constructs their names.
