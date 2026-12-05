@@ -813,3 +813,11 @@ bands. Meridian uses one broad ring and an asymmetric barrel arrangement: one
 wide band near one end and two thin accents at the far end. Text areas stay
 clear, and recipes remain coherent per ship. These are one-time Canvas markings;
 no download image, geometry, texture allocation or renderer feature was added.
+
+### Flight lettering orientation
+
+The convoy bake uses the proper rotation `[-z, -x, y]` from authored
+coordinates into flight coordinates. Preserve triangle order and UVs together:
+the former `[z, -x, y]` reflection plus reversed winding mirrored printed
+labels. Component and fitting centers, normals and exhaust mounts use the
+same rotation. Metre scale, batch counts and geometry detail are unchanged.

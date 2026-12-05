@@ -168,5 +168,18 @@ for(const name of ['container','mixed']){
  assert.equal(slots.size,name==='container'?24:8,'each cargo box has its own atlas-selection identity');
  assert.equal(meta.variants[name].cargoSlots,slots.size);
 }
-for(const name of ['container','mixed','fluid'])assert.deepEqual(meta.variants[name].engineMouths,JSON.parse(JSON.stringify(kit.buildFreighter(name).userData.engineMouths)));
+for(const name of ['container','mixed','fluid'])assert.deepEqual(meta.variants[name].engineMouths,JSON.parse(JSON.stringify(kit.buildFreighter(name).userData.engineMouths.map(([x,y,z])=>[-x,y,z]))));
 console.log('Freighter packaging: full-size cargo, tight pitch, four uncaged tanks, shared batches and authored exhaust anchors pass.');
+
+// Flight export must rotate, never reflect, the authored surfaces. Reversing
+// winding after a reflection hides backface errors but mirrors every label.
+for(const name of ['container','mixed','fluid']){
+ const authored=kit.batchStatic(kit.buildFreighter(name));
+ meta.variants[name].batches.forEach((batch,index)=>{
+  const p=authored.children[index].geometry.attributes.position;
+  for(let i=0;i<3;i++){
+   const expected=[-p.getZ(i),-p.getX(i),p.getY(i)];
+   for(let k=0;k<3;k++)assert(Math.abs(binary.readFloatLE(batch.offset+(i*8+k)*4)-expected[k])<1e-5,'flight preserves authored surface handedness and winding');
+  }
+ });
+}
